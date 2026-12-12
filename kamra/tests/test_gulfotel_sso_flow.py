@@ -72,6 +72,15 @@ class FakeCache:
 		self.store[key] = value
 		return True
 
+	def get(self, key):
+		return self.store.get(key)
+
+	def exists(self, key):
+		return int(key in self.store)
+
+	def delete(self, key):
+		self.store.pop(key, None)
+
 	def incr(self, key):
 		self.store[key] = int(self.store.get(key, 0)) + 1
 		return self.store[key]
@@ -273,14 +282,12 @@ def _install():
 	}
 	frappe.utils = utils
 	frappe.sessions = sessions
-	try:
-		import werkzeug.wrappers
-	except ImportError:
-		wz = types.ModuleType("werkzeug")
-		wrappers = types.ModuleType("werkzeug.wrappers")
-		wrappers.Response = FakeResponse
-		modules["werkzeug"] = wz
-		modules["werkzeug.wrappers"] = wrappers
+	# always the stand-in Response (restored after each test), installed or not
+	wrappers = types.ModuleType("werkzeug.wrappers")
+	wrappers.Response = FakeResponse
+	modules["werkzeug.wrappers"] = wrappers
+	if "werkzeug" not in sys.modules:
+		modules["werkzeug"] = types.ModuleType("werkzeug")
 	return frappe, state, modules
 
 
@@ -325,8 +332,8 @@ def env(monkeypatch):
 	sys.modules.pop("kamra.gulfotel_sso", None)
 
 
-def ticket(act="enter", sub=CLIENT, life=20, **over):
-	now = int(time.time())
+def ticket(act="enter", sub=CLIENT, life=20, now=None, **over):
+	now = int(time.time()) if now is None else now
 	aud = AUD if act == "enter" else f"{AUD}#{act}"
 	claims = {
 		"iss": ISS,
@@ -459,3 +466,168 @@ def test_enter_requires_the_portal_only_role(env):
 		env.frappe.local.response = _Dict()
 		env.sso.enter(ticket(sub=sub))
 	assert env.frappe.local.login_manager.logged_in == []
+
+
+# ---------------------------------------------------------------- fix 4: confirm page, nonce, 20 seconds
+
+ENTER = "/api/method/kamra.gulfotel_sso.enter"
+
+
+def _get(env, token):
+	env.frappe.local.request = FakeRequest("GET")
+	env.frappe.local.response = _Dict()
+	return env.sso.enter(token)
+
+
+def _post(env, token, nonce, cookie="same"):
+	cookies = {"gulfotel_sso_nonce": nonce if cookie == "same" else cookie} if cookie is not None else {}
+	env.frappe.local.request = FakeRequest("POST", cookies=cookies)
+	env.frappe.local.response = _Dict()
+	return env.sso.enter(token, nonce)
+
+
+def _refused(env):
+	return str(env.frappe.local.response.get("location", "")).startswith(RETURN + "?notice=sso-failed")
+
+
+def _consumed(env):
+	return any(
+		k.split("|", 1)[1].startswith("gulfotel_sso:") and ":log:" not in k for k in env.state.cache.store
+	)
+
+
+def test_get_shows_a_confirm_page_and_signs_nobody_in(env):
+	token = ticket()
+	page = _get(env, token)
+	assert page.status_code == 200
+	assert env.frappe.local.login_manager.logged_in == []
+	assert not _consumed(env)  # the ticket is used up on POST only
+	body = page.data
+	assert "المتابعة باسم Test client" in body and 'lang="ar"' in body
+	assert f'action="{ENTER}"' in body and "csrf_token" not in body  # Guest browser
+	assert page.headers["Cache-Control"] == "no-store"
+	assert page.headers["Referrer-Policy"] == "no-referrer"
+	assert "frame-ancestors 'none'" in page.headers["Content-Security-Policy"]
+	nonce, opts = page.cookies["gulfotel_sso_nonce"]
+	assert nonce and f'name="n" value="{nonce}"' in body
+	assert opts["path"] == ENTER and opts["samesite"] == "Strict"
+	assert opts["httponly"] is True and opts["secure"] is True and opts["max_age"] <= 120
+	# the same ticket can show its page again until it is used
+	assert _get(env, token).status_code == 200
+
+
+def test_confirm_page_in_english_and_with_csrf_for_a_signed_in_browser(env):
+	env.db.lang = "en-US"
+	env.frappe.local.session = _Dict(user=PLAIN, sid="old-sid", data=_Dict())
+	body = _get(env, ticket()).data
+	assert "Continue as Test client" in body and 'name="csrf_token" value="fake-csrf-token"' in body
+
+
+def _nonce(page):
+	return page.cookies["gulfotel_sso_nonce"][0]
+
+
+def test_post_with_the_nonce_signs_in_once(env):
+	token = ticket()
+	nonce = _nonce(_get(env, token))
+	env.frappe.local.session = _Dict(user=PLAIN, sid="old-sid", data=_Dict())
+	res = _post(env, token, nonce)
+	assert env.frappe.local.login_manager.logged_in == [CLIENT]
+	assert res.status_code == 302 and res.headers["Location"] == "/pms/assistant"
+	assert res.headers["Cache-Control"] == "no-store"
+	assert res.deleted and res.deleted[0][0] == "gulfotel_sso_nonce" and res.deleted[0][1]["path"] == ENTER
+	assert env.state.deleted == ["old-sid"]  # the previous session ends first
+	assert any("Signed in from the Gulfotel portal" in subject for subject, _, _ in env.state.auth_log)
+	# used up: neither a second POST nor a new page
+	_post(env, token, nonce)
+	assert _refused(env) and env.frappe.local.login_manager.logged_in == [CLIENT]
+	_get(env, token)
+	assert _refused(env)
+
+
+def test_post_without_the_matching_nonce_is_refused_and_keeps_the_ticket(env):
+	token = ticket()
+	nonce = _nonce(_get(env, token))
+	for cookie in (None, "", "other-nonce"):
+		_post(env, token, nonce, cookie=cookie)
+		assert _refused(env)
+	_post(env, token, "", cookie="")
+	assert _refused(env)
+	# an attacker's own cookie/nonce pair, without a page shown for it
+	_post(env, token, "attacker-chosen")
+	assert _refused(env)
+	assert env.frappe.local.login_manager.logged_in == [] and not _consumed(env)
+	_post(env, token, nonce)  # the real page still works
+	assert env.frappe.local.login_manager.logged_in == [CLIENT]
+
+
+def test_post_cannot_swap_in_another_ticket(env):
+	nonce = _nonce(_get(env, ticket()))
+	_post(env, ticket(sub=CLIENT), nonce)
+	assert _refused(env) and env.frappe.local.login_manager.logged_in == []
+
+
+def test_post_rechecks_the_allowlist(env):
+	token = ticket()
+	nonce = _nonce(_get(env, token))
+	env.db.roles[CLIENT].discard(ROLE)  # unlinked between the page and the click
+	_post(env, token, nonce)
+	assert _refused(env) and env.frappe.local.login_manager.logged_in == []
+
+
+def test_ticket_lives_20_seconds(env, monkeypatch):
+	now = int(time.time())
+	_get(env, ticket(life=21))
+	assert _refused(env)  # minted for longer than 20 s
+	_get(env, ticket(now=now - 30))
+	assert _refused(env)  # expired (20 s + 5 s leeway)
+	# opened in time, the person may press the button after the 20 s
+	token = ticket()
+	nonce = _nonce(_get(env, token))
+	real = time.time
+	monkeypatch.setattr(time, "time", lambda: real() + 90)
+	_post(env, token, nonce)
+	assert env.frappe.local.login_manager.logged_in == [CLIENT]
+
+
+def test_replay_store_outlives_any_accepted_ticket(env):
+	sso = env.sso
+	assert sso.REPLAY_TTL_SECONDS > 20 + 5 + sso.CONFIRM_SECONDS
+
+
+def test_audience_is_normalised(env):
+	env.frappe.conf["gulfotel_sso_audience"] = "https://PMS.Hotel.Test:443/"
+	assert env.sso._audience() == AUD
+	assert _get(env, ticket()).status_code == 200
+	env.frappe.conf["gulfotel_sso_audience"] = ""
+	env.frappe.local.site = "PMS.hotel.test"
+	assert env.sso._audience() == AUD
+
+
+def test_junk_tickets_neither_commit_nor_flood_the_logs(env):
+	for _ in range(45):
+		_get(env, "junk")
+	assert _refused(env)
+	assert env.db.commits == 0 and env.state.errors == []
+	assert 0 < len(env.state.warnings) <= env.sso.LOG_PER_MINUTE
+	assert not any("junk" in w for w in env.state.warnings)  # the ticket is never logged
+
+
+def test_signed_rejection_is_kept_on_get(env):
+	_get(env, ticket(sub=PLAIN))
+	assert env.db.commits == 1 and len(env.state.errors) == 1
+
+
+def test_rate_limits_are_applied_when_frappe_has_them(env, monkeypatch):
+	calls = []
+	limiter = types.ModuleType("frappe.rate_limiter")
+
+	def rate_limit(limit=5, seconds=86400, **kw):
+		calls.append((limit, seconds))
+		return lambda fn: fn
+
+	limiter.rate_limit = rate_limit
+	monkeypatch.setitem(sys.modules, "frappe.rate_limiter", limiter)
+	sys.modules.pop("kamra.gulfotel_sso", None)
+	importlib.import_module("kamra.gulfotel_sso")
+	assert sorted(calls) == [(60, 60), (120, 60), (120, 60)]

@@ -7,6 +7,7 @@ Needs a bench: `bench --site <site> run-tests --module kamra.tests.test_gulfotel
 The pure ticket checks also run without Frappe: kamra/tests/test_gulfotel_sso_ticket.py.
 Every key here is an obviously fake test value."""
 
+import re
 import time
 import uuid
 from unittest.mock import MagicMock, patch
@@ -14,6 +15,7 @@ from unittest.mock import MagicMock, patch
 import frappe
 import jwt
 from frappe.tests import IntegrationTestCase
+from werkzeug.wrappers import Response
 
 from kamra import gulfotel_sso
 
@@ -78,10 +80,14 @@ class GulfotelSsoTestCase(IntegrationTestCase):
 		frappe.local.login_manager = self.login_manager
 		frappe.local.response = frappe._dict()
 		frappe.local.session = frappe._dict(user="Guest", sid="Guest")
+		# a fresh rate-limit identity per test (frappe.rate_limiter counts per IP)
+		frappe.local.request_ip = f"198.51.100.{uuid.uuid4().int % 250 + 1}"
+		self._saved_request = getattr(frappe.local, "request", None)
 
 	def tearDown(self):
 		self.conf.stop()
 		frappe.local.login_manager = self._saved_lm
+		frappe.local.request = self._saved_request
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture teardown
 
 	# -- helpers
@@ -95,7 +101,7 @@ class GulfotelSsoTestCase(IntegrationTestCase):
 			"jti": str(uuid.uuid4()),
 			"iat": now,
 			"nbf": now,
-			"exp": now + 60,
+			"exp": now + 20,
 			"act": "enter",
 			"to": "assistant",
 			"co": "company-uuid",
@@ -108,30 +114,78 @@ class GulfotelSsoTestCase(IntegrationTestCase):
 		key = claims.pop("_key", FAKE_KEY)
 		return jwt.encode(claims, key, algorithm="HS256", headers={"kid": kid})
 
+	def _request(self, method, cookies=None):
+		frappe.local.request = MagicMock(method=method, cookies=cookies or {})
+		frappe.local.response = frappe._dict()
+
+	def show(self, token):
+		"""GET: the confirm page (a werkzeug Response) or a refusal (None)."""
+		self._request("GET")
+		return gulfotel_sso.enter(token)
+
+	def enter(self, token):
+		"""What a browser does: GET the confirm page, then POST it back with its nonce."""
+		page = self.show(token)
+		if not isinstance(page, Response):
+			return None
+		nonce = re.search(r'name="n" value="([^"]+)"', page.get_data(as_text=True)).group(1)
+		self._request("POST", {gulfotel_sso.NONCE_COOKIE: nonce})
+		return gulfotel_sso.enter(token, nonce)
+
 	def assertRefused(self, token):
 		self.login_manager.login_as.reset_mock()
-		gulfotel_sso.enter(token)
+		self.assertIsNone(self.enter(token))
 		self.login_manager.login_as.assert_not_called()
 		self.assertEqual(frappe.local.response.get("type"), "redirect")
 		self.assertTrue(frappe.local.response["location"].startswith(RETURN + "?notice=sso-failed"))
 
 	# -- enter
 
+	def test_get_shows_confirm_page_and_signs_nobody_in(self):
+		token = self.ticket()
+		page = self.show(token)
+		self.assertIsInstance(page, Response)
+		self.login_manager.login_as.assert_not_called()
+		body = page.get_data(as_text=True)
+		self.assertIn('method="post"', body)
+		self.assertEqual(page.headers["Cache-Control"], "no-store")
+		self.assertEqual(page.headers["Referrer-Policy"], "no-referrer")
+		self.assertIn("frame-ancestors 'none'", page.headers["Content-Security-Policy"])
+		cookie = page.headers.get("Set-Cookie", "")
+		self.assertIn(gulfotel_sso.NONCE_COOKIE, cookie)
+		self.assertIn("HttpOnly", cookie)
+		self.assertIn("SameSite=Strict", cookie)
+		self.assertIn(f"Path={gulfotel_sso.ENTER_PATH}", cookie)
+		# not used up: the page can be shown again
+		self.assertIsInstance(self.show(token), Response)
+
 	def test_valid_ticket_signs_in_and_lands_on_target(self):
-		gulfotel_sso.enter(self.ticket())
+		res = self.enter(self.ticket())
 		self.login_manager.login_as.assert_called_once_with(CLIENT)
-		self.assertEqual(frappe.local.response["location"], "/pms/assistant")
+		self.assertEqual(res.status_code, 302)
+		self.assertEqual(res.headers["Location"], "/pms/assistant")
+
+	def test_post_without_matching_nonce_refused(self):
+		token = self.ticket()
+		page = self.show(token)
+		nonce = re.search(r'name="n" value="([^"]+)"', page.get_data(as_text=True)).group(1)
+		for cookie in ({}, {gulfotel_sso.NONCE_COOKIE: "other"}):
+			self._request("POST", cookie)
+			gulfotel_sso.enter(token, nonce)
+			self.assertTrue(frappe.local.response["location"].startswith(RETURN + "?notice=sso-failed"))
+		self.login_manager.login_as.assert_not_called()
 
 	def test_replay_is_rejected(self):
 		token = self.ticket()
-		gulfotel_sso.enter(token)
+		self.enter(token)
 		self.login_manager.login_as.assert_called_once()
 		self.assertRefused(token)
 
 	def test_expired_and_long_lived_tickets_rejected(self):
-		old = int(time.time()) - 120
-		self.assertRefused(self.ticket(iat=old, nbf=old, exp=old + 60))
+		old = int(time.time()) - 60
+		self.assertRefused(self.ticket(iat=old, nbf=old, exp=old + 20))
 		now = int(time.time())
+		self.assertRefused(self.ticket(exp=now + 21))
 		self.assertRefused(self.ticket(exp=now + 600))
 
 	def test_wrong_audience_issuer_kid_and_alg_rejected(self):
@@ -156,20 +210,22 @@ class GulfotelSsoTestCase(IntegrationTestCase):
 	def test_system_manager_allowed_only_by_switch(self):
 		_ensure_user(MANAGER, roles=(gulfotel_sso.PORTAL_ONLY_ROLE,))
 		with patch.dict(frappe.conf, {"gulfotel_sso_allow_system_manager": 1}):
-			gulfotel_sso.enter(self.ticket(sub=MANAGER))
+			self.enter(self.ticket(sub=MANAGER))
 		self.login_manager.login_as.assert_called_once_with(MANAGER)
 
 	def test_unknown_target_goes_home(self):
-		gulfotel_sso.enter(self.ticket(to="https://evil.example"))
-		self.assertEqual(frappe.local.response["location"], "/pms")
-		frappe.local.response = frappe._dict()
-		gulfotel_sso.enter(self.ticket(to="//evil"))
-		self.assertEqual(frappe.local.response["location"], "/pms")
+		self.assertEqual(self.enter(self.ticket(to="https://evil.example")).headers["Location"], "/pms")
+		self.assertEqual(self.enter(self.ticket(to="//evil")).headers["Location"], "/pms")
 
 	def test_previous_session_is_ended_first(self):
-		frappe.local.session = frappe._dict(user="someone-else@hotel.test", sid="old-sid-value")
-		with patch("frappe.sessions.delete_session") as delete:
-			gulfotel_sso.enter(self.ticket())
+		frappe.local.session = frappe._dict(
+			user="someone-else@hotel.test", sid="old-sid-value", data=frappe._dict()
+		)
+		with (
+			patch("frappe.sessions.delete_session") as delete,
+			patch("frappe.sessions.get_csrf_token", return_value="fake-csrf-token"),
+		):
+			self.enter(self.ticket())
 		delete.assert_called_once()
 		self.assertEqual(delete.call_args.args[0], "old-sid-value")
 		self.login_manager.login_as.assert_called_once_with(CLIENT)

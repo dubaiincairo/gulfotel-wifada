@@ -10,21 +10,28 @@ them run under plain `python -I -m pytest`, without a bench.
 
 Ticket = JWS compact, HS256, header {"alg": "HS256", "typ": "JWT", "kid": "k1"}.
 Claims: iss, aud (the site origin, "#revoke" / "#link" suffix for those
-calls), sub (Wifada User.name), jti (one-time id), iat, nbf, exp (<= iat + 60),
+calls), sub (Wifada User.name), jti (one-time id), iat, nbf, exp (<= iat + 20),
 act ("enter" | "revoke" | "link"), to (a key of TARGETS, never a URL),
 co / pu / ps (portal company, user and session ids, for the log only).
 
 Every failure raises TicketError with a short code. The code goes to the
 server log only; the person sees one generic notice.
+
+Also here, because they are pure: the audience normalisation and the
+same-origin confirm page `enter` shows before it uses a ticket.
 """
 
+import hmac
 import json
 import re
+from html import escape
+from urllib.parse import urlparse
 
 import jwt
 
 ALGORITHM = "HS256"
-MAX_LIFE_SECONDS = 60
+# Short on purpose (login CSRF review); the portal mints tickets with the same life.
+MAX_LIFE_SECONDS = 20
 LEEWAY_SECONDS = 5
 MIN_KEY_LENGTH = 32
 REQUIRED_CLAIMS = ("iss", "aud", "sub", "jti", "iat", "exp", "act")
@@ -164,3 +171,99 @@ def verify_ticket(
 	if not isinstance(sub, str) or not sub.strip() or len(sub) > 140:
 		raise TicketError("sub")
 	return claims
+
+
+def normalize_origin(value) -> str | None:
+	"""An https origin in one spelling: lower-case host, no default port, no
+	path. "https://PMS.Example.com:443/x" -> "https://pms.example.com". None for
+	anything that is not https with a host (and no user info)."""
+	if not isinstance(value, str):
+		return None
+	try:
+		parsed = urlparse(value.strip())
+		port = parsed.port
+	except ValueError:
+		return None
+	if parsed.scheme.lower() != "https" or not parsed.hostname or parsed.username or parsed.password:
+		return None
+	host = parsed.hostname.lower()
+	if ":" in host:  # IPv6 literal
+		host = f"[{host}]"
+	return f"https://{host}" if port in (None, 443) else f"https://{host}:{port}"
+
+
+def nonce_matches(expected, given) -> bool:
+	"""The confirm-page nonce from the cookie against the one in the form, in
+	constant time. Missing or empty on either side never matches."""
+	if not isinstance(expected, str) or not isinstance(given, str) or not expected or not given:
+		return False
+	return hmac.compare_digest(expected.encode(), given.encode())
+
+
+CONFIRM_TEXT = {
+	"ar": {
+		"title": "المتابعة إلى وِفادة",
+		"heading": "المتابعة باسم {name}",
+		"lead": "طلبت فتح وِفادة من بوابة غلفوتيل. إن لم تطلب ذلك أنت، فأغلق هذه الصفحة.",
+		"button": "متابعة",
+		"cancel": "إلغاء",
+	},
+	"en": {
+		"title": "Continue to Wifada",
+		"heading": "Continue as {name}",
+		"lead": "You asked to open Wifada from the Gulfotel portal. If this was not you, close this page.",
+		"button": "Continue",
+		"cancel": "Cancel",
+	},
+}
+
+# Headers of the confirm page: never cached, never sent on in a Referer, never framed.
+CONFIRM_HEADERS = {
+	"Cache-Control": "no-store",
+	"Pragma": "no-cache",
+	"Referrer-Policy": "no-referrer",
+	"X-Frame-Options": "DENY",
+	"X-Content-Type-Options": "nosniff",
+	"Content-Security-Policy": (
+		"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
+		"frame-ancestors 'none'; base-uri 'none'"
+	),
+}
+
+
+def confirm_page(
+	*,
+	name: str,
+	ticket: str,
+	nonce: str,
+	action: str,
+	csrf_token: str | None = None,
+	english: bool = False,
+	cancel_url: str | None = None,
+) -> str:
+	"""The minimal page `enter` shows on GET: «المتابعة باسم <name>» and one
+	button that POSTs the ticket and the nonce back to `action` (same origin).
+	Arabic unless the site language is English. No script; every value is
+	HTML-escaped."""
+	text = CONFIRM_TEXT["en" if english else "ar"]
+	e = lambda v: escape(str(v), quote=True)  # noqa: E731
+	csrf = f'<input type="hidden" name="csrf_token" value="{e(csrf_token)}">' if csrf_token else ""
+	cancel = f'<a href="{e(cancel_url)}" rel="noreferrer">{e(text["cancel"])}</a>' if cancel_url else ""
+	lang, direction = ("en", "ltr") if english else ("ar", "rtl")
+	return (
+		f'<!doctype html><html lang="{lang}" dir="{direction}"><head><meta charset="utf-8">'
+		'<meta name="viewport" content="width=device-width, initial-scale=1">'
+		'<meta name="referrer" content="no-referrer">'
+		f"<title>{e(text['title'])}</title>"
+		"<style>body{font-family:system-ui,sans-serif;background:#f5f6f8;margin:0;display:flex;"
+		"min-height:100vh;align-items:center;justify-content:center}main{background:#fff;border-radius:12px;"
+		"padding:28px;max-width:380px;box-shadow:0 1px 4px rgba(0,0,0,.08)}h1{font-size:20px;margin:0 0 8px}"
+		"p{color:#444;font-size:14px;line-height:1.6}button{width:100%;padding:12px;border:0;border-radius:8px;"
+		"background:#1f6feb;color:#fff;font-size:16px;cursor:pointer}a{display:block;text-align:center;"
+		"margin-top:12px;color:#555;font-size:14px}</style></head><body><main>"
+		f"<h1>{e(text['heading'].format(name=name))}</h1><p>{e(text['lead'])}</p>"
+		f'<form method="post" action="{e(action)}">'
+		f'<input type="hidden" name="t" value="{e(ticket)}">'
+		f'<input type="hidden" name="n" value="{e(nonce)}">{csrf}'
+		f'<button type="submit">{e(text["button"])}</button></form>{cancel}</main></body></html>'
+	)

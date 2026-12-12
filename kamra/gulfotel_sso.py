@@ -3,15 +3,23 @@
 
 """Gulfotel portal single sign-on for Wifada (research doc §3.4, phase 1).
 
-The Gulfotel client portal (my.gulfotel.online) signs a ticket that lives 60
+The Gulfotel client portal (my.gulfotel.online) signs a ticket that lives 20
 seconds and works once; this module turns it into a Wifada session. The
 ticket checks themselves are in `kamra.gulfotel_sso_ticket` (no Frappe).
 
 Endpoints (no hooks.py entry needed: any whitelisted function is reachable):
 
 - GET  /api/method/kamra.gulfotel_sso.enter?t=<ticket>   (browser, act "enter")
-  A GET on purpose: a cross-site POST from the portal would fail Frappe's
-  CSRF check whenever the browser already holds a Wifada session.
+  Checks the ticket and shows a same-origin confirm page («المتابعة باسم …»,
+  English if the site language is English). Nothing is signed in and the
+  ticket is not used up on GET, so a link or an image tag cannot sign a
+  browser in (login CSRF). The page sets a short-lived nonce cookie
+  (SameSite=Strict, this path only) and POSTs the ticket with that nonce back.
+  The ticket must be opened within its 20 seconds; the person then has
+  CONFIRM_SECONDS to press the button.
+- POST /api/method/kamra.gulfotel_sso.enter  t=<ticket> n=<nonce>   (the confirm page)
+  The nonce in the form must equal the cookie (constant-time); only then is
+  the ticket used up and the browser signed in (302 to the app).
 - POST /api/method/kamra.gulfotel_sso.revoke  t=<ticket>  (portal server, act "revoke")
   "Sign out everywhere": ends every Wifada session of that user.
 - POST /api/method/kamra.gulfotel_sso.link    t=<ticket>  (portal server, act "link")
@@ -57,20 +65,41 @@ the portal from minting tickets; the role and the random password stay on
 Wifada until a site admin changes them.
 """
 
+import hashlib
 import secrets
 import time
 from urllib.parse import urlencode, urlparse
 
 import frappe
 from frappe.utils import cint
+from werkzeug.wrappers import Response
 
-from kamra.gulfotel_sso_ticket import TicketError, load_keys, target_path, verify_ticket
+from kamra.gulfotel_sso_ticket import (
+	CONFIRM_HEADERS,
+	LEEWAY_SECONDS,
+	MAX_LIFE_SECONDS,
+	TicketError,
+	confirm_page,
+	load_keys,
+	nonce_matches,
+	normalize_origin,
+	target_path,
+	verify_ticket,
+)
 
 DEFAULT_APP_PATH = "/pms"
 PORTAL_ONLY_ROLE = "Gulfotel Portal Only"
 ALWAYS_REFUSED = ("Administrator", "Guest")
 _ALWAYS_REFUSED_LOWER = frozenset(u.lower() for u in ALWAYS_REFUSED)
-REPLAY_TTL_SECONDS = 120
+ENTER_PATH = "/api/method/kamra.gulfotel_sso.enter"
+NONCE_COOKIE = "gulfotel_sso_nonce"
+# time to press "Continue" once the confirm page is shown (the ticket itself
+# must reach the page within its 20 seconds)
+CONFIRM_SECONDS = 120
+# a used ticket id is remembered longer than any ticket can still be accepted:
+# life + clock leeway + the confirm window, with a margin
+REPLAY_TTL_SECONDS = MAX_LIFE_SECONDS + LEEWAY_SECONDS + CONFIRM_SECONDS + 35
+LOG_PER_MINUTE = 30  # rejection log lines per minute, so junk tickets cannot flood the logs
 
 
 # ---------------------------------------------------------------- config
@@ -91,8 +120,10 @@ def _https_origin(value) -> str | None:
 
 
 def _audience() -> str:
-	configured = _https_origin(_conf("gulfotel_sso_audience"))
-	return configured or f"https://{frappe.local.site}"
+	"""This site's origin in one spelling (lower-case host, no :443), as the
+	portal writes it (URL.origin)."""
+	configured = normalize_origin(_conf("gulfotel_sso_audience"))
+	return configured or normalize_origin(f"https://{frappe.local.site}") or f"https://{frappe.local.site}"
 
 
 def _app_path() -> str:
@@ -108,14 +139,14 @@ def _return_url() -> str | None:
 	return value if _https_origin(value) else None
 
 
-def _verify(token, act: str, audience_suffix: str = "") -> dict:
+def _verify(token, act: str, audience_suffix: str = "", now: float | None = None) -> dict:
 	return verify_ticket(
 		token,
 		keys=load_keys(_conf("gulfotel_sso_keys")),
 		issuer=str(_conf("gulfotel_sso_issuer", "")),
 		audience=_audience() + audience_suffix,
 		act=act,
-		now=time.time(),
+		now=time.time() if now is None else now,
 	)
 
 
@@ -124,6 +155,26 @@ def _consume(jti: str):
 	cache = frappe.cache()
 	if not cache.set(cache.make_key(f"gulfotel_sso:{jti}"), 1, nx=True, ex=REPLAY_TTL_SECONDS):
 		raise TicketError("replay")
+
+
+def _used(jti: str) -> bool:
+	cache = frappe.cache()
+	return bool(cache.exists(cache.make_key(f"gulfotel_sso:{jti}")))
+
+
+def _shown_key(nonce: str) -> str:
+	# keyed by a hash of the page's nonce, never the nonce itself
+	return frappe.cache().make_key(f"gulfotel_sso_shown:{hashlib.sha256(nonce.encode()).hexdigest()}")
+
+
+def _rate_limited(limit: int, seconds: int):
+	"""frappe.rate_limiter.rate_limit (per IP, before any ticket check) where
+	this Frappe has it; nothing otherwise."""
+	try:
+		from frappe.rate_limiter import rate_limit
+	except ImportError:
+		return lambda fn: fn
+	return rate_limit(limit=limit, seconds=seconds)
 
 
 def _refused_roles() -> set:
@@ -167,16 +218,35 @@ def _target_user(name: str, *, need_portal_role: bool, allow_disabled: bool = Fa
 	return row.name
 
 
+def _log_allowed() -> bool:
+	"""At most LOG_PER_MINUTE rejection lines a minute on this site."""
+	try:
+		cache = frappe.cache()
+		key = cache.make_key(f"gulfotel_sso:log:{int(time.time() // 60)}")
+		count = cache.incr(key)
+		if count == 1:
+			cache.expire(key, 120)
+		return count <= LOG_PER_MINUTE
+	except Exception:
+		return True
+
+
 def _log(code: str, claims: dict | None = None):
 	"""Reason to the server log only, never the ticket. Rejections that passed
 	the signature check also go to the Error Log (only a key holder can make
-	those, so outsiders cannot flood it)."""
+	those, so outsiders cannot flood it). Capped per minute either way."""
+	if not _log_allowed():
+		return
 	who = ""
 	if claims:
 		who = f" pu={str(claims.get('pu', ''))[:64]} co={str(claims.get('co', ''))[:64]}"
 	frappe.logger("kamra.gulfotel_sso").warning(f"Gulfotel SSO rejected: {code}{who}")
 	if claims:
 		frappe.log_error(title="Gulfotel SSO rejected", message=f"reason={code}{who}")
+
+
+def _method() -> str:
+	return str(getattr(getattr(frappe.local, "request", None), "method", "GET") or "GET").upper()
 
 
 def _set_private_headers():
@@ -193,7 +263,9 @@ def _redirect(location: str):
 
 def _fail(code: str, claims: dict | None = None):
 	_log(code, claims)
-	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- GET request: keep the Error Log row of a rejected ticket
+	if claims and _method() == "GET":
+		# only a signed ticket writes an Error Log row worth keeping; POST commits on its own
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- GET request: keep the Error Log row of a rejected ticket
 	back = _return_url()
 	if not back:
 		# no portal to send the person back to: a plain, generic refusal
@@ -205,13 +277,80 @@ def _fail(code: str, claims: dict | None = None):
 # ---------------------------------------------------------------- endpoints
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])
-def enter(t: str | None = None):
-	"""Sign the browser in as the ticket's user, then go to the app (302)."""
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
+@_rate_limited(limit=60, seconds=60)
+def enter(t: str | None = None, n: str | None = None):
+	"""GET: the confirm page. POST (from that page): sign in, then go to the app (302)."""
+	if _method() == "POST":
+		return _enter_confirmed(t, n)
+	return _enter_page(t)
+
+
+def _enter_page(t):
 	_set_private_headers()
 	claims = None
 	try:
 		claims = _verify(t, "enter")
+		if _used(claims["jti"]):
+			raise TicketError("replay")
+		user = _target_user(claims["sub"], need_portal_role=True)
+	except TicketError as e:
+		return _fail(e.code, claims)
+
+	nonce = secrets.token_urlsafe(32)
+	# which ticket this page is for and when it was shown (the POST checks both)
+	frappe.cache().set(_shown_key(nonce), f"{claims['jti']}|{int(time.time())}", ex=CONFIRM_SECONDS)
+	session = getattr(frappe.local, "session", None)
+	csrf = None
+	if session and session.get("user") not in (None, "Guest"):
+		# a browser that already holds a Wifada session must pass Frappe's CSRF check on the POST
+		csrf = frappe.sessions.get_csrf_token()
+	language = str(frappe.db.get_single_value("System Settings", "language") or "")
+	response = Response(
+		confirm_page(
+			name=frappe.db.get_value("User", user, "full_name") or user,
+			ticket=t,
+			nonce=nonce,
+			action=ENTER_PATH,
+			csrf_token=csrf,
+			english=language.lower().startswith("en"),
+			cancel_url=_return_url(),
+		),
+		status=200,
+		content_type="text/html; charset=utf-8",
+		headers=CONFIRM_HEADERS,
+	)
+	response.set_cookie(
+		NONCE_COOKIE,
+		nonce,
+		max_age=CONFIRM_SECONDS,
+		path=ENTER_PATH,
+		secure=True,
+		httponly=True,
+		samesite="Strict",
+	)
+	return response
+
+
+def _enter_confirmed(t, n):
+	_set_private_headers()
+	claims = None
+	cache = frappe.cache()
+	try:
+		cookie = getattr(frappe.local.request, "cookies", {}).get(NONCE_COOKIE)
+		if not nonce_matches(cookie, n):
+			raise TicketError("nonce")
+		shown = cache.get(_shown_key(n))
+		if isinstance(shown, bytes):
+			shown = shown.decode()
+		jti, _, shown_at = str(shown or "").partition("|")
+		if not jti or not shown_at.isdigit():
+			raise TicketError("not-shown")  # no confirm page for this nonce, or it timed out
+		# the ticket was valid when its page was shown (CONFIRM_SECONDS ago at most)
+		claims = _verify(t, "enter", now=float(shown_at))
+		if claims["jti"] != jti:
+			raise TicketError("not-shown")
+		cache.delete(_shown_key(n))
 		_consume(claims["jti"])
 		user = _target_user(claims["sub"], need_portal_role=True)
 	except TicketError as e:
@@ -238,11 +377,22 @@ def enter(t: str | None = None):
 		f" company {str(claims.get('co', ''))[:64]})",
 		user,
 	)
-	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- GET request: persist the new session and its log, as Frappe's own social login does
-	_redirect(_app_path() + target_path(claims.get("to")))
+	# POST: Frappe commits the new session and its log after this returns
+	response = Response(
+		"",
+		status=302,
+		headers={
+			"Location": _app_path() + target_path(claims.get("to")),
+			"Cache-Control": "no-store",
+			"Referrer-Policy": "no-referrer",
+		},
+	)
+	response.delete_cookie(NONCE_COOKIE, path=ENTER_PATH, secure=True, httponly=True, samesite="Strict")
+	return response
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
+@_rate_limited(limit=120, seconds=60)
 def revoke(t: str | None = None):
 	"""End every Wifada session of the ticket's user (portal "sign out everywhere")."""
 	claims = None
@@ -265,6 +415,7 @@ def revoke(t: str | None = None):
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
+@_rate_limited(limit=120, seconds=60)
 def link(t: str | None = None):
 	"""Gulfotel staff linked this Wifada user to a client in the portal: give it
 	a random password nobody is told, the portal-only role, clear its API key

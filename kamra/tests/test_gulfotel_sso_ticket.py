@@ -15,9 +15,14 @@ import jwt
 import pytest
 
 from kamra.gulfotel_sso_ticket import (
+	CONFIRM_HEADERS,
+	MAX_LIFE_SECONDS,
 	TARGETS,
 	TicketError,
+	confirm_page,
 	load_keys,
+	nonce_matches,
+	normalize_origin,
 	target_path,
 	verify_ticket,
 )
@@ -38,7 +43,7 @@ def claims(**over):
 		"jti": "0b6f1c9e-5d0a-4f43-9d55-1f2c3a4b5c6d",
 		"iat": NOW,
 		"nbf": NOW,
-		"exp": NOW + 60,
+		"exp": NOW + 20,
 		"act": "enter",
 		"to": "assistant",
 		"co": "company-uuid",
@@ -77,27 +82,30 @@ def test_valid_ticket_returns_claims():
 
 def test_wall_clock_ticket_is_valid_now():
 	now = int(time.time())
-	token = mint(claims(iat=now, nbf=now, exp=now + 60))
+	token = mint(claims(iat=now, nbf=now, exp=now + 20))
 	assert verify(token, now=time.time())["act"] == "enter"
 
 
 def test_expired_ticket_rejected():
-	# minted with exp = iat + 60, used 70 s later (test plan T-7)
-	assert code_of(mint(), now=NOW + 70) == "expired"
+	# minted with exp = iat + 20, used 30 s later (test plan T-7)
+	assert code_of(mint(), now=NOW + 30) == "expired"
 
 
 def test_leeway_is_small():
-	assert verify(mint(), now=NOW + 64)["sub"]
-	assert code_of(mint(), now=NOW + 66) == "expired"
+	assert verify(mint(), now=NOW + 24)["sub"]
+	assert code_of(mint(), now=NOW + 26) == "expired"
 
 
 def test_ticket_from_the_future_rejected():
 	assert code_of(mint(), now=NOW - 30) == "early"
 
 
-def test_life_over_60_seconds_rejected():
+def test_life_over_20_seconds_rejected():
+	assert MAX_LIFE_SECONDS == 20
+	assert verify(mint(claims(exp=NOW + 20)))["sub"]
 	assert code_of(mint(claims(exp=NOW + 600))) == "life"
-	assert code_of(mint(claims(exp=NOW + 61))) == "life"
+	assert code_of(mint(claims(exp=NOW + 60))) == "life"
+	assert code_of(mint(claims(exp=NOW + 21))) == "life"
 	assert code_of(mint(claims(exp=NOW))) == "life"
 
 
@@ -215,3 +223,45 @@ def test_targets_are_a_fixed_map():
 	for bad in ("https://evil.example", "//evil", "/assistant", "../x", None, 7, ["assistant"]):
 		assert target_path(bad) == "", bad
 	assert all(v == "" or (v.startswith("/") and not v.startswith("//")) for v in TARGETS.values())
+
+
+def test_normalize_origin():
+	assert normalize_origin("https://PMS.Example.com:443/x?y") == "https://pms.example.com"
+	assert normalize_origin(" https://pms.example.com ") == "https://pms.example.com"
+	assert normalize_origin("https://pms.example.com:8443") == "https://pms.example.com:8443"
+	for bad in ("http://pms.example.com", "https://user:pw@pms.example.com", "pms.example.com", "", None, 7):
+		assert normalize_origin(bad) is None, bad
+	assert normalize_origin("https://pms.example.com:99999") is None
+
+
+def test_nonce_matches():
+	assert nonce_matches("abc123", "abc123")
+	assert not nonce_matches("abc123", "abc124")
+	assert not nonce_matches("", "")
+	assert not nonce_matches(None, "abc")
+	assert not nonce_matches("abc", None)
+
+
+def test_confirm_page_escapes_and_posts_back():
+	page = confirm_page(
+		name='<script>alert("x")</script>',
+		ticket='a"b<c',
+		nonce="n0nce",
+		action="/api/method/kamra.gulfotel_sso.enter",
+		csrf_token="csrf-1",
+		cancel_url="https://my.gulfotel.test/",
+	)
+	assert "<script>" not in page and "&lt;script&gt;" in page
+	assert 'value="a&quot;b&lt;c"' in page
+	assert '<form method="post" action="/api/method/kamra.gulfotel_sso.enter">' in page
+	assert 'name="n" value="n0nce"' in page and 'name="csrf_token" value="csrf-1"' in page
+	assert 'lang="ar" dir="rtl"' in page and "المتابعة باسم" in page
+	english = confirm_page(name="Sara", ticket="t", nonce="n", action="/x", english=True)
+	assert 'lang="en"' in english and "Continue as Sara" in english and "csrf_token" not in english
+
+
+def test_confirm_headers():
+	assert CONFIRM_HEADERS["Cache-Control"] == "no-store"
+	assert CONFIRM_HEADERS["Referrer-Policy"] == "no-referrer"
+	assert "frame-ancestors 'none'" in CONFIRM_HEADERS["Content-Security-Policy"]
+	assert "form-action 'self'" in CONFIRM_HEADERS["Content-Security-Policy"]
