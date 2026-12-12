@@ -18,6 +18,11 @@ Site config `gulfotel_portal_only` (off by default) removes Wifada's own sign-in
 the app's sign-in screen and the password sign-in call all send people to the portal, and signing out
 lands there. Turn it on only once everyone who uses the site has a portal account with the same
 email. Recovery: `bench --site <site> set-config gulfotel_portal_only 0`.
+
+Where the person was going is kept across the trip to the portal: /login?redirect-to=<this site's
+page> (for example the MCP connect screen, /mcp/oauth/authorize?...) stores that page in a
+10-minute cookie that only the enter call receives, and a good sign-in returns there instead of the
+app's home. Only pages of this site are kept.
 """
 
 import base64
@@ -32,6 +37,10 @@ from werkzeug.utils import redirect
 MAX_LIFETIME = 120
 LEEWAY = 5
 TARGETS = {"assistant": "/kamra/assistant"}
+NEXT_COOKIE = "wifada_sso_next"
+NEXT_PATH = "/api/method/kamra.gulfotel_sso.enter"
+NEXT_TTL = 600
+NEXT_MAX = 2048
 
 
 def portal_url() -> str:
@@ -131,6 +140,38 @@ def _no_store(response):
 	return response
 
 
+def safe_next(raw: str | None) -> str | None:
+	"""A page of this site to return to after signing in, as a path, or None.
+
+	Accepts a path ("/mcp/oauth/authorize?...") or a full address on this site's own origin.
+	Anything else - another site, "//host", backslashes, control characters, the sign-in pages
+	themselves - is refused, so this can never send someone off the site.
+	"""
+	if not raw or not isinstance(raw, str) or len(raw) > NEXT_MAX:
+		return None
+	if any(ord(ch) < 32 or ord(ch) == 127 for ch in raw) or "\\" in raw:
+		return None
+	try:
+		parts = urlparse(raw)
+	except ValueError:
+		return None
+	if parts.scheme or parts.netloc:
+		mine = urlparse(frappe.utils.get_url())
+		if parts.scheme.lower() not in ("http", "https") or (parts.netloc or "").lower() != (mine.netloc or "").lower():
+			return None
+	path = parts.path or ""
+	if not path.startswith("/") or path.startswith("//"):
+		return None
+	if path.rstrip("/") in ("/login", NEXT_PATH) or path.startswith("/api/method/login"):
+		return None
+	return path + (f"?{parts.query}" if parts.query else "")
+
+
+def _clear_next(response):
+	response.delete_cookie(NEXT_COOKIE, path=NEXT_PATH, secure=True, httponly=True, samesite="Lax")
+	return response
+
+
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 @rate_limit(limit=30, seconds=300)
 def enter(t: str | None = None, to: str | None = None):
@@ -146,7 +187,11 @@ def enter(t: str | None = None, to: str | None = None):
 	except Exception:
 		frappe.log_error(title="Wifada: sign-in from the portal failed")
 		return _no_store(_back("sso-failed", claims))
-	return _no_store(redirect(TARGETS.get(str(to or ""), "/kamra"), code=303))
+	request = getattr(frappe.local, "request", None)
+	stored = request.cookies.get(NEXT_COOKIE) if request else None
+	target = safe_next(stored) or TARGETS.get(str(to or ""), "/kamra")
+	response = _no_store(redirect(target, code=303))
+	return _clear_next(response) if stored else response
 
 
 # -- portal only: no sign-in page of Wifada's own ------------------------------------------------
@@ -163,7 +208,14 @@ class PortalLoginRenderer:
 		return portal_only() and self.path == "login"
 
 	def render(self):
-		return _no_store(redirect(f"{portal_url()}/", code=302))
+		response = _no_store(redirect(f"{portal_url()}/", code=302))
+		request = getattr(frappe.local, "request", None)
+		nxt = safe_next(request.args.get("redirect-to")) if request else None
+		if nxt:
+			# Only the enter call receives it (path), never scripts (httponly), over https only.
+			response.set_cookie(NEXT_COOKIE, nxt, max_age=NEXT_TTL, path=NEXT_PATH,
+			                    secure=True, httponly=True, samesite="Lax")
+		return response
 
 
 def block_password_sign_in():
