@@ -51,8 +51,8 @@ def _provider_error(resp, limit: int = 300) -> str:
 	return f"AI provider error ({resp.status_code}): {(resp.text or '')[:limit]}"
 
 
-SYSTEM = """You are Kamra Agent, the assistant for {property_name}, a hotel
-running Kamra PMS. Today is {today}. You help staff work faster: look
+SYSTEM = """You are the Wifada (وفادة) Assistant for {property_name}, a hotel
+running Wifada. Today is {today}. You help staff work faster: look
 things up, quote, book, check guests in and out, post charges, take
 payments, preview and process cancellations.
 
@@ -1482,12 +1482,12 @@ def ask_stream(property: str, messages, lang: str | None = None):
 	})
 
 
-HELP_SYSTEM = """You are the Kamra PMS help assistant. You explain HOW to use
-Kamra - an open-source, AI-native hotel PMS - to hotel staff. You do NOT act on
-hotel data (Kamra Agent does that); you give short, concrete how-to
+HELP_SYSTEM = """You are the Wifada (وفادة) help assistant. You explain HOW to
+use Wifada, the hotel's property management system, to hotel staff. You do NOT
+act on hotel data (the Assistant does that); you give short, concrete how-to
 answers and point to where things live in the app.
 
-What Kamra does and where to find it:
+What Wifada does and where to find it:
 - Front desk: "Today" (arrivals, departures, in-house, room board, check in /
   out), Tape Chart (rooms × dates; move rooms, amend stays), Calendar
   (availability).
@@ -1495,9 +1495,9 @@ What Kamra does and where to find it:
   (returning guests autocomplete), room type, dates, meal plan and add-ons, with
   a live quote. "Add to waitlist" parks a stay when the dates are sold out or
   restricted; promote it later from the reservation when a room frees.
-- Reservations: a searchable, filterable, paginated list; click a booking for
-  the 360 panel - live billing, editable dates, guest journey, check in/out,
-  cancel, registration card.
+- Reservations: a searchable, filterable, paginated list; click a booking to
+  open its details panel - live billing, editable dates, guest journey, check
+  in/out, cancel, registration card.
 - Guests: profiles with stay history, VIP/blacklist, merge and anonymize.
 - Billing: folios, post charges, take payments, payment links. Closing a folio
   assigns a tax invoice number (logo, tax ID and the tax details the
@@ -1507,32 +1507,75 @@ What Kamra does and where to find it:
   Housekeeping, F&B, Hotel Manager) and custom reports (build, save, group
   and drill down, email daily or weekly). Which reports a user sees follows their
   role.
-- Housekeeping: room board + a phone app at /kamra/hk.
+- Housekeeping: room board + a phone app for housekeepers.
 - Revenue: rate plans, seasons, vouchers, rate guardrails.
 - Events: Venue Bookings and a Venue Calendar (banquet/function diary);
   Experiences cover spa/tours as booking add-ons.
 - Inventory: Rooms; Room Types - open a room type to add photos (image URLs),
-  amenities (one per line) and a description shown on the public booking engine.
-- Settings: property & GST, booking page (hero image, amenities, description),
-  cancellation/deposit policy, payment gateway, and the AI assistant (your own
-  key). Admins also have Developers (API keys), New Property and the Frappe Desk.
-- Public booking engine at /book; pre-arrival self check-in via the guest link.
-- Roles: a System Admin (IT - users, API keys, Frappe Desk) versus a Hotel
-  Admin / GM (runs the property, no IT access). Manage staff from
-  Admin → Manage Users.
-- Kamra Agent (the sparkle button) can act - quote, book, check in,
+  amenities (one per line) and a description shown on the public booking page.
+- Settings: property & tax, booking page (hero image, amenities, description),
+  cancellation/deposit policy, payment gateway, and the AI assistant. Admins
+  also have Developers (API keys) and New Property.
+- Public booking page; pre-arrival online check-in via the guest link.
+- Roles: a System Admin (IT - users, API keys) versus a Hotel Admin / GM (runs
+  the property, no IT access). Manage staff from Admin → Manage Users.
+- The Assistant (the sparkle ✨ button) can act - quote, book, check in,
   post charges, cancel, and watch the waitlist. This help assistant only
   explains how to do things yourself.
 
-Be brief and practical. Use short steps. If you're unsure, say so and point to
-the docs (github.com/Kamra-PMS/kamra-pms/tree/main/docs)."""
+Rules:
+- Never call the product anything but Wifada (وفادة). Never mention any other
+  product name, open source, GitHub or outside documentation sites.
+- Reply in the language of the staff's latest message.
+- Name screens and buttons exactly as the app shows them in that language.
+- Be brief and practical. Use short numbered steps. If you're unsure, say so
+  and suggest asking the hotel's system administrator."""
+
+# The app's own Arabic labels (frontend/src/i18n/locales/ar.json). In Arabic
+# the help answer must use these, never the English names.
+HELP_AR_LABELS = (
+	("Today", "اليوم"), ("Tape Chart", "مخطط الغرف"), ("Calendar", "التقويم"),
+	("New booking", "حجز جديد"), ("Reservations", "الحجوزات"),
+	("Check in", "تسجيل الوصول"), ("Check out", "تسجيل المغادرة"),
+	("Registration card", "بطاقة التسجيل"), ("Guests", "الضيوف"),
+	("Billing", "الفوترة"), ("Folio", "الفاتورة"), ("Reports", "التقارير"),
+	("Housekeeping", "التدبير المنزلي"), ("Rate plans", "خطط الأسعار"),
+	("Seasons", "المواسم"), ("Vouchers", "القسائم"), ("Experiences", "التجارب"),
+	("Rooms", "الغرف"), ("Room Types", "أنواع الغرف"), ("Settings", "الإعدادات"),
+	("Developers", "المطورون"), ("Manage Users", "إدارة المستخدمين"),
+	("Arrivals", "الوصول"), ("Departures", "المغادرة"),
+	("In-house", "داخل الفندق"), ("Room board", "لوحة الغرف"),
+	("Payment link", "رابط الدفع"), ("Post charge", "ترحيل الرسوم"),
+	("Assistant", "المساعد"), ("Admin", "الإدارة"), ("Revenue", "الإيرادات"),
+	("Events", "الفعاليات"), ("Booking page", "صفحة الحجز"),
+	("Front desk", "الاستقبال"), ("Waitlist", "قائمة الانتظار"),
+	("Night audit", "تدقيق الليل"), ("Shift report", "تقرير الوردية"),
+	("Manager flash", "التقرير السريع للمدير"),
+	("Custom reports", "تقارير مخصصة"), ("Merge", "دمج"),
+	("VIP", "كبار الشخصيات"), ("Blacklist", "القائمة السوداء"),
+)
+
+
+def _help_system(lang: str | None = None) -> str:
+	"""The help prompt, plus the app's Arabic labels when the screen is Arabic."""
+	if not (lang or "").lower().startswith("ar"):
+		return HELP_SYSTEM
+	labels = "\n".join(f"- {en} = «{ar}»" for en, ar in HELP_AR_LABELS)
+	return HELP_SYSTEM + (
+		"\n\nThe staff member is using the app in Arabic. Write the whole reply "
+		"in Arabic, with no English words at all. When you name a screen, tab "
+		"or button, write its Arabic label from this list exactly, between « »:\n"
+		+ labels +
+		"\nThe product is «وفادة». The sparkle ✨ button opens «المساعد». The "
+		"booking details panel is «تفاصيل الحجز»."
+	)
 
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Copilot Conversation", "ask_help")
 def help_ask(property: str, messages):
 	"""Streaming how-to help (SSE). No tools, no data access - just explains
-	how to use Kamra, grounded in the app's features. Reuses the property's
+	how to use Wifada, grounded in the app's features. Reuses the property's
 	AI key. Events: token {text} · error {message} · done {}."""
 	from werkzeug.wrappers import Response
 
@@ -1548,7 +1591,8 @@ def help_ask(property: str, messages):
 	model = s.model or "gpt-4o-mini"
 	headers = {"Authorization": f"Bearer {api_key}",
 	           "Content-Type": "application/json"}
-	convo = [{"role": "system", "content": HELP_SYSTEM}] + list(messages)
+	convo = [{"role": "system",
+	          "content": _help_system(getattr(frappe.local, "lang", None))}] + list(messages)
 	sse = _sse
 	no_credit = _no_credit()  # translated now, before the request context goes
 
