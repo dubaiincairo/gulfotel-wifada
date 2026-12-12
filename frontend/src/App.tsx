@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react"
+import { goToPortal } from "./lib/portal"
 import {
   Navigate,
   Outlet,
@@ -113,6 +114,8 @@ function RequireAuth() {
   const { status } = useAuth()
   const location = useLocation()
   if (status === "loading") return <Splash />
+  // Gulfotel: no sign-in screen of our own when the portal is the only way in
+  if (status === "anon" && goToPortal()) return <Splash />
   if (status === "anon")
     return (
       <Navigate
@@ -150,6 +153,7 @@ function LoginPage() {
   const from = (location.state as { from?: string } | null)?.from || "/"
   if (status === "loading") return <Splash />
   if (status === "authed") return <Navigate to={from} replace />
+  if (goToPortal()) return <Splash />
   return (
     <Login
       onSuccess={async () => {

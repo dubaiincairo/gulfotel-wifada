@@ -473,7 +473,11 @@ override_whitelisted_methods = {
 kamra_door_lock_adapters = {"manual": "kamra.door_lock.ManualAdapter"}
 
 # Remote MCP + OAuth live at /mcp and /mcp/oauth/* (not the SPA).
-page_renderer = ["kamra.mcp_http.MCPPageRenderer"]
+page_renderer = [
+	"kamra.mcp_http.MCPPageRenderer",
+	# Gulfotel: with site config gulfotel_portal_only on, /login sends people to the portal
+	"kamra.gulfotel_sso.PortalLoginRenderer",
+]
 
 # Request Events
 # ----------------
@@ -485,6 +489,8 @@ before_request = [
 	"kamra.demo_guard.block_while_rebuilding",
 	# Gulfotel: messages in the language of the screen that called (kamra.ui_lang)
 	"kamra.ui_lang.adopt_request_language",
+	# Gulfotel: with gulfotel_portal_only on, no password sign-in (the portal is the only way in)
+	"kamra.gulfotel_sso.block_password_sign_in",
 ]
 after_request = [
 	"kamra.mcp_http.after_request",

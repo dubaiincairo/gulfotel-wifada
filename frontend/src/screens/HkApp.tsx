@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { goToPortal } from "../lib/portal"
 import { BedDouble, Boxes, Camera, LogOut, Plane, RefreshCw, Star, Clock, PackageSearch, X } from "lucide-react"
 import {
   call,
@@ -191,6 +192,7 @@ export default function HkApp() {
 
   if (auth === "loading")
     return <p className="py-20 text-center text-zinc-400">{t("Loading…")}</p>
+  if (auth === "anon" && goToPortal()) return null
   if (auth === "anon") return <Login onSuccess={checkAuth} />
 
   const mine = (data?.tasks ?? []).filter((t) => t.mine)

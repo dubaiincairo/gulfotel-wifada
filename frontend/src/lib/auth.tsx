@@ -1,3 +1,4 @@
+import { goToPortal } from "./portal"
 import {
   createContext,
   useCallback,
@@ -97,6 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await logout().catch(() => undefined)
+    if (goToPortal()) return
     setStatus("anon")
     setUser(null)
     setRoles([])
