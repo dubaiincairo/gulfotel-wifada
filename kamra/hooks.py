@@ -524,10 +524,14 @@ auth_hooks = [
 	# a service account key reaches only its scoped endpoints (after the
 	# key has been resolved to its user, before the endpoint runs)
 	"kamra.service_accounts.enforce_scope",
+	# Gulfotel: a portal-only client user may not use API keys or tokens
+	# (keep last: it reads the user the entries above resolved)
+	"kamra.gulfotel_sso.refuse_token_auth",
 ]
 
-# Gulfotel: client users sign in from the Gulfotel portal only. A no-op unless
-# site config gulfotel_portal_only_login = 1 (see kamra/gulfotel_sso.py).
+# Gulfotel: client users sign in from the Gulfotel portal only. On by default
+# once Gulfotel SSO is configured on the site; site config
+# gulfotel_portal_only_login = 0 turns it off (see kamra/gulfotel_sso.py).
 on_login = ["kamra.gulfotel_sso.guard_password_login"]
 
 # Automatically update python controller files with type annotations for this app.

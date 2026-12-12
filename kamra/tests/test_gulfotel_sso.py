@@ -21,6 +21,7 @@ FAKE_KEY = "fake-test-key-not-a-secret-0123456789abcdef"
 ISS = "https://my.gulfotel.test"
 RETURN = "https://my.gulfotel.test/"
 CLIENT = "gulfotel-sso-client@hotel.test"
+UNLINKED = "gulfotel-sso-unlinked@hotel.test"
 DISABLED = "gulfotel-sso-disabled@hotel.test"
 MANAGER = "gulfotel-sso-sysmanager@hotel.test"
 
@@ -50,7 +51,13 @@ class GulfotelSsoTestCase(IntegrationTestCase):
 	@classmethod
 	def setUpClass(cls):
 		super().setUpClass()
-		_ensure_user(CLIENT)
+		if not frappe.db.exists("Role", gulfotel_sso.PORTAL_ONLY_ROLE):
+			frappe.get_doc(
+				{"doctype": "Role", "role_name": gulfotel_sso.PORTAL_ONLY_ROLE, "desk_access": 0}
+			).insert(ignore_permissions=True)
+		# enter is an allowlist: only users `link` gave the portal-only role
+		_ensure_user(CLIENT, roles=(gulfotel_sso.PORTAL_ONLY_ROLE,))
+		_ensure_user(UNLINKED)
 		_ensure_user(DISABLED, enabled=0)
 		_ensure_user(MANAGER, roles=("System Manager",))
 
@@ -135,14 +142,19 @@ class GulfotelSsoTestCase(IntegrationTestCase):
 		none = jwt.encode({"sub": CLIENT}, None, algorithm="none")
 		self.assertRefused(none)
 
+	def test_user_without_portal_only_role_refused(self):
+		self.assertRefused(self.ticket(sub=UNLINKED))
+
 	def test_administrator_disabled_and_system_manager_refused(self):
 		self.assertRefused(self.ticket(sub="Administrator"))
+		self.assertRefused(self.ticket(sub="administrator"))
 		self.assertRefused(self.ticket(sub="Guest"))
 		self.assertRefused(self.ticket(sub=DISABLED))
 		self.assertRefused(self.ticket(sub=MANAGER))
 		self.assertRefused(self.ticket(sub="nobody@hotel.test"))
 
 	def test_system_manager_allowed_only_by_switch(self):
+		_ensure_user(MANAGER, roles=(gulfotel_sso.PORTAL_ONLY_ROLE,))
 		with patch.dict(frappe.conf, {"gulfotel_sso_allow_system_manager": 1}):
 			gulfotel_sso.enter(self.ticket(sub=MANAGER))
 		self.login_manager.login_as.assert_called_once_with(MANAGER)
@@ -174,6 +186,15 @@ class GulfotelSsoTestCase(IntegrationTestCase):
 			self.assertEqual(gulfotel_sso.revoke(token), {"ok": True})
 		clear.assert_called_once_with(CLIENT, force=True)
 
+	def test_revoke_canonicalises_the_user(self):
+		with patch("frappe.sessions.clear_sessions") as clear:
+			for sub in ("administrator", "ADMINISTRATOR", "Guest"):
+				with self.assertRaises(frappe.AuthenticationError):
+					gulfotel_sso.revoke(self.ticket(act="revoke", aud=self.aud + "#revoke", sub=sub))
+			clear.assert_not_called()
+			gulfotel_sso.revoke(self.ticket(act="revoke", aud=self.aud + "#revoke", sub=CLIENT.upper()))
+		clear.assert_called_once_with(CLIENT, force=True)
+
 	def test_revoke_rejects_enter_ticket_and_replay(self):
 		with self.assertRaises(frappe.AuthenticationError):
 			gulfotel_sso.revoke(self.ticket())
@@ -194,22 +215,32 @@ class GulfotelSsoTestCase(IntegrationTestCase):
 		self.assertEqual(update.call_args.args[0], CLIENT)
 		self.assertIn(gulfotel_sso.PORTAL_ONLY_ROLE, frappe.get_roles(CLIENT))
 
+	def test_link_clears_api_key(self):
+		frappe.db.set_value("User", UNLINKED, "api_key", "fake-api-key-for-test")
+		token = self.ticket(act="link", aud=self.aud + "#link", sub=UNLINKED, to=None)
+		with patch("frappe.utils.password.update_password"), patch("frappe.sessions.clear_sessions"):
+			gulfotel_sso.link(token)
+		self.assertFalse(frappe.db.get_value("User", UNLINKED, "api_key"))
+
 	def test_link_refuses_administrator(self):
 		with self.assertRaises(frappe.AuthenticationError):
 			gulfotel_sso.link(self.ticket(act="link", aud=self.aud + "#link", sub="Administrator"))
 
 	# -- password-login guard
 
-	def test_guard_off_by_default(self):
-		# switch off: even a portal-only user passes (the hook returns at once)
+	def test_guard_explicitly_off(self):
+		# switch set to 0: even a portal-only user passes (the hook returns at once)
 		gulfotel_sso.guard_password_login(frappe._dict(user=CLIENT))
 
+	def test_guard_on_by_default_when_sso_configured(self):
+		conf = dict(frappe.conf)
+		conf.pop("gulfotel_portal_only_login", None)
+		with patch.dict(frappe.conf, conf, clear=True):
+			self.assertTrue(gulfotel_sso.portal_only_enabled())
+			with self.assertRaises(frappe.AuthenticationError):
+				gulfotel_sso.guard_password_login(frappe._dict(user=CLIENT))
+
 	def test_guard_blocks_portal_only_user_when_on(self):
-		if not frappe.db.exists("Role", gulfotel_sso.PORTAL_ONLY_ROLE):
-			frappe.get_doc(
-				{"doctype": "Role", "role_name": gulfotel_sso.PORTAL_ONLY_ROLE, "desk_access": 0}
-			).insert(ignore_permissions=True)
-		_ensure_user(CLIENT, roles=(gulfotel_sso.PORTAL_ONLY_ROLE,))
 		with patch.dict(frappe.conf, {"gulfotel_portal_only_login": 1}):
 			with self.assertRaises(frappe.AuthenticationError):
 				gulfotel_sso.guard_password_login(frappe._dict(user=CLIENT))

@@ -32,17 +32,29 @@ Site config (bench --site <site> set-config ...):
 - gulfotel_sso_refused_roles extra roles that may never sign in this way, e.g.
                              ["Gulfotel Staff"]. Administrator and System Manager
                              are always refused (unless the switch above).
-- gulfotel_portal_only_login 1 turns on the password-login guard below (default 0).
+- gulfotel_portal_only_login the portal-only guard below. Default ON as soon as SSO is
+                             configured (gulfotel_sso_keys and gulfotel_sso_issuer set);
+                             an explicit 0 turns it off.
 - gulfotel_portal_only_role  the role that marks a client user, default
-                             "Gulfotel Portal Only".
+                             "Gulfotel Portal Only". `link` grants it, and `enter`
+                             signs in only users who hold it (an allowlist).
 
-Password-login guard (`guard_password_login`, hooks.py `on_login`): when
-`gulfotel_portal_only_login` is 1, a user who holds the portal-only role can
-sign in only through `enter`: password, email link and social logins are
-refused. Gulfotel staff (no such role) and Administrator keep direct sign-in,
-and Administrator can still impersonate a client user for support. Frappe has
-no way to veto a password login except a login hook, so this is the one line
-this module adds to hooks.py; with the switch off the hook returns at once.
+Portal-only guard (default on when SSO is configured):
+- `guard_password_login` (hooks.py `on_login`): a user who holds the
+  portal-only role can sign in only through `enter`; password, email link and
+  social logins are refused. Gulfotel staff (no such role) and Administrator
+  keep direct sign-in, and Administrator can still impersonate a client user
+  for support.
+- `refuse_token_auth` (hooks.py `auth_hooks`, last entry): the same users may
+  not use an API key/secret, an OAuth bearer token or a Kamra MCP token, which
+  do not pass the login hook. Kamra service accounts are never affected.
+- `link` also clears the user's API key and secret and revokes their OAuth
+  bearer tokens and Kamra MCP grants.
+
+Unlink: the portal has no Wifada `unlink` call (the ticket actions are enter,
+revoke and link). Unlinking in the portal revokes the user's sessions and stops
+the portal from minting tickets; the role and the random password stay on
+Wifada until a site admin changes them.
 """
 
 import secrets
@@ -57,6 +69,7 @@ from kamra.gulfotel_sso_ticket import TicketError, load_keys, target_path, verif
 DEFAULT_APP_PATH = "/pms"
 PORTAL_ONLY_ROLE = "Gulfotel Portal Only"
 ALWAYS_REFUSED = ("Administrator", "Guest")
+_ALWAYS_REFUSED_LOWER = frozenset(u.lower() for u in ALWAYS_REFUSED)
 REPLAY_TTL_SECONDS = 120
 
 
@@ -123,16 +136,34 @@ def _refused_roles() -> set:
 	return roles
 
 
-def _target_user(name: str) -> str:
-	"""The Wifada user a ticket may sign in as: exists, enabled, a System User,
-	not Administrator / Guest, no refused role. Anything else is refused."""
-	if not name or name in ALWAYS_REFUSED:
+def _portal_only_role() -> str:
+	role = _conf("gulfotel_portal_only_role", PORTAL_ONLY_ROLE)
+	return role if isinstance(role, str) and role.strip() else PORTAL_ONLY_ROLE
+
+
+def _target_user(name: str, *, need_portal_role: bool, allow_disabled: bool = False) -> str:
+	"""The canonical Wifada user name a ticket may act on, or TicketError.
+
+	The name is looked up first (User names compare case-insensitively in the
+	database), and every check runs on the stored name, so "administrator"
+	cannot stand in for Administrator. Always refused: Administrator, Guest,
+	unknown users, non-System users and holders of a refused role (System
+	Manager unless switched on, plus gulfotel_sso_refused_roles). Disabled users
+	are refused unless `allow_disabled` (revoke). With `need_portal_role` the
+	user must hold the portal-only role, which only `link` grants: `enter` is an
+	allowlist, not a denylist."""
+	if not isinstance(name, str) or not name or name.strip().lower() in _ALWAYS_REFUSED_LOWER:
 		raise TicketError("user")
 	row = frappe.db.get_value("User", name, ["name", "enabled", "user_type"], as_dict=True)
-	if not row or row.name in ALWAYS_REFUSED or not cint(row.enabled) or row.user_type != "System User":
+	if not row or str(row.name).lower() in _ALWAYS_REFUSED_LOWER or row.user_type != "System User":
 		raise TicketError("user")
-	if _refused_roles() & set(frappe.get_roles(row.name)):
+	if not allow_disabled and not cint(row.enabled):
+		raise TicketError("user")
+	roles = set(frappe.get_roles(row.name))
+	if _refused_roles() & roles:
 		raise TicketError("role")
+	if need_portal_role and _portal_only_role() not in roles:
+		raise TicketError("not-linked")
 	return row.name
 
 
@@ -182,7 +213,7 @@ def enter(t: str | None = None):
 	try:
 		claims = _verify(t, "enter")
 		_consume(claims["jti"])
-		user = _target_user(claims["sub"])
+		user = _target_user(claims["sub"], need_portal_role=True)
 	except TicketError as e:
 		return _fail(e.code, claims)
 
@@ -218,9 +249,9 @@ def revoke(t: str | None = None):
 	try:
 		claims = _verify(t, "revoke", "#revoke")
 		_consume(claims["jti"])
-		user = claims["sub"]
-		if user in ALWAYS_REFUSED or not frappe.db.exists("User", user):
-			raise TicketError("user")
+		# canonical name and the same checks as enter/link (a disabled user may
+		# still have sessions to end); "administrator" never reaches clear_sessions
+		user = _target_user(claims["sub"], need_portal_role=False, allow_disabled=True)
 	except TicketError as e:
 		_log(e.code, claims)
 		frappe.throw("Not permitted", frappe.AuthenticationError)
@@ -236,13 +267,14 @@ def revoke(t: str | None = None):
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 def link(t: str | None = None):
 	"""Gulfotel staff linked this Wifada user to a client in the portal: give it
-	a random password nobody is told, the portal-only role, and end its
-	sessions. From then on the client enters only through the portal."""
+	a random password nobody is told, the portal-only role, clear its API key
+	and tokens, and end its sessions. From then on the client enters only
+	through the portal."""
 	claims = None
 	try:
 		claims = _verify(t, "link", "#link")
 		_consume(claims["jti"])
-		user = _target_user(claims["sub"])
+		user = _target_user(claims["sub"], need_portal_role=False)
 	except TicketError as e:
 		_log(e.code, claims)
 		frappe.throw("Not permitted", frappe.AuthenticationError)
@@ -261,27 +293,82 @@ def link(t: str | None = None):
 		doc = frappe.get_doc("User", user)
 		doc.flags.ignore_permissions = True
 		doc.add_roles(role)
+	cleared = _clear_api_access(user)
 	clear_sessions(user, force=True)
-	add_authentication_log("Linked to the Gulfotel portal (password replaced)", user, operation="Login")
+	who = f"pu={str(claims.get('pu', ''))[:64]} co={str(claims.get('co', ''))[:64]}"
+	# visible to a site admin: the server log at warning level and the Activity Log
+	frappe.logger("kamra.gulfotel_sso").warning(
+		f"Gulfotel SSO link: {user} linked to the portal, password replaced, "
+		f"api_key cleared={cleared['api_key']} oauth tokens revoked={cleared['oauth_tokens']} {who}"
+	)
+	add_authentication_log(
+		"Linked to the Gulfotel portal (password replaced, API key and tokens revoked)",
+		user,
+		operation="Login",
+	)
 	return {"ok": True, "user": user}
 
 
-# ---------------------------------------------------------------- password-login guard
+def _clear_api_access(user: str) -> dict:
+	"""Ways in that skip the login hook end when a user is linked: the API key
+	and secret, OAuth bearer tokens and Kamra MCP grants. Each step is skipped
+	when that field or doctype does not exist on this site."""
+	done = {"api_key": False, "oauth_tokens": 0, "mcp_grants": 0}
+	try:
+		meta = frappe.get_meta("User")
+		has_key, has_secret = meta.has_field("api_key"), meta.has_field("api_secret")
+	except Exception:
+		has_key = has_secret = False
+	if has_key and frappe.db.get_value("User", user, "api_key"):
+		frappe.db.set_value("User", user, "api_key", None, update_modified=False)
+		done["api_key"] = True
+	if has_secret:
+		try:
+			from frappe.utils.password import remove_encrypted_password
+		except ImportError:
+			remove_encrypted_password = None
+		if remove_encrypted_password:
+			remove_encrypted_password("User", user, fieldname="api_secret")
+	if frappe.db.table_exists("OAuth Bearer Token"):
+		tokens = frappe.get_all(
+			"OAuth Bearer Token", filters={"user": user, "status": "Active"}, pluck="name"
+		)
+		for name in tokens:
+			frappe.db.set_value("OAuth Bearer Token", name, "status", "Revoked", update_modified=False)
+		done["oauth_tokens"] = len(tokens)
+	if frappe.db.table_exists("MCP OAuth Grant"):
+		try:
+			from kamra.mcp_oauth import revoke_grants
+		except ImportError:
+			revoke_grants = None
+		if revoke_grants:
+			done["mcp_grants"] = revoke_grants(user) or 0
+	return done
 
 
-def _portal_only_role() -> str:
-	role = _conf("gulfotel_portal_only_role", PORTAL_ONLY_ROLE)
-	return role if isinstance(role, str) and role.strip() else PORTAL_ONLY_ROLE
+# ---------------------------------------------------------------- portal-only guard
+
+
+def _sso_configured() -> bool:
+	return bool(load_keys(_conf("gulfotel_sso_keys"))) and bool(_conf("gulfotel_sso_issuer"))
+
+
+def portal_only_enabled() -> bool:
+	"""Default ON once SSO is configured on this site; an explicit 0 turns it off."""
+	raw = frappe.conf.get("gulfotel_portal_only_login")
+	if raw in (None, ""):
+		return _sso_configured()
+	return bool(cint(raw))
 
 
 def guard_password_login(login_manager=None):
-	"""hooks.py `on_login`. Off unless site config gulfotel_portal_only_login = 1.
+	"""hooks.py `on_login`. On by default once SSO is configured (see above).
 
 	Runs for every sign-in path (password, email link, social, login_as).
 	Lets through: the portal's own `enter` (flag set above), Administrator,
 	Administrator impersonating someone, and every user without the
 	portal-only role (Gulfotel staff, hotel users not yet on the portal)."""
-	if not cint(_conf("gulfotel_portal_only_login", 0)):
+	if not portal_only_enabled():
 		return
 	if frappe.flags.get("gulfotel_sso_login"):
 		return
@@ -298,4 +385,28 @@ def guard_password_login(login_manager=None):
 
 	add_authentication_log("Refused: this user signs in from the Gulfotel portal only", user, status="Failed")
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- keep the refusal in the log; the login is rolled back next
+	frappe.throw(frappe._("Sign in from the Gulfotel portal."), frappe.AuthenticationError)
+
+
+def refuse_token_auth():
+	"""hooks.py `auth_hooks`, the last entry: runs after Frappe (and the Kamra
+	hooks before it) resolved an Authorization header to a user.
+
+	A portal-only user may not use an API key/secret, an OAuth bearer token or
+	a Kamra MCP token: those skip the login hook above. Requests without an
+	Authorization header (browser sessions) return at once; Kamra service
+	accounts (kamra.service_accounts) are never refused here; nothing happens
+	while the portal-only guard is off."""
+	if not frappe.get_request_header("Authorization"):
+		return
+	user = getattr(getattr(frappe, "session", None), "user", None)
+	if not user or user in ALWAYS_REFUSED:
+		return
+	from kamra.service_accounts import account_for
+
+	if account_for(user):
+		return
+	if not portal_only_enabled() or _portal_only_role() not in frappe.get_roles(user):
+		return
+	frappe.set_user("Guest")  # nosemgrep: frappe-setuser -- drop the token user before refusing the request
 	frappe.throw(frappe._("Sign in from the Gulfotel portal."), frappe.AuthenticationError)

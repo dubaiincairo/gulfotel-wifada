@@ -40,10 +40,11 @@ git commit -am "Sync Kamra vX.Y.Z + rebrand" && git push
   the upstream country-pack link. Keep it when merging upstream.
 - Left unchanged on purpose (they are data, not text): DocType and Role names, `X-Kamra-*`
   webhook headers, Python module paths.
-- Gulfotel portal sign-in: `kamra/gulfotel_sso.py` (endpoints and the password-login guard),
+- Gulfotel portal sign-in: `kamra/gulfotel_sso.py` (endpoints and the portal-only guard),
   `kamra/gulfotel_sso_ticket.py` (the ticket checks, no Frappe import), their tests
-  `kamra/tests/test_gulfotel_sso.py` and `kamra/tests/test_gulfotel_sso_ticket.py`, the
-  `on_login` line in `kamra/hooks.py`, and one Arabic line in `kamra/translations/ar.csv`.
+  `kamra/tests/test_gulfotel_sso.py`, `kamra/tests/test_gulfotel_sso_ticket.py` and
+  `kamra/tests/test_gulfotel_sso_flow.py`, the `on_login` line and the last `auth_hooks` entry
+  in `kamra/hooks.py`, and one Arabic line in `kamra/translations/ar.csv`.
   Keep all of them when merging upstream.
 
 ## Sign-in from the Gulfotel portal (single sign-on)
@@ -59,11 +60,24 @@ Design: `gulfotel-website/docs/research/portal-research-and-sso.md` §3.4–§3.
 | `POST kamra.gulfotel_sso.revoke` (`t=`) | portal server | "sign out everywhere": ends all sessions of that user |
 | `POST kamra.gulfotel_sso.link` (`t=`) | portal server | staff linked the user: random password nobody is told + role `Gulfotel Portal Only` |
 
-Refused as a target, always: Administrator, Guest, disabled users, non-System users, and users
-with System Manager (unless `gulfotel_sso_allow_system_manager` = 1) or a role listed in
-`gulfotel_sso_refused_roles`. A refused or reused ticket sends the person back to the portal
-with `?notice=sso-failed`; the reason goes only to the server log (and the Error Log when the
-signature was valid). Nothing is logged with the ticket in it.
+`enter` is an allowlist: it signs in only users who hold the role `Gulfotel Portal Only`,
+which `link` grants. A ticket for any other user, even an enabled System User, is refused.
+Also refused as a target, always (defence in depth): Administrator, Guest, disabled users,
+non-System users, and users with System Manager (unless `gulfotel_sso_allow_system_manager` = 1)
+or a role listed in `gulfotel_sso_refused_roles`. Every endpoint looks the user up first and
+checks the stored name, so `administrator` cannot stand in for Administrator (`revoke` uses the
+same checks, but may end the sessions of a disabled user). A refused or reused ticket sends the
+person back to the portal with `?notice=sso-failed`; the reason goes only to the server log (and
+the Error Log when the signature was valid). Nothing is logged with the ticket in it.
+
+`link` also clears the user's API key and secret and revokes their OAuth bearer tokens and Kamra
+MCP grants (each step is skipped when that field or doctype does not exist), ends their sessions,
+and writes a warning to the server log plus an Activity Log entry, so a site admin sees every link.
+
+Unlink: the portal has no Wifada `unlink` call (the ticket actions are `enter`, `revoke` and
+`link`). «فك الربط» in the portal revokes the user's sessions and stops the portal from opening
+Wifada for them; the role and the random password stay on Wifada. To give the user direct
+sign-in back, a site admin removes the role and sets a password.
 
 Site config, per site (the deploy step sets these; never commit a key):
 ```
@@ -75,17 +89,28 @@ bench --site <site> set-config gulfotel_sso_return_url "https://my.gulfotel.onli
 Each client site has its own key, and the portal holds the same key under that site's host in
 `WIFADA_SSO_KEYS`. A ticket made for another site's origin is refused (`aud`).
 
-### Clients sign in only through the portal (switch, off by default)
-`gulfotel_portal_only_login` = 1 turns on `guard_password_login` (hooks.py `on_login`): a user
-with the role `Gulfotel Portal Only` (rename with `gulfotel_portal_only_role`) can then sign in
-only through `enter`; password, email-link and social logins are refused. Gulfotel staff (no such
-role) and Administrator keep direct sign-in, and Administrator can still impersonate for support.
-The portal adds the role (and a random password) when staff link the user (`link` above).
-Frappe offers no way to veto a password login without a login hook, so this is the only line
-added to `hooks.py`; with the switch off it returns at once. Turn it on per site only after every
-client user of that site is linked in the portal:
-`bench --site <site> set-config gulfotel_portal_only_login 1`.
+### Clients sign in only through the portal (on by default once SSO is set up)
+The guard is on as soon as the site has `gulfotel_sso_keys` and `gulfotel_sso_issuer`; set
+`gulfotel_portal_only_login` = 0 to turn it off (1 forces it on). A user with the role
+`Gulfotel Portal Only` (rename with `gulfotel_portal_only_role`) can then:
+- sign in only through `enter`: password, email-link and social logins are refused
+  (`guard_password_login`, hooks.py `on_login`; Frappe offers no other way to veto a login);
+- not use an API key/secret, an OAuth bearer token or a Kamra MCP token
+  (`refuse_token_auth`, the last hooks.py `auth_hooks` entry, after `mcp_http.authenticate` and
+  `service_accounts.enforce_scope`). Requests without an `Authorization` header return at once,
+  and Kamra service accounts are never refused.
+
+Gulfotel staff (no such role) and Administrator keep direct sign-in, and Administrator can still
+impersonate for support. The portal adds the role (and a random password) when staff link the
+user (`link` above), so only linked users are affected. To switch it off on one site:
+`bench --site <site> set-config gulfotel_portal_only_login 0`.
+
+The token refusal was written and tested without a bench (against a stand-in for Frappe, see
+Tests): check on a bench that an API key of a linked user gets 401 and that a service account and
+an unlinked user's key still work before relying on it.
 
 ### Tests
-- Without a bench: `python -I -m pytest kamra/tests/test_gulfotel_sso_ticket.py`
+- Without a bench: `python -I -m pytest kamra/tests/test_gulfotel_sso_ticket.py kamra/tests/test_gulfotel_sso_flow.py`
+  (the second runs `kamra.gulfotel_sso` against a small stand-in for Frappe; it skips itself
+  when a real Frappe is importable)
 - With a bench: `bench --site <site> run-tests --module kamra.tests.test_gulfotel_sso`
