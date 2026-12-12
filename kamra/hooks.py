@@ -526,6 +526,10 @@ auth_hooks = [
 	"kamra.service_accounts.enforce_scope",
 ]
 
+# Gulfotel: client users sign in from the Gulfotel portal only. A no-op unless
+# site config gulfotel_portal_only_login = 1 (see kamra/gulfotel_sso.py).
+on_login = ["kamra.gulfotel_sso.guard_password_login"]
+
 # Automatically update python controller files with type annotations for this app.
 # export_python_type_annotations = True
 
