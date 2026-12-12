@@ -19,7 +19,10 @@ the app's sign-in screen and the password sign-in call all send people to the po
 lands there. Turn it on only once everyone who uses the site has a portal account with the same
 email. Recovery: `bench --site <site> set-config gulfotel_portal_only 0`.
 
-Where the person was going is kept across the trip to the portal: /login?redirect-to=<this site's
+Signed-out visitors go to the portal's /go/wifada?site=<this site>, which finds the hotel by this
+site's address and opens Wifada again by itself (through the portal's sign-in first when needed);
+signing out goes to the portal's home, so there is no loop. Where the person was going is kept
+across the trip to the portal: /login?redirect-to=<this site's
 page> (for example the MCP connect screen, /mcp/oauth/authorize?...) stores that page in a
 10-minute cookie that only the enter call receives, and a good sign-in returns there instead of the
 app's home. Only pages of this site are kept.
@@ -45,6 +48,13 @@ NEXT_MAX = 2048
 
 def portal_url() -> str:
 	return (frappe.conf.get("gulfotel_portal_url") or "https://my.gulfotel.online").rstrip("/")
+
+
+def portal_open_url() -> str:
+	"""The portal link that opens this site again, signed in: /go/wifada?site=<this site's origin>."""
+	mine = urlparse(frappe.utils.get_url())
+	site = f"{mine.scheme or 'https'}://{mine.netloc}"
+	return f"{portal_url()}/go/wifada?site={quote(site, safe='')}"
 
 
 def portal_only() -> bool:
@@ -198,7 +208,8 @@ def enter(t: str | None = None, to: str | None = None):
 
 
 class PortalLoginRenderer:
-	"""With `gulfotel_portal_only` on, Frappe's /login page sends people to the portal."""
+	"""With `gulfotel_portal_only` on, Frappe's /login page sends people to the portal's link that
+	opens this site again, signed in."""
 
 	def __init__(self, path, http_status_code=None):
 		self.path = (path or "").strip("/")
@@ -208,7 +219,7 @@ class PortalLoginRenderer:
 		return portal_only() and self.path == "login"
 
 	def render(self):
-		response = _no_store(redirect(f"{portal_url()}/", code=302))
+		response = _no_store(redirect(portal_open_url(), code=302))
 		request = getattr(frappe.local, "request", None)
 		nxt = safe_next(request.args.get("redirect-to")) if request else None
 		if nxt:
