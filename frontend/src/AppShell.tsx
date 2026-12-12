@@ -40,7 +40,7 @@ import {
   type PropertyRow,
 } from "./lib/api"
 import { asset } from "./lib/asset"
-import { BrandWordmark } from "./components/BrandWordmark"
+import { WifadaWordmark } from "./components/WifadaWordmark"
 import { useAuth } from "./lib/auth"
 import { subscribeRealtime } from "./lib/realtime"
 import { getTheme, setTheme } from "./lib/theme"
@@ -407,7 +407,7 @@ function AppSwitcher({ apps, current }: { apps: AppDef[]; current: AppDef }) {
 
 export default function AppShell() {
   const { user, roles, can, allowed, signOut } = useAuth()
-  const { t } = useT()
+  const { t, lang } = useT()
   const location = useLocation()
   const navigate = useNavigate()
   const [booking, setBooking] = useState<BookingInitial | null>(null)
@@ -416,8 +416,6 @@ export default function AppShell() {
   const [property, setProperty] = useState(getCurrentProperty())
   const [demoMode, setDemoMode] = useState(false)
   const [build, setBuild] = useState<string | null>(null)
-  // co-branding: the hotel's name and logo on top, Wifada PMS kept beneath
-  const [brand, setBrand] = useState<{ name: string | null; logo: string | null }>({ name: null, logo: null })
   const [navOpen, setNavOpen] = useState(false)
 
   useEffect(() => {
@@ -427,10 +425,13 @@ export default function AppShell() {
   useEffect(() => {
     getSiteInfo().then((info) => {
       setBuild(versionLabel(info))
-      setBrand({ name: info.brand_name ?? null, logo: info.brand_logo ?? null })
-      document.title = info.brand_name ? `${info.brand_name} · Wifada PMS` : "Wifada PMS"
     })
   }, [])
+
+  // the browser tab names only Wifada, in the screen's language
+  useEffect(() => {
+    document.title = t("Wifada PMS")
+  }, [t, lang])
 
   // Phone drawer: close when the route changes (tap a nav link).
   useEffect(() => {
@@ -629,20 +630,8 @@ export default function AppShell() {
       aria-label={t("Home")}
       className="flex items-center gap-2 rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
     >
-      <img src={brand.logo || asset("kamra-mark.svg")} alt="" className="size-7 object-contain" aria-hidden />
-      {brand.name ? (
-        <span className="min-w-0 leading-tight">
-          <BrandWordmark className="h-5 rtl:h-7" />
-          <span className="block text-[10px] font-semibold tracking-[0.2em] text-brand-600 rtl:text-[11px] rtl:tracking-normal">{t("WIFADA PMS")}</span>
-        </span>
-      ) : (
-        <span className="text-lg font-semibold tracking-tight text-zinc-900">
-          kamra
-          <span className="ms-1 align-middle text-[10px] font-semibold tracking-[0.2em] text-brand-600">
-            PMS
-          </span>
-        </span>
-      )}
+      <img src={asset("wifada-mark.svg")} alt="" className="size-8 shrink-0" aria-hidden />
+      <WifadaWordmark className="h-6 rtl:h-8" />
     </NavLink>
   )
 

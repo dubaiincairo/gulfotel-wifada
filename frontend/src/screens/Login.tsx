@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 
 import { login, requestPasswordReset, serverError } from "../lib/api"
 import { asset } from "../lib/asset"
-import { BrandWordmark } from "../components/BrandWordmark"
+import { WifadaWordmark } from "../components/WifadaWordmark"
 import { Button } from "../components/ui/button"
 import { getSiteInfo, versionLabel } from "../lib/siteInfo"
 import { getLang, setLang, type Lang } from "../lib/dir"
@@ -93,8 +93,8 @@ export default function Login(props: { onSuccess: () => void }) {
           </p>
         )}
         <div className="mb-6 flex flex-col items-center gap-2">
-          <img src={asset("gulfotel-mark.svg")} alt="" className="size-14" />
-          <BrandWordmark className="h-7 rtl:h-10" forceLight />
+          <img src={asset("wifada-mark.svg")} alt="" className="size-14" />
+          <WifadaWordmark className="h-9 rtl:h-12" forceLight />
           <h1 className="text-xs font-semibold tracking-[0.3em] text-[#5c665e] rtl:text-sm rtl:tracking-normal">{t("WIFADA PMS")}</h1>
           <label className="mt-1 flex items-center gap-2 text-xs text-[#5c665e]">
             <span>{t("Language")}</span>

@@ -151,15 +151,19 @@ def main() -> None:
     for path in sorted((fe / "src").rglob("*.ts*")):
         if rewrite(path, to_pms):
             changed.append(str(path.relative_to(ROOT)) + " (/pms)")
-    # 4c. The sidebar shows the Gulfotel wordmark where Kamra writes the brand name, in the
-    #     screen's language (Arabic logo on Arabic screens, English otherwise; light and dark
-    #     versions). The component is frontend/src/components/BrandWordmark.tsx.
+    # 4c. The sidebar shows only Wifada: its icon and its logo in the screen's language
+    #     (Arabic logo on Arabic screens, English otherwise; light and dark versions).
+    #     The component is frontend/src/components/WifadaWordmark.tsx.
     def wordmark(t: str) -> str:
-        mark = '<BrandWordmark className="h-5 rtl:h-7" />'
-        t = t.replace('<span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>', mark)
-        t = t.replace('<img src={asset("gulfotel-logo.png")} alt={brand.name} '
-                      'className="block h-5 w-auto dark:brightness-0 dark:invert" />', mark)
-        imp = 'import { BrandWordmark } from "./components/BrandWordmark"'
+        mark = '<WifadaWordmark className="h-6 rtl:h-8" />'
+        for old in ('<span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>',
+                    '<img src={asset("gulfotel-logo.png")} alt={brand.name} '
+                    'className="block h-5 w-auto dark:brightness-0 dark:invert" />',
+                    '<BrandWordmark className="h-5 rtl:h-7" />'):
+            t = t.replace(old, mark)
+        t = t.replace('import { BrandWordmark } from "./components/BrandWordmark"',
+                      'import { WifadaWordmark } from "./components/WifadaWordmark"')
+        imp = 'import { WifadaWordmark } from "./components/WifadaWordmark"'
         if mark in t and imp not in t:
             t = t.replace('import { asset } from "./lib/asset"', 'import { asset } from "./lib/asset"\n' + imp, 1)
         return t
@@ -203,10 +207,15 @@ def main() -> None:
         ASSETS / "favicon-32.png": [fe / "public" / "gulfotel-favicon-32.png", ROOT / "kamra" / "public" / "gulfotel-favicon-32.png"],
         ASSETS / "apple-touch-180.png": [fe / "public" / "gulfotel-apple-touch-180.png"],
         ASSETS / "logo.png": [fe / "public" / "gulfotel-logo.png"],
-        ASSETS / "wordmark-ar.svg": [fe / "public" / "gulfotel-wordmark-ar.svg"],
-        ASSETS / "wordmark-ar-dark.svg": [fe / "public" / "gulfotel-wordmark-ar-dark.svg"],
-        ASSETS / "wordmark-en.svg": [fe / "public" / "gulfotel-wordmark-en.svg"],
-        ASSETS / "wordmark-en-dark.svg": [fe / "public" / "gulfotel-wordmark-en-dark.svg"],
+        # Wifada's own icon (petrol square, white hotel) and logo, used across the PMS
+        ASSETS / "wifada-mark.svg": [fe / "public" / "wifada-mark.svg", ROOT / "kamra" / "public" / "wifada-mark.svg"],
+        ASSETS / "wifada-favicon-32.png": [fe / "public" / "wifada-favicon-32.png", ROOT / "kamra" / "public" / "wifada-favicon-32.png"],
+        ASSETS / "wifada-apple-touch-180.png": [fe / "public" / "wifada-apple-touch-180.png"],
+        ASSETS / "wifada-mark-512.png": [fe / "public" / "wifada-mark-512.png"],
+        ASSETS / "wifada-wordmark-ar.svg": [fe / "public" / "wifada-wordmark-ar.svg"],
+        ASSETS / "wifada-wordmark-ar-dark.svg": [fe / "public" / "wifada-wordmark-ar-dark.svg"],
+        ASSETS / "wifada-wordmark-en.svg": [fe / "public" / "wifada-wordmark-en.svg"],
+        ASSETS / "wifada-wordmark-en-dark.svg": [fe / "public" / "wifada-wordmark-en-dark.svg"],
     }
     for src, targets in new_icons.items():
         for dst in targets:
@@ -215,20 +224,27 @@ def main() -> None:
                 changed.append(str(dst.relative_to(ROOT)) + " (icon)")
 
     def icon_names(t: str) -> str:
-        return (t.replace('"kamra-mark.svg"', '"gulfotel-mark.svg"')
-                 .replace('"favicon-32.png"', '"gulfotel-favicon-32.png"')
-                 .replace('"apple-touch-180.png"', '"gulfotel-apple-touch-180.png"'))
+        for old, new in (('"kamra-mark.svg"', '"wifada-mark.svg"'), ('"gulfotel-mark.svg"', '"wifada-mark.svg"'),
+                         ('"favicon-32.png"', '"wifada-favicon-32.png"'), ('"gulfotel-favicon-32.png"', '"wifada-favicon-32.png"'),
+                         ('"apple-touch-180.png"', '"wifada-apple-touch-180.png"'),
+                         ('"gulfotel-apple-touch-180.png"', '"wifada-apple-touch-180.png"')):
+            t = t.replace(old, new)
+        return t
 
     if rewrite(fe / "src" / "main.tsx", icon_names):
         changed.append("frontend/src/main.tsx (icons)")
     rewrite(fe / "public" / "manifest.webmanifest",
-            lambda t: t.replace("/kamra-mark.svg", "/gulfotel-mark.svg").replace("/apple-touch-180.png", "/gulfotel-apple-touch-180.png"))
+            lambda t: t.replace("/kamra-mark.svg", "/wifada-mark.svg").replace("/gulfotel-mark.svg", "/wifada-mark.svg")
+                       .replace('/apple-touch-180.png"', '/wifada-apple-touch-180.png"').replace("/gulfotel-wifada-apple", "/wifada-apple")
+                       .replace("/gulfotel-apple-touch-180.png", "/wifada-apple-touch-180.png"))
 
     # 5. Desk title, app launcher, theme colour, favicon of Frappe's own pages (login, desk)
     def hooks(t: str) -> str:
         if "website_context" not in t.split("# 	")[0] and "\nwebsite_context = " not in t:
-            t += '\n# Gulfotel: favicon on Frappe pages (login, desk)\nwebsite_context = {"favicon": "/assets/kamra/gulfotel-favicon-32.png"}\n'
-        t = t.replace('"/assets/kamra/kamra-mark.svg"', '"/assets/kamra/gulfotel-mark.svg"')
+            t += '\n# Gulfotel: favicon on Frappe pages (login, desk)\nwebsite_context = {"favicon": "/assets/kamra/wifada-favicon-32.png"}\n'
+        t = t.replace('"/assets/kamra/kamra-mark.svg"', '"/assets/kamra/wifada-mark.svg"')
+        t = t.replace('"/assets/kamra/gulfotel-mark.svg"', '"/assets/kamra/wifada-mark.svg"')
+        t = t.replace('"/assets/kamra/gulfotel-favicon-32.png"', '"/assets/kamra/wifada-favicon-32.png"')
         t = t.replace('app_title = "Kamra"', 'app_title = "Wifada"')
         t = t.replace('"title": "Kamra",', '"title": "Wifada",')
         t = t.replace('"route": "/kamra",\n\t}', '"route": "/pms",\n\t}')

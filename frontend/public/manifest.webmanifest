@@ -8,7 +8,8 @@
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "icons": [
-    { "src": "/assets/kamra/frontend/gulfotel-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/assets/kamra/frontend/gulfotel-apple-touch-180.png", "sizes": "180x180", "type": "image/png" }
+    { "src": "/assets/kamra/frontend/wifada-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/assets/kamra/frontend/wifada-apple-touch-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/assets/kamra/frontend/wifada-mark-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
