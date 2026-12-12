@@ -11,6 +11,11 @@ upgrade-breaking changes (removed doctypes / API contracts).
 
 ### Features
 
+* **banquet:** tax-inclusive pricing on halls, menus and services, per line
+  on a quote ([#831](https://github.com/Kamra-PMS/kamra-pms/issues/831))
+* **portfolio:** All properties in the header switcher, plus Rooms,
+  Calendar and Reports across properties, and an owner-portal preview
+  ([#713](https://github.com/Kamra-PMS/kamra-pms/issues/713))
 * **admin:** System Health screen — GitHub version check, site diagnostics,
   and upgrade guidance for self-host / bench / Docker (no auto-upgrade)
 * **settings:** Time zone on Admin → Settings → Property (syncs site System
@@ -25,6 +30,65 @@ upgrade-breaking changes (removed doctypes / API contracts).
 * **banquet:** Phase 1 enterprise ops (issue #67) — email/WhatsApp send
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
+
+## [2.8.9](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.8...v2.8.9) (2026-12-09)
+
+
+### Features
+
+* banquet tax-inclusive pricing and All properties views ([#831](https://github.com/Kamra-PMS/kamra-pms/issues/831), [#713](https://github.com/Kamra-PMS/kamra-pms/issues/713)) ([#835](https://github.com/Kamra-PMS/kamra-pms/issues/835)) ([13aeda2](https://github.com/Kamra-PMS/kamra-pms/commit/13aeda2b7401d7f5b854ca8a1b97e784fa3094c8))
+* **booking:** let API key partners skip the per-IP booking limit ([544251b](https://github.com/Kamra-PMS/kamra-pms/commit/544251b04b6345f7846370a421dc01457c0caaf7))
+* **booking:** let API key partners skip the per-IP booking limit ([7efc2f4](https://github.com/Kamra-PMS/kamra-pms/commit/7efc2f4382bf23073d8f4e9668eff505a367ebff))
+* **housekeeping:** room assets sheet, guest-stay item checks and mis… ([9c7875e](https://github.com/Kamra-PMS/kamra-pms/commit/9c7875e5529557db7f2d0bc71c66af2f652571b0))
+* **housekeeping:** room assets sheet, guest-stay item checks and missing-item charges at checkout ([5e762dc](https://github.com/Kamra-PMS/kamra-pms/commit/5e762dc726984898b1506f12922e625c15fe2441))
+* **mcp,rates:** make set_room_rate idempotent via upsert and expose hurdle rate tools ([#844](https://github.com/Kamra-PMS/kamra-pms/issues/844)) ([1deb65a](https://github.com/Kamra-PMS/kamra-pms/commit/1deb65ae07d35ef435e7a39848daf6e4ed83f3ff))
+
+
+### Bug Fixes
+
+* billing, checkout, banquet and rate calendar fixes, Indonesian translation (batch 2026-12-08) ([9ba34a1](https://github.com/Kamra-PMS/kamra-pms/commit/9ba34a1d34406677a6fee35adfcbd8278a90f16e))
+* **billing:** a voucher's discount follows a stay priced again after check-in ([#842](https://github.com/Kamra-PMS/kamra-pms/issues/842)) ([#858](https://github.com/Kamra-PMS/kamra-pms/issues/858)) ([93a0385](https://github.com/Kamra-PMS/kamra-pms/commit/93a03858f25476b7efbe6711dc82e0adea88a50c))
+* **billing:** make the guest's own bill out to the guest, not the company ([#843](https://github.com/Kamra-PMS/kamra-pms/issues/843)) ([b878e38](https://github.com/Kamra-PMS/kamra-pms/commit/b878e380d289d3c09bbbb234bb97b4935640086c))
+* **billing:** split and voided levies on a re-priced charged night ([#857](https://github.com/Kamra-PMS/kamra-pms/issues/857)) ([fbcfb64](https://github.com/Kamra-PMS/kamra-pms/commit/fbcfb648e39d073df185a1bfbe706b97514e4c29))
+* follow-ups to the OTA company account at check-in ([#829](https://github.com/Kamra-PMS/kamra-pms/issues/829)) ([#856](https://github.com/Kamra-PMS/kamra-pms/issues/856)) ([f653fd8](https://github.com/Kamra-PMS/kamra-pms/commit/f653fd83907dacc9dfca7d26fc73e8862707cd43))
+* **print:** keep a document's letterhead when printing or saving as PDF ([#853](https://github.com/Kamra-PMS/kamra-pms/issues/853)) ([1b9278f](https://github.com/Kamra-PMS/kamra-pms/commit/1b9278f67c15740cff1ed274df493c690d983ace)), closes [#827](https://github.com/Kamra-PMS/kamra-pms/issues/827)
+* **security:** close the scope bypass and direct edits of money records ([#859](https://github.com/Kamra-PMS/kamra-pms/issues/859)) ([5c9deb5](https://github.com/Kamra-PMS/kamra-pms/commit/5c9deb5b4ab888cf6124cbbc37440e18fb47cf13))
+* **security:** keep an MCP connection to its property for trips, transfers and vendors ([#864](https://github.com/Kamra-PMS/kamra-pms/issues/864)) ([1c50ce7](https://github.com/Kamra-PMS/kamra-pms/commit/1c50ce75ddda8fa795fca6b8620c7af193611dfc))
+
+## [2.8.8](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.7...v2.8.8) (2026-12-08)
+
+
+### Features
+
+* **front-desk:** all-properties Today and Reservations with an owner filter ([#824](https://github.com/Kamra-PMS/kamra-pms/issues/824)) ([a6a5975](https://github.com/Kamra-PMS/kamra-pms/commit/a6a59759ce0a8fd92fef489e997e87596057affb))
+* **localization:** Alipay and WeChat Pay for China ([#823](https://github.com/Kamra-PMS/kamra-pms/issues/823)) ([7c29da9](https://github.com/Kamra-PMS/kamra-pms/commit/7c29da9de3fbf992a9db89adb4c667c9b7b87c50))
+
+
+### Bug Fixes
+
+* **billing:** whoever pays the room pays the room's levy ([#837](https://github.com/Kamra-PMS/kamra-pms/issues/837)) ([e751ecb](https://github.com/Kamra-PMS/kamra-pms/commit/e751ecb295026f660860b71c074ae02ed6b8be74))
+* **booking:** give the guest and night counters room in New booking ([#832](https://github.com/Kamra-PMS/kamra-pms/issues/832)) ([8aeb5b9](https://github.com/Kamra-PMS/kamra-pms/commit/8aeb5b9e3a5e21b11789e561e61823699312558d))
+* **booking:** let cancel_reservation release an unpaid hold ([#834](https://github.com/Kamra-PMS/kamra-pms/issues/834)) ([53d5252](https://github.com/Kamra-PMS/kamra-pms/commit/53d5252ddd931e379417ab8aef10495ff797fc1b))
+* **booking:** price the day-use slot in the live quote ([#848](https://github.com/Kamra-PMS/kamra-pms/issues/848)) ([4d2465e](https://github.com/Kamra-PMS/kamra-pms/commit/4d2465e1c5a5d4b181693d1a6d2004808dd5a1d3))
+* **channex:** fetch, save and acknowledge incoming bookings ([#825](https://github.com/Kamra-PMS/kamra-pms/issues/825)) ([24d304f](https://github.com/Kamra-PMS/kamra-pms/commit/24d304f701e09bd7a35ccc3db1d396f4177e54d4)), closes [#813](https://github.com/Kamra-PMS/kamra-pms/issues/813)
+* **guests:** show adults and children in words, not 'ad' and 'ch' ([#822](https://github.com/Kamra-PMS/kamra-pms/issues/822)) ([a11eec2](https://github.com/Kamra-PMS/kamra-pms/commit/a11eec23818d89b17cf35599bf64bc638887e527))
+
+## [2.8.7](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.6...v2.8.7) (2026-12-05)
+
+
+### Features
+
+* add "Levy applies to room only", so the levy can cover extras too ([#761](https://github.com/Kamra-PMS/kamra-pms/issues/761)) ([0a16881](https://github.com/Kamra-PMS/kamra-pms/commit/0a16881a358df064964baf82bf35b4baff8617f2))
+* **billing:** bills total an amount somebody can pay ([#753](https://github.com/Kamra-PMS/kamra-pms/issues/753), step 1) ([#805](https://github.com/Kamra-PMS/kamra-pms/issues/805)) ([c88116b](https://github.com/Kamra-PMS/kamra-pms/commit/c88116b2f8c06357d76abd4828b8d7efcf2db58e))
+* **booking:** native multi-room booking with dynamic guest allocation and card occupant titles ([#720](https://github.com/Kamra-PMS/kamra-pms/issues/720)) ([821866b](https://github.com/Kamra-PMS/kamra-pms/commit/821866b3ecddc269365e0e9f8e4ca392127811cb))
+* **i18n:** add Kannada (kn) for staff and guest screens ([#808](https://github.com/Kamra-PMS/kamra-pms/issues/808)) ([95da287](https://github.com/Kamra-PMS/kamra-pms/commit/95da2877f3871ab7ebcb5c109c34934be05def4e))
+* **pos:** let an outlet's menu prices include tax and the levy ([#762](https://github.com/Kamra-PMS/kamra-pms/issues/762)) ([58458b4](https://github.com/Kamra-PMS/kamra-pms/commit/58458b4fc02fda2ddfde5e8901809e978d73a95d))
+* **seo:** GA4 and Meta Pixel on the booking pages, loaded only after the guest accepts ([#737](https://github.com/Kamra-PMS/kamra-pms/issues/737)) ([1c593d9](https://github.com/Kamra-PMS/kamra-pms/commit/1c593d93360e871a70597cb9a1266f695bb02909))
+
+
+### Bug Fixes
+
+* **pos:** keep paid orders on the kitchen screen, and ask before settling unsent dishes ([#767](https://github.com/Kamra-PMS/kamra-pms/issues/767)) ([fd7821b](https://github.com/Kamra-PMS/kamra-pms/commit/fd7821b817257092983e1ab71e8fa72028c8e7a5))
 
 ## [2.8.6](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.5...v2.8.6) (2026-12-04)
 

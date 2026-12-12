@@ -66,6 +66,8 @@ scheduler_events = {
 		# 04:15 - wipe the public demo so it cannot be used as a live PMS
 		# (no-op unless kamra_demo_mode is on and the site is a playground)
 		"15 4 * * *": ["kamra.scripts.reset_demo.scheduled"],
+		# 03:20 - Rate calendar prices of nights long past
+		"20 3 * * *": ["kamra.rates.expire_past_night_prices"],
 		# 03:30 - storage limitation (DPDP s.8(7)): erase guests idle past
 		# their property's retention period
 		"30 3 * * *": ["kamra.privacy.apply_retention",
@@ -91,6 +93,8 @@ scheduler_events = {
 		# every minute - outbound webhook retries that are due (backoff), and
 		# the ARI outbox: what waited for its batch window, pause or retry
 		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes"],
+		# every 5 min - unacknowledged OTA bookings, in case a webhook was lost
+		"*/5 * * * *": ["kamra.channel_manager.pull_all_bookings"],
 		# 06:20 - the ARI outbox's nightly sweep: only differences (the day
 		# entering the 500-day horizon, what a trigger missed); never a full
 		# sync on a timer
@@ -124,6 +128,7 @@ kamra_localization = {
 	"Nicaragua": "kamra.localization.nicaragua",
 	"Germany": "kamra.localization.germany",
 	"Philippines": "kamra.localization.philippines",
+	"China": "kamra.localization.china",
 }
 
 # Served single-page app

@@ -336,10 +336,10 @@ Every recipe line needs a quantity above zero.,يحتاج كل سطر في ال�
 {0} belongs to another property.,{0} يتبع منشأة أخرى.
 "Only deliveries, stock takes, wastage and production batches can be cancelled.",يمكن إلغاء عمليات الاستلام والجرد والهدر ودفعات الإنتاج فقط.
 A stock entry cannot be dated before {0}.,لا يمكن تأريخ قيد المخزون قبل {0}.
-
 Room {0} is not in this hotel.,الغرفة {0} ليست في هذا الفندق.
 A ticket can only be linked to one in the same hotel.,لا يمكن ربط التذكرة إلا بتذكرة في نفس الفندق.
 This hotel does not sell day-use stays. Book at least one night.,هذا الفندق لا يبيع إقامات الاستخدام النهاري. احجز ليلة واحدة على الأقل.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,لا يمكن أن تشمل أسعار القائمة الضريبة أو الرسم ما دامت الفوترة الإلكترونية مفعّلة في هذه المنشأة: فالفاتورة الإلكترونية تضيف الضريبة فوق كل بند.
 (empty),(فارغ)
 (none),(لا يوجد)
 ({n} late arrival(s) held that night — list not saved on the original pack),(عدد الوصولات المتأخرة المحجوزة تلك الليلة: {n} — لم تُحفظ القائمة في الحزمة الأصلية)
@@ -1601,3 +1601,97 @@ Single Occupancy Price,سعر الإشغال الفردي
 Extra Adult Price,سعر البالغ الإضافي
 Extra Bed Price,سعر السرير الإضافي
 Child Price,سعر الطفل
+A hotel can list up to {0} room items.,يمكن للفندق إدراج {0} عنصرًا كحد أقصى من عناصر الغرف.
+A service account calls /api/method/<name>; the cmd parameter is not accepted.,حساب الخدمة يستدعي /api/method/<name>؛ ولا يُقبل المعامل cmd.
+Add at least one item.,أضف عنصرًا واحدًا على الأقل.
+Add up to 100 items at a time.,أضف 100 عنصر كحد أقصى في المرة الواحدة.
+An AI agent can't let a group leave with its bill unpaid. Ask a Hotel Admin.,لا يمكن للمساعد الذكي السماح لمجموعة بالمغادرة وفاتورتها غير مدفوعة. اطلب ذلك من مدير الفندق.
+An item on the count is not on this hotel's list.,أحد عناصر الجرد ليس في قائمة هذا الفندق.
+At least 1 room is required.,مطلوب غرفة واحدة على الأقل.
+Bill {0} does not belong to {1}.,الفاتورة {0} لا تخص {1}.
+"Bill {0} is closed, so this is not on it: {1}",الفاتورة {0} مغلقة، لذا لم يُضف إليها: {1}
+Bill {0} is closed. Pick an open bill.,الفاتورة {0} مغلقة. اختر فاتورة مفتوحة.
+Booking limit exceeded (maximum 10 rooms per hour). Please try again later.,تم تجاوز حد الحجز (10 غرف كحد أقصى في الساعة). يرجى المحاولة لاحقًا.
+Cannot book more than 10 rooms in a single transaction.,لا يمكن حجز أكثر من 10 غرف في عملية واحدة.
+Cannot check out: {0} is the last room of {1} in house and the group bill still has {2} to pay. Collect it on the group bill before departure. A Hotel Admin can let the group leave with a reason.,لا يمكن تسجيل المغادرة: {0} هي آخر غرفة من {1} في الفندق، وما زال على فاتورة المجموعة {2}. حصّله على فاتورة المجموعة قبل المغادرة. يمكن لمدير الفندق السماح للمجموعة بالمغادرة مع ذكر السبب.
+Cannot search more than 10 rooms.,لا يمكن البحث عن أكثر من 10 غرف.
+Change room assets from the Room Assets screen.,غيّر أصول الغرف من شاشة أصول الغرف.
+"Charges and payments are posted from the bill's own screen, not by editing the record.",تُسجَّل الرسوم والمدفوعات من شاشة الفاتورة نفسها، لا بتعديل السجل.
+Check every item - {0} is not checked.,افحص كل العناصر - {0} لم يُفحص.
+Check out again,سجّل المغادرة مرة أخرى
+Children count cannot be negative.,لا يمكن أن يكون عدد الأطفال سالبًا.
+"Collect {0}{1:,.{digits}f} before departure.","حصّل {0}{1:,.{digits}f} قبل المغادرة."
+Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,الرقابة الائتمانية تمنع {0}. {1} تابع تسجيل الدخول دون الحساب ولا تحصّل أي مبلغ عن الغرفة. يمكن للمالية أو لمدير الفندق تحميل الغرفة عليه لاحقًا عبر تغيير الشركة في الفاتورة.
+Each room must be an object.,يجب أن تكون كل غرفة كائنًا.
+Each room must have at least 1 adult.,يجب أن تضم كل غرفة بالغًا واحدًا على الأقل.
+Each room must specify a room_type.,يجب تحديد room_type لكل غرفة.
+"Folio {0} shows {1}{2:,.{digits}f} in the guest's favour but only {1}{3:,.{digits}f} was collected on it, so it can't all be refunded. Open the folio and correct it (move a charge or a payment).","الفاتورة {0} تُظهر {1}{2:,.{digits}f} لصالح الضيف، لكن لم يُحصَّل عليها سوى {1}{3:,.{digits}f}، لذا لا يمكن استرداده كله. افتح الفاتورة وصحّحها (انقل رسمًا أو دفعة)."
+"Give a percentage between -100 and 1000, other than zero.",أدخل نسبة بين -100 و1000، غير الصفر.
+"Give a price or a percentage, one of the two.",أدخل سعرًا أو نسبة مئوية، واحدًا منهما فقط.
+Give the item a name.,أدخل اسمًا للعنصر.
+Invalid rooms format.,صيغة الغرف غير صحيحة.
+Keep the file under 5 MB.,اجعل حجم الملف أقل من 5 ميغابايت.
+Kept from the security deposit,مُحتجز من مبلغ التأمين
+No file uploaded.,لم يُرفع أي ملف.
+"No guest has checked in to room {0}, so there is nothing to check yet.",لم يسجّل أي ضيف دخوله إلى الغرفة {0}، لذا لا يوجد ما يُفحص بعد.
+No item columns with counts were found in the file.,لم يُعثر في الملف على أعمدة عناصر بها كميات.
+No row in the file starts with one of this hotel's room numbers.,لا يوجد صف في الملف يبدأ برقم إحدى غرف هذا الفندق.
+"Not enough rooms available for {0} (requested {1}, only {2} left).",لا توجد غرف كافية من {0} (المطلوب {1}، المتبقي {2} فقط).
+Nothing to save.,لا يوجد ما يُحفظ.
+Nothing was counted.,لم يُجرد أي شيء.
+"Only Finance or a Hotel Admin can open an account. Pick an account that exists, or ask them to open one for {0}.",المالية أو مدير الفندق فقط يمكنهم فتح حساب. اختر حسابًا موجودًا، أو اطلب منهم فتح حساب لـ {0}.
+Only a Hotel Admin (or a role given the right to override the group bill) can let a group leave with its bill unpaid.,مدير الفندق فقط (أو دور مُنح صلاحية تجاوز فاتورة المجموعة) يمكنه السماح لمجموعة بالمغادرة وفاتورتها غير مدفوعة.
+Only nights from {0} to {1} can be priced.,يمكن تسعير الليالي من {0} إلى {1} فقط.
+Pick a room type or rooms for these items.,اختر نوع غرفة أو غرفًا لهذه العناصر.
+Pick an active company account.,اختر حساب شركة نشطًا.
+Pick the account to bill the room to.,اختر الحساب الذي تُحمَّل عليه الغرفة.
+Price at most {0} nights at once.,سعّر {0} ليلة كحد أقصى في المرة الواحدة.
+Put the item names in the row above the first room.,ضع أسماء العناصر في الصف الذي فوق أول غرفة.
+"Recorded on the function, but bill {0} could not be updated. Check the bill; it is tried again with the next receipt.",سُجّل على المناسبة، لكن تعذّر تحديث الفاتورة {0}. راجع الفاتورة؛ ستُعاد المحاولة مع الإيصال التالي.
+"Refund {0}{1:,.{digits}f} before departure.","استرد {0}{1:,.{digits}f} قبل المغادرة."
+Reservation not found.,الحجز غير موجود.
+Room billed to {0},الغرفة محمّلة على {0}
+Room not found.,الغرفة غير موجودة.
+Room {0}:,الغرفة {0}:
+Room {0}: {1},الغرفة {0}: {1}
+Rooms must be a list of room configurations.,يجب أن تكون الغرف قائمة من إعدادات الغرف.
+Say how many {0} go in each room.,حدد كم {0} في كل غرفة.
+Service charge,رسوم الخدمة
+Service charge ({0}%),رسوم الخدمة ({0}%)
+Settle the group bill,سوِّ فاتورة المجموعة
+Somebody else is pricing this night. Try again.,شخص آخر يسعّر هذه الليلة. حاول مرة أخرى.
+That file could not be read as an Excel sheet.,تعذّرت قراءة هذا الملف كجدول إكسل.
+That item is not at this property.,هذا العنصر ليس في هذه المنشأة.
+That item is not missing on this count.,هذا العنصر غير مفقود في هذا الجرد.
+That item is not on this property's list.,هذا العنصر ليس في قائمة هذه المنشأة.
+That room is not on the Room Assets sheet.,هذه الغرفة ليست في جدول أصول الغرف.
+That room type has no rooms here.,لا توجد غرف من هذا النوع هنا.
+That task is for another room.,هذه المهمة لغرفة أخرى.
+"The OTA has not prepaid this booking, or it already has a company.",لم تدفع وكالة الحجز الإلكترونية هذا الحجز مسبقًا، أو أن له شركة بالفعل.
+The account for {0} could not be opened.,تعذّر فتح الحساب لـ {0}.
+"The account {0} is not on credit. Tick ""Credit allowed"" on it under Companies, then bill the room to it.","الحساب {0} ليس بالآجل. فعّل ""مسموح بالآجل"" عليه ضمن الشركات، ثم حمّل الغرفة عليه."
+The account {0} is switched off. Switch it on under Companies instead of opening a second one.,الحساب {0} معطّل. فعّله ضمن الشركات بدل فتح حساب ثانٍ.
+The group's rooms or bill changed while this check-out was running. Check out again.,تغيّرت غرف المجموعة أو فاتورتها أثناء تسجيل المغادرة. سجّل المغادرة مرة أخرى.
+"The security deposit of {0}{1:,.{digits}f} still held counts toward the bill; check-out records it as applied.","مبلغ التأمين {0}{1:,.{digits}f} الذي ما زال محتجزًا يُحتسب من الفاتورة؛ ويسجّله الخروج كمبلغ مُطبَّق."
+"The till's records are written by the till, not by editing them.",سجلات الصندوق يكتبها الصندوق نفسه، ولا تُعدَّل يدويًا.
+This booking does not say which OTA it came from. Pick an account instead.,هذا الحجز لا يحدد وكالة الحجز الإلكترونية التي جاء منها. اختر حسابًا بدلًا من ذلك.
+This booking was already made with a different number of rooms.,هذا الحجز سبق إنشاؤه بعدد مختلف من الغرف.
+"This count is not linked to a stay, so there is no bill to charge.",هذا الجرد غير مرتبط بإقامة، لذا لا توجد فاتورة للتحصيل عليها.
+This hotel has no room items listed yet.,لا توجد عناصر غرف مدرجة لهذا الفندق بعد.
+"This is the last room of {0} in house, so the group bill is settled with it. Collect {1} on the group bill before departure.",هذه آخر غرفة من {0} في الفندق، لذا تُسوّى فاتورة المجموعة معها. حصّل {1} على فاتورة المجموعة قبل المغادرة.
+This room is not on the Room Assets sheet.,هذه الغرفة ليست في جدول أصول الغرف.
+Tick that you called the guest and the item is really missing.,ضع علامة على أنك اتصلت بالضيف وأن العنصر مفقود فعلًا.
+Type the amount to charge.,اكتب المبلغ المراد تحصيله.
+Upload the sheet as .xlsx or .csv.,ارفع الجدول بصيغة .xlsx أو .csv.
+"nights must be a list of {room_type, date}.","يجب أن تكون nights قائمة من {room_type, date}."
+{0} collected the room: billed to the account {1} at check-in,{0} حصّل الغرفة: حُمّلت على الحساب {1} عند تسجيل الدخول
+{0} is already decided: {1}.,تم البت في {0} بالفعل: {1}.
+{0} is already on the list.,{0} موجود في القائمة بالفعل.
+{0} is in the list twice.,{0} مكرر في القائمة.
+"{0} is not on credit, so it cannot take the room. Tick ""Credit allowed"" on it under Companies first.","{0} ليس بالآجل، لذا لا يمكن تحميل الغرفة عليه. فعّل ""مسموح بالآجل"" عليه ضمن الشركات أولًا."
+{0} is not valid. GA4 looks like G-XXXXXXXXXX; a Meta Pixel ID is digits only.,{0} غير صالح. معرّف GA4 يشبه G-XXXXXXXXXX؛ ومعرّف Meta Pixel أرقام فقط.
+{0} on extras,{0} على الإضافات
+{0}: this room holds {1} on the Room Assets sheet. Only an admin changes that.,{0}: هذه الغرفة تحتوي على {1} في جدول أصول الغرف. المدير وحده يغيّر ذلك.
+{0}: type a whole number from 0 to {1}.,{0}: اكتب رقمًا صحيحًا من 0 إلى {1}.
+{0}: type a whole number.,{0}: اكتب رقمًا صحيحًا.
+"{0}{1:,.{digits}f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","{0}{1:,.{digits}f} مستحق للضيف على الفاتورة {2}، وقد صدرت لها فاتورة ضريبية ({3}). يتطلب الاسترداد إلغاء الفاتورة الضريبية أولًا: افتح الفاتورة."

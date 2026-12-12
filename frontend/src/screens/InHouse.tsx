@@ -234,8 +234,8 @@ export default function InHouse() {
                               {row.room ? t("Room {n}", { n: row.room.split("-").pop() ?? "" }) : t("Unassigned")}
                               {" · "}
                             </span>
-                            {t("{n} ad", { n: row.adults })}
-                            {row.children ? translate(" + {v0} ch", { v0: String(row.children) }) : ""}
+                            {tn(row.adults, "{n} adult", "{n} adults")}
+                            {row.children ? " + " + tn(row.children, "{n} child", "{n} children") : ""}
                             {row.eta && translate(" · ETA {v0}", { v0: String(row.eta) })}
                           </div>
                         </div>
