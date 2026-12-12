@@ -596,7 +596,8 @@ export default function Today() {
   const [checkingIn, setCheckingIn] = useState<string | null>(null)
   const [markingNoShow, setMarkingNoShow] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [floor, setFloor] = useState("All")
+  // one floor at a time: showing every floor made the home page too long
+  const [floor, setFloor] = useState("")
   // the widget layout: last one seen paints first, the server copy wins
   const [layout, setLayout] = useState<TodayLayout>(
     () => cachedLayout() ?? DEFAULT_TODAY_LAYOUT,
@@ -716,7 +717,8 @@ export default function Today() {
   const floors = Array.from(new Set(allRooms.map(floorOf))).sort((a, b) =>
     a === NO_FLOOR ? 1 : b === NO_FLOOR ? -1 : a.localeCompare(b, undefined, { numeric: true }),
   )
-  const shownFloors = floor === "All" ? floors : [floor]
+  const currentFloor = floors.includes(floor) ? floor : (floors[0] ?? "")
+  const shownFloors = currentFloor ? [currentFloor] : []
   const renderRoom = (room: RoomRow) => {
     const occupied = room.occupancy_status === "Occupied"
     const stay = occupied
@@ -1092,19 +1094,19 @@ export default function Today() {
         </CardHeader>
         <CardContent>
           <div className="mb-3 flex flex-wrap gap-1 border-b border-zinc-100">
-            {["All", ...floors].map((f) => (
+            {floors.map((f) => (
               <button
                 key={f}
                 onClick={() => setFloor(f)}
                 className={cn(
                   "relative px-3 py-1.5 text-sm font-medium",
-                  floor === f
+                  currentFloor === f
                     ? "text-brand-700"
                     : "text-zinc-500 hover:text-zinc-700",
                 )}
               >
-                {f === "All" ? t("All Floors") : ordinalFloor(f, t, lang)}
-                {floor === f && (
+                {ordinalFloor(f, t, lang)}
+                {currentFloor === f && (
                   <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-brand-600" />
                 )}
               </button>

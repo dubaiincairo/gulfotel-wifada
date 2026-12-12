@@ -151,13 +151,18 @@ def main() -> None:
     for path in sorted((fe / "src").rglob("*.ts*")):
         if rewrite(path, to_pms):
             changed.append(str(path.relative_to(ROOT)) + " (/pms)")
-    # 4c. The sidebar shows the Gulfotel wordmark where Kamra writes the brand name
-    #     (white on the dark theme, where its navy letters would disappear)
+    # 4c. The sidebar shows the Gulfotel wordmark where Kamra writes the brand name, in the
+    #     screen's language (Arabic logo on Arabic screens, English otherwise; light and dark
+    #     versions). The component is frontend/src/components/BrandWordmark.tsx.
     def wordmark(t: str) -> str:
-        return t.replace(
-            '<span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>',
-            '<img src={asset("gulfotel-logo.png")} alt={brand.name} '
-            'className="block h-5 w-auto dark:brightness-0 dark:invert" />')
+        mark = '<BrandWordmark className="h-5 rtl:h-7" />'
+        t = t.replace('<span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>', mark)
+        t = t.replace('<img src={asset("gulfotel-logo.png")} alt={brand.name} '
+                      'className="block h-5 w-auto dark:brightness-0 dark:invert" />', mark)
+        imp = 'import { BrandWordmark } from "./components/BrandWordmark"'
+        if mark in t and imp not in t:
+            t = t.replace('import { asset } from "./lib/asset"', 'import { asset } from "./lib/asset"\n' + imp, 1)
+        return t
 
     if rewrite(fe / "src" / "AppShell.tsx", wordmark):
         changed.append("frontend/src/AppShell.tsx (wordmark)")
@@ -198,6 +203,10 @@ def main() -> None:
         ASSETS / "favicon-32.png": [fe / "public" / "gulfotel-favicon-32.png", ROOT / "kamra" / "public" / "gulfotel-favicon-32.png"],
         ASSETS / "apple-touch-180.png": [fe / "public" / "gulfotel-apple-touch-180.png"],
         ASSETS / "logo.png": [fe / "public" / "gulfotel-logo.png"],
+        ASSETS / "wordmark-ar.svg": [fe / "public" / "gulfotel-wordmark-ar.svg"],
+        ASSETS / "wordmark-ar-dark.svg": [fe / "public" / "gulfotel-wordmark-ar-dark.svg"],
+        ASSETS / "wordmark-en.svg": [fe / "public" / "gulfotel-wordmark-en.svg"],
+        ASSETS / "wordmark-en-dark.svg": [fe / "public" / "gulfotel-wordmark-en-dark.svg"],
     }
     for src, targets in new_icons.items():
         for dst in targets:

@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { serverError, updatePassword } from "../lib/api"
 import { asset } from "../lib/asset"
+import { BrandWordmark } from "../components/BrandWordmark"
 import { useAuth } from "../lib/auth"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "../components/ui/button"
@@ -200,7 +201,7 @@ function Shell(props: { children: ReactNode }) {
             from an email lands somewhere that looks like the hotel's PMS */}
         <div className="mb-6 flex flex-col items-center gap-2">
           <img src={asset("gulfotel-mark.svg")} alt="" className="size-14" />
-          <img src={asset("gulfotel-logo.png")} alt="Gulfotel" className="h-7 w-auto" />
+          <BrandWordmark className="h-7 rtl:h-10" forceLight />
           <p className="text-xs font-semibold tracking-[0.3em] text-[#5c665e] rtl:text-sm rtl:tracking-normal">{t("WIFADA PMS")}</p>
         </div>
         <div className="rounded border border-[#E2E8F0] bg-white p-6">{props.children}</div>

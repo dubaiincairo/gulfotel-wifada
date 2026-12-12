@@ -1,1 +1,0 @@
-import{h as e,m as a}from"./index-C60QHubn.js";const o=t=>t?new Date(String(t).slice(0,10)+"T00:00:00").toLocaleDateString(e(a()),{day:"2-digit",month:"short",year:"numeric"}):"-",r=t=>t?new Date(String(t).replace(" ","T").slice(0,19)).toLocaleString(e(a()),{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:!1}):"-";export{r as a,o as f};
