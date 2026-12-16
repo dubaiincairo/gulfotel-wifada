@@ -61,3 +61,15 @@ Any update of a live site (Docker `deploy/install.sh update`, `git pull` + `benc
 - Docs: https://kamrapms.com/docs/ · How it works: https://kamrapms.com/docs/how-it-works
 - MCP setup: https://kamrapms.com/mcp/ · For AI agents using Kamra (not coding on it): https://kamrapms.com/agents.md
 - Live demo: https://demo.kamrapms.com/
+
+## Act, Don't Ask (Gulfotel owner's rule)
+
+- **Whenever there is a step you can do yourself, do it.** Don't hand it to the owner as a to-do, and don't stop work to ask permission for it. Use every tool, connector and credential you have: GitHub, Vercel, AWS, the server.
+- **Keep going until the task is done,** then report what you did. Don't pause between steps to ask "should I continue?".
+- **If one way is blocked, try another way you have** before giving the step to the owner. Give the owner a step only when no tool can do it. Then say exactly what to click and why, and carry on with everything else.
+- **This rule does not override the other rules in this file.** Still stop and ask before:
+  - releasing to production (pushing to `live`);
+  - anything that costs money (purchases, plan upgrades, new paid resources);
+  - deleting data or anything else that can't be undone;
+  - touching Swiss Blue resources;
+  - choosing brand names, or passwords and secrets.
