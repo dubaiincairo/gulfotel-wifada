@@ -10,6 +10,8 @@ license = { text = "Apache-2.0" }
 dynamic = ["version"]
 dependencies = [
     # "frappe~=16.0.0" # Installed and managed by bench.
+    # Zajil on Claude: Anthropic's Messages API with prompt caching (kamra/llm_anthropic.py)
+    "anthropic>=2,<3",
 ]
 
 [build-system]

@@ -14,7 +14,7 @@ import frappe
 import requests
 from frappe.utils import add_days, cint, getdate, nowdate
 
-from kamra import gulfotel_meter
+from kamra import gulfotel_meter, llm_anthropic
 from kamra.assistant_privacy import processor_disclosure, scrub_for_llm
 from kamra.authz import require_perm
 from kamra.llm_compat import chat_payload, retry_chat_payload
@@ -1053,6 +1053,9 @@ def _post_chat(base: str, headers: dict, body: dict, *, stream: bool = False):
 	``reasoning_effort`` is ``none`` (#23). Compatible hosts that already
 	accept the first body are unchanged.
 	"""
+	if llm_anthropic.is_anthropic(base):
+		# Claude: its own Messages API, so the tools and instructions are cached
+		return llm_anthropic.post(headers, body, timeout=TIMEOUT, stream=stream)
 	url = f"{base}/chat/completions"
 	resp = requests.post(url, headers=headers, json=body,
 	                     timeout=TIMEOUT, stream=stream)
@@ -1450,6 +1453,10 @@ def ask_stream(property: str, messages, lang: str | None = None):
 	                      estimated_out=gulfotel_meter.STREAM_OUTPUT_ESTIMATE)
 
 	sse = _sse
+	final = chat_payload(model, convo, stream=True, temperature=0.2)
+	if llm_anthropic.is_anthropic(base):
+		# same tools, none allowed: the prefix stays the cached one
+		final.update(tools=_tool_defs(), tool_choice="none")
 	# read now: the generator runs after the request context is gone
 	no_credit = _no_credit()
 	refs = list(getattr(frappe.local, "kamra_chat_refs", None) or [])
@@ -1461,8 +1468,7 @@ def ask_stream(property: str, messages, lang: str | None = None):
 			yield sse("action", a)
 		try:
 			# final answer streamed WITHOUT tools → the model must produce text
-			r = _post_chat(base, headers, chat_payload(
-				model, convo, stream=True, temperature=0.2), stream=True)
+			r = _post_chat(base, headers, final, stream=True)
 			if r.status_code != 200:
 				yield sse("error", no_credit if _out_of_credit(r)
 				          else {"message": f"AI provider error ({r.status_code})"})
