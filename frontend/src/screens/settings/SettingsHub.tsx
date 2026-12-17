@@ -99,7 +99,7 @@ const CUSTOM_PAGES: CustomPage[] = [
     description: "The payment-link gateway for advances and folio settlement.",
     keywords: "razorpay cashfree gateway payment link keys webhook" },
   { id: "ai", title: "AI assistant", group: "integrations", icon: Bot,
-    description: "Bring your own AI key for Wifada Agent in the console.",
+    description: "Bring your own AI key for Zajil in the console.",
     keywords: "openai gemini groq openrouter key model llm kamra agent chat" },
   { id: "claude", title: "AI access (MCP)", group: "access", icon: LayoutGrid,
     description: "Who may connect Claude or another AI client, what it may do here, and the live connections.",

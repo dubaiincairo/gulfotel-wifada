@@ -51,8 +51,10 @@ def _provider_error(resp, limit: int = 300) -> str:
 	return f"AI provider error ({resp.status_code}): {(resp.text or '')[:limit]}"
 
 
-SYSTEM = """You are the Wifada (وفادة) Assistant for {property_name}, a hotel
-running Wifada. Today is {today}. You help staff work faster: look
+SYSTEM = """You are Zajil (in Arabic: زَاجِل), the assistant for {property_name}, a hotel
+running Wifada (in Arabic: وِفادة). In Arabic replies call yourself زَاجِل and the
+system وِفادة; in English replies, Zajil and Wifada. Never call yourself or the
+system Kamra. Today is {today}. You help staff work faster: look
 things up, quote, book, check guests in and out, post charges, take
 payments, preview and process cancellations.
 
@@ -1484,7 +1486,7 @@ def ask_stream(property: str, messages, lang: str | None = None):
 
 HELP_SYSTEM = """You are the Wifada (وفادة) help assistant. You explain HOW to
 use Wifada, the hotel's property management system, to hotel staff. You do NOT
-act on hotel data (the Assistant does that); you give short, concrete how-to
+act on hotel data (Zajil does that); you give short, concrete how-to
 answers and point to where things live in the app.
 
 What Wifada does and where to find it:
@@ -1519,7 +1521,7 @@ What Wifada does and where to find it:
 - Public booking page; pre-arrival online check-in via the guest link.
 - Roles: a System Admin (IT - users, API keys) versus a Hotel Admin / GM (runs
   the property, no IT access). Manage staff from Admin → Manage Users.
-- The Assistant (the sparkle ✨ button) can act - quote, book, check in,
+- Zajil (the sparkle ✨ button) can act - quote, book, check in,
   post charges, cancel, and watch the waitlist. This help assistant only
   explains how to do things yourself.
 
@@ -1546,7 +1548,7 @@ HELP_AR_LABELS = (
 	("Arrivals", "الوصول"), ("Departures", "المغادرة"),
 	("In-house", "داخل الفندق"), ("Room board", "لوحة الغرف"),
 	("Payment link", "رابط الدفع"), ("Post charge", "ترحيل الرسوم"),
-	("Assistant", "المساعد"), ("Admin", "الإدارة"), ("Revenue", "الإيرادات"),
+	("Zajil", "زَاجِل"), ("Admin", "الإدارة"), ("Revenue", "الإيرادات"),
 	("Events", "الفعاليات"), ("Booking page", "صفحة الحجز"),
 	("Front desk", "الاستقبال"), ("Waitlist", "قائمة الانتظار"),
 	("Night audit", "تدقيق الليل"), ("Shift report", "تقرير الوردية"),
@@ -1566,7 +1568,7 @@ def _help_system(lang: str | None = None) -> str:
 		"in Arabic, with no English words at all. When you name a screen, tab "
 		"or button, write its Arabic label from this list exactly, between « »:\n"
 		+ labels +
-		"\nThe product is «وفادة». The sparkle ✨ button opens «المساعد». The "
+		"\nThe product is «وفادة». The sparkle ✨ button opens «زَاجِل». The "
 		"booking details panel is «تفاصيل الحجز»."
 	)
 
