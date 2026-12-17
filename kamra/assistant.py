@@ -14,6 +14,7 @@ import frappe
 import requests
 from frappe.utils import add_days, cint, getdate, nowdate
 
+from kamra import gulfotel_meter
 from kamra.assistant_privacy import processor_disclosure, scrub_for_llm
 from kamra.authz import require_perm
 from kamra.llm_compat import chat_payload, retry_chat_payload
@@ -1309,6 +1310,8 @@ def ask(property: str, messages, lang: str | None = None):
 		             "Settings → AI assistant.")
 	if isinstance(messages, str):
 		messages = frappe.parse_json(messages)
+	if gulfotel_meter.over_budget():
+		return {"reply": gulfotel_meter.notice(lang), "actions": [], "code": "ai_allowance"}
 
 	system = _system_prompt(property, s, lang)
 	convo = [{"role": "system", "content": system}] + list(messages)
@@ -1326,7 +1329,9 @@ def ask(property: str, messages, lang: str | None = None):
 			model, convo, tools=_tool_defs(), temperature=0.2))
 		if resp.status_code != 200:
 			frappe.throw(_provider_error(resp))
-		msg = resp.json()["choices"][0]["message"]
+		data = resp.json()
+		gulfotel_meter.record(model, data.get("usage"))
+		msg = data["choices"][0]["message"]
 		convo.append(msg)
 
 		calls = msg.get("tool_calls") or []
@@ -1380,6 +1385,9 @@ def ask_stream(property: str, messages, lang: str | None = None):
 		frappe.throw("No API key configured - Settings → AI assistant.")
 	if isinstance(messages, str):
 		messages = frappe.parse_json(messages)
+	if gulfotel_meter.over_budget():
+		return Response(_sse("error", {"message": gulfotel_meter.notice(lang), "code": "ai_allowance"})
+		                + _sse("done", {}), mimetype="text/event-stream")
 
 	base = (s.base_url or "https://api.openai.com/v1").rstrip("/")
 	model = s.model or "gpt-4o-mini"
@@ -1410,7 +1418,10 @@ def ask_stream(property: str, messages, lang: str | None = None):
 				               "status": resp.status_code})
 				+ _sse("done", {}),
 				mimetype="text/event-stream")
-		msg = resp.json()["choices"][0]["message"]
+		data = resp.json()
+		usage = data.get("usage") or {}
+		gulfotel_meter.record(model, usage)
+		msg = data["choices"][0]["message"]
 		calls = msg.get("tool_calls") or []
 		if not calls:
 			# kept in case the streamed answer comes back empty
@@ -1430,6 +1441,13 @@ def ask_stream(property: str, messages, lang: str | None = None):
 				actions.append({"tool": call["function"]["name"], "ok": False})
 			convo.append({"role": "tool", "tool_call_id": call["id"],
 			              "content": _tool_json_for_provider(result, s)})
+
+	# the streamed answer can't write to the database: count it now, at an estimate
+	# (the last prompt, plus what was added to it since, plus a typical answer)
+	added = sum(len(str(m.get("content") or "")) for m in convo[-6:] if m.get("role") == "tool") // 3
+	gulfotel_meter.record(model, {"prompt_tokens": int(usage.get("prompt_tokens") or 0)
+	                              + int(usage.get("completion_tokens") or 0) + added},
+	                      estimated_out=gulfotel_meter.STREAM_OUTPUT_ESTIMATE)
 
 	sse = _sse
 	# read now: the generator runs after the request context is gone

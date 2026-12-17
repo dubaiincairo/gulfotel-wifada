@@ -84,6 +84,14 @@ def _keys() -> dict[str, bytes]:
 
 def verify(token: str) -> dict | None:
 	"""The ticket's claims, or None. Checks signature, key id, issuer, audience, times and action."""
+	claims = _decode(token, "enter")
+	if not claims or not claims.get("em"):
+		return None
+	return claims
+
+
+def _decode(token: str, act: str) -> dict | None:
+	"""A portal ticket for `act` (enter, meter), or None: signature, key id, issuer, audience, times."""
 	if not token or len(token) > 4096:
 		return None
 	try:
@@ -102,7 +110,7 @@ def verify(token: str) -> dict | None:
 		)
 	except jwt.PyJWTError:
 		return None
-	if claims.get("act") != "enter" or not claims.get("em"):
+	if claims.get("act") != act:
 		return None
 	if claims["exp"] - claims["iat"] > MAX_LIFETIME or claims["iat"] > time.time() + LEEWAY:
 		return None
@@ -239,3 +247,20 @@ def block_password_sign_in():
 	cmd = frappe.form_dict.get("cmd")
 	if request.path.rstrip("/") in ("/api/method/login", "/api/v1/method/login", "/api/v2/method/login") or cmd == "login":
 		frappe.throw(frappe._("Sign in from the Gulfotel client portal."), frappe.AuthenticationError)
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=120, seconds=60)
+def ai_meter(t: str | None = None):
+	"""The portal's AI-allowance call (see kamra.gulfotel_meter): a portal ticket with act "meter" and
+	an optional `bud` claim (this month's budget). Stores the budget, answers this month's Zajil usage."""
+	from kamra import gulfotel_meter
+
+	claims = _decode(t or "", "meter")
+	if not claims or not first_use(str(claims["jti"])):
+		frappe.local.response["http_status_code"] = 403
+		return {"ok": False}
+	if isinstance(claims.get("bud"), dict):
+		gulfotel_meter.set_budget(claims["bud"])
+		frappe.db.commit()
+	return {"ok": True, **gulfotel_meter.summary()}
