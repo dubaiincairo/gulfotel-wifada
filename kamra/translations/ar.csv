@@ -1695,3 +1695,29 @@ Upload the sheet as .xlsx or .csv.,ارفع الجدول بصيغة .xlsx أو .
 {0}: type a whole number from 0 to {1}.,{0}: اكتب رقمًا صحيحًا من 0 إلى {1}.
 {0}: type a whole number.,{0}: اكتب رقمًا صحيحًا.
 "{0}{1:,.{digits}f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","{0}{1:,.{digits}f} مستحق للضيف على الفاتورة {2}، وقد صدرت لها فاتورة ضريبية ({3}). يتطلب الاسترداد إلغاء الفاتورة الضريبية أولًا: افتح الفاتورة."
+Connect to ZATCA,الربط مع هيئة الزكاة والضريبة والجمارك
+Reconnect to ZATCA,إعادة الربط مع هيئة الزكاة والضريبة والجمارك
+One-time code (OTP),رمز التحقق لمرة واحدة
+"FATOORA portal ({0}): Onboard new solution unit/device, then generate the code.",بوابة فاتورة ({0}): اختر تسجيل وحدة أو جهاز حل جديد، ثم أنشئ الرمز.
+Connecting to ZATCA...,جارٍ الربط مع الهيئة...
+Connected to ZATCA,تم الربط مع الهيئة
+Connect,ربط
+Connected to ZATCA ({0}). Certificate valid until {1}.,تم الربط مع الهيئة ({0}). الشهادة صالحة حتى {1}.
+Complete these first: {0},أكمل هذه البيانات أولًا: {0}
+Enter the one-time code from the FATOORA portal.,أدخل رمز التحقق من بوابة فاتورة.
+ZATCA refused the request: {0},رفضت الهيئة الطلب: {0}
+ZATCA's compliance checks failed: {0},لم تنجح فحوص الامتثال لدى الهيئة: {0}
+ZATCA refused the production certificate: {0},رفضت الهيئة إصدار شهادة الإنتاج: {0}
+Onboarded on,تاريخ الربط
+Certificate valid until,الشهادة صالحة حتى
+Last onboarding message,آخر رسالة ربط
+Compliance request ID,رقم طلب الامتثال
+Compliance CSID certificate,شهادة الامتثال
+Compliance CSID secret,الرمز السري لشهادة الامتثال
+Send attempts,محاولات الإرسال
+Sent to ZATCA on,تاريخ الإرسال إلى الهيئة
+Signed,موقّعة
+Reported,مُبلَّغ عنها
+Cleared,معتمدة
+Rejected,مرفوضة
+Generated,مُنشأة

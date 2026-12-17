@@ -23,10 +23,16 @@
   "sb_phase2",
   "onboarding_status",
   "egs_serial",
+  "onboarded_on",
+  "csid_valid_until",
+  "onboarding_message",
   "column_break_c",
   "csid_certificate",
   "csid_secret",
   "private_key",
+  "compliance_request_id",
+  "compliance_certificate",
+  "compliance_secret",
   "sb_chain",
   "last_icv",
   "column_break_d",
@@ -60,7 +66,7 @@
    "label": "Environment",
    "options": "Sandbox\nSimulation\nProduction",
    "default": "Sandbox",
-   "description": "FATOORA portal environment used when the EGS unit is onboarded (Phase 2)."
+   "description": "FATOORA portal environment for Phase 2: Sandbox (tests), Simulation (ZATCA's rehearsal portal) or Production."
   },
   {
    "fieldname": "sb_seller",
@@ -138,7 +144,8 @@
    "fieldname": "egs_serial",
    "fieldtype": "Data",
    "label": "EGS serial",
-   "description": "1-<solution>|2-<model>|3-<serial>, used in the CSR."
+   "description": "1-<solution>|2-<model>|3-<serial>, set when the unit is onboarded.",
+   "read_only": 1
   },
   {
    "fieldname": "column_break_c",
@@ -154,7 +161,8 @@
   {
    "fieldname": "csid_secret",
    "fieldtype": "Password",
-   "label": "CSID secret"
+   "label": "CSID secret",
+   "read_only": 1
   },
   {
    "fieldname": "private_key",
@@ -184,11 +192,47 @@
    "fieldtype": "Small Text",
    "label": "Last invoice hash (PIH for the next)",
    "read_only": 1
+  },
+  {
+   "fieldname": "onboarded_on",
+   "fieldtype": "Datetime",
+   "label": "Onboarded on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "csid_valid_until",
+   "fieldtype": "Date",
+   "label": "Certificate valid until",
+   "read_only": 1
+  },
+  {
+   "fieldname": "onboarding_message",
+   "fieldtype": "Small Text",
+   "label": "Last onboarding message",
+   "read_only": 1
+  },
+  {
+   "fieldname": "compliance_request_id",
+   "fieldtype": "Data",
+   "label": "Compliance request ID",
+   "read_only": 1
+  },
+  {
+   "fieldname": "compliance_certificate",
+   "fieldtype": "Code",
+   "label": "Compliance CSID certificate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "compliance_secret",
+   "fieldtype": "Password",
+   "label": "Compliance CSID secret",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-09-28 16:30:00.000000",
+ "modified": "2026-12-17 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "ZATCA Settings",

@@ -6,10 +6,12 @@ previous invoice's hash (PIH), a UBL 2.1 XML, its ZATCA hash, and the TLV
 QR printed on the bill. Records are append-only (ZATCA Invoice); a
 cancelled invoice is answered with a credit note, never deleted.
 
-Phase 2 - integration - is groundwork: the XML, hash chain and settings
-(environment, EGS serial, CSID, private key) are what onboarding, XAdES
-signing and the reporting / clearance APIs build on. Until an EGS unit is
-onboarded the records stay "Generated".
+Phase 2 - integration: once the property's EGS unit is onboarded with an
+OTP from the FATOORA portal (egs.onboard), every document is signed when it
+is issued (XAdES, sign.py), carries the 9-tag QR, and is sent to ZATCA after
+the commit: simplified ones reported, standard ones cleared (egs.submit,
+retried by egs.submit_pending). Before onboarding the records stay
+"Generated" (Phase 1).
 
 The core never imports this module directly: the Saudi localization pack
 calls it from its invoice hooks.
@@ -24,7 +26,7 @@ from frappe import _
 from frappe.utils import now_datetime
 from lxml import etree
 
-from kamra.zatca import tlv, ubl
+from kamra.zatca import egs, sign, tlv, ubl
 
 SETTINGS = "ZATCA Settings"
 RECORD = "ZATCA Invoice"
@@ -132,13 +134,18 @@ def issue(property: str, number: str, lines: list[dict], *,
 		inv["issue_dt"].strftime("%Y-%m-%dT%H:%M:%S"),
 		f"{totals['tax_inclusive']:.2f}", f"{totals['vat_total']:.2f}")
 	xml, totals = ubl.build(inv)
-	digest = ubl.invoice_hash(xml)
+	signer = egs.signer_for(s)
+	if signer:
+		# Phase 2: the cryptographic stamp and the 9-tag QR, then ZATCA
+		xml, digest, inv["qr"] = sign.sign(xml, *signer)
+	else:
+		digest = ubl.invoice_hash(xml)
 	rec = frappe.get_doc({
 		"doctype": RECORD, "property": property,
 		"document_type": doc_type, "invoice_kind": kind,
 		"invoice_number": number, "billing_reference": billing_reference,
 		"source_doctype": source_doctype, "source_name": source_name,
-		"issued_on": inv["issue_dt"], "status": "Generated",
+		"issued_on": inv["issue_dt"], "status": "Signed" if signer else "Generated",
 		"currency": currency,
 		"tax_exclusive": float(totals["tax_exclusive"]),
 		"vat_total": float(totals["vat_total"]),
@@ -150,6 +157,10 @@ def issue(property: str, number: str, lines: list[dict], *,
 	frappe.db.set_value(SETTINGS, s.name, {
 		"last_icv": inv["icv"], "last_invoice_hash": digest,
 	}, update_modified=False)
+	if signer:
+		# sent once the bill is committed; submit_pending() retries
+		frappe.enqueue("kamra.zatca.egs.submit", queue="short", record=rec.name,
+		               enqueue_after_commit=True)
 	return rec
 
 

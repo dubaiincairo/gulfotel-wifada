@@ -40,7 +40,8 @@ scheduler_events = {
 		# that turned the setting on (a plain automation, not an agent)
 		# (and company payment reminders, off unless a property turns them on)
 		"0 9 * * *": ["kamra.prearrival.run_prearrival_outreach",
-		              "kamra.statements.run_payment_reminders"],
+		              "kamra.statements.run_payment_reminders",
+		              "kamra.zatca.egs.certificate_reminders"],
 		# every 15 min - escalate overdue housekeeping tasks up the ladder;
 		# also release expired Held / Pending Payment reservations (ADR-006)
 		# and, past the property's release time, today's non-guaranteed
@@ -49,6 +50,8 @@ scheduler_events = {
 		# night_audit_time on its own clock (default 03:00), one date a tick
 		"*/15 * * * *": [
 			"kamra.folio.nightly_audit_all_properties",
+			# ZATCA Phase 2: send signed invoices still waiting (no-op before onboarding)
+			"kamra.zatca.egs.submit_pending",
 			"kamra.housekeeping.escalate_overdue_tasks",
 			"kamra.reservation_state.expire_holds",
 			# group blocks past their cutoff give unpicked rooms back to sale
