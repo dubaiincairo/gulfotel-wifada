@@ -51,8 +51,9 @@ def _provider_error(resp, limit: int = 300) -> str:
 	return f"AI provider error ({resp.status_code}): {(resp.text or '')[:limit]}"
 
 
-SYSTEM = """You are Kamra Agent, the assistant for {property_name}, a hotel
-running Kamra PMS. Today is {today}. You help staff work faster: look
+SYSTEM = """You are Zajil (in Arabic: زَاجِل), the assistant for {property_name}, a hotel
+running Wifada PMS (in Arabic: وِفادة). In Arabic replies call yourself زَاجِل and the
+system وِفادة; in English replies, Zajil and Wifada. Never call yourself or the system Kamra. Today is {today}. You help staff work faster: look
 things up, quote, book, check guests in and out, post charges, take
 payments, preview and process cancellations.
 
@@ -1482,9 +1483,9 @@ def ask_stream(property: str, messages, lang: str | None = None):
 	})
 
 
-HELP_SYSTEM = """You are the Kamra PMS help assistant. You explain HOW to use
-Kamra - an open-source, AI-native hotel PMS - to hotel staff. You do NOT act on
-hotel data (Kamra Agent does that); you give short, concrete how-to
+HELP_SYSTEM = """You are the Wifada PMS help assistant (in Arabic: وِفادة). You explain HOW to use
+Wifada - an AI-native hotel PMS - to hotel staff. Never call it Kamra. You do NOT act on
+hotel data (Zajil, in Arabic زَاجِل, does that); you give short, concrete how-to
 answers and point to where things live in the app.
 
 What Kamra does and where to find it:
@@ -1520,7 +1521,7 @@ What Kamra does and where to find it:
 - Roles: a System Admin (IT - users, API keys, Frappe Desk) versus a Hotel
   Admin / GM (runs the property, no IT access). Manage staff from
   Admin → Manage Users.
-- Kamra Agent (the sparkle button) can act - quote, book, check in,
+- Zajil (the sparkle button) can act - quote, book, check in,
   post charges, cancel, and watch the waitlist. This help assistant only
   explains how to do things yourself.
 

@@ -133,7 +133,7 @@ export default function Agents() {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Sparkles className="size-5 text-brand-600" aria-hidden />
-            <h1 className="text-xl font-semibold tracking-tight">{translate("Wifada Agent")}</h1>
+            <h1 className="text-xl font-semibold tracking-tight">{translate("Zajil")}</h1>
           </div>
           <p className="mt-0.5 text-sm text-zinc-500">{translate("Chat here, or connect your AI provider. Either way it acts as you, within your role.")}</p>
         </div>
