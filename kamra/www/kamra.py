@@ -36,7 +36,12 @@ def get_context(context):
 	# The socket.io namespace is the site name, which is not the hostname on
 	# a custom domain - without it live updates silently never arrive.
 	site = json.dumps(frappe.local.site).replace("<", "\\u003c")
-	boot = f'<script>window.csrf_token = "{csrf}"; window.kamra_site = {site};</script>'
+	# Gulfotel: with site config gulfotel_portal_only on, the app has no sign-in screen of its own;
+	# signed-out visitors and signing out go to the client portal (kamra/gulfotel_sso.py).
+	from kamra.gulfotel_sso import portal_only, portal_url
+	portal = json.dumps(portal_url() + "/" if portal_only() else None).replace("<", "\\u003c")
+	boot = (f'<script>window.csrf_token = "{csrf}"; window.kamra_site = {site}; '
+	        f'window.kamra_portal = {portal};</script>')
 	# Inject before the module script so the token is set before the app boots.
 	html = html.replace("</head>", boot + "</head>", 1)
 	html = _with_meta(html, frappe.request.path if frappe.request else "/")
