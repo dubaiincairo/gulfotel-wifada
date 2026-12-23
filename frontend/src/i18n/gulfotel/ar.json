@@ -1018,5 +1018,19 @@
   "Arabic name": "الاسم بالعربية",
   "Shown on Arabic screens, tills and the kitchen display.": "يظهر في الشاشات العربية ونقاط البيع وشاشة المطبخ.",
   "Gulfotel": "غلفوتيل",
-  "Wifada PMS": "نظام وِفادة"
+  "Wifada PMS": "نظام وِفادة",
+  "China": "الصين",
+  "Alipay and WeChat Pay at the desk and POS, Yuan.": "علي باي ووي تشات باي في الاستقبال ونقاط البيع، واليوان.",
+  "Bill rounding": "تقريب الفاتورة",
+  "Every bill is a whole number of the currency's smallest unit (1 for yen and rupiah, 0.01 for dollars, 0.001 for dinar), so the guest can pay it in real money.": "يصبح إجمالي كل فاتورة من مضاعفات أصغر وحدة في العملة (1 للين والروبية الإندونيسية، و0.01 للدولار، و0.001 للدينار)، ليتمكن الضيف من دفعه نقدًا.",
+  "Round the bill total": "تقريب إجمالي الفاتورة",
+  "On: a Rounding line (nearest, half up) is added to the bill so the total is payable. It sits outside the tax, which never changes, and posts to the Rounding transaction code. Off: the bill keeps every decimal. Closed invoices never change.": "مفعّل: يُضاف إلى الفاتورة بند تقريب (إلى أقرب وحدة، والنصف يُقرَّب إلى الأعلى) ليصبح الإجمالي قابلًا للدفع. البند خارج الضريبة، فلا تتغير، ويُسجَّل على رمز معاملة التقريب. غير مفعّل: تحتفظ الفاتورة بكل الكسور العشرية. الفواتير المغلقة لا تتغير أبدًا.",
+  "Used when the levy is a percent.": "يُستخدم عندما يكون الرسم نسبة مئوية.",
+  "On: your prices already contain the levy and Kamra backs it out. Changing this changes what your prices mean for new quotes; bookings already made keep their rates.": "عند التفعيل: أسعارك تشمل الرسم مسبقًا ويستخرجه وِفادة منها. تغيير هذا الخيار يغيّر معنى أسعارك في عروض الأسعار الجديدة، وتحتفظ الحجوزات القائمة بأسعارها.",
+  "On: the levy is added to room charges only. Off: it is also added to extra guests, meal plans and other charges on the guest's bill, such as mini bar and laundry. Café and banquet bills keep their own service charge. Only for a levy that is a percent.": "مفعّل: يُضاف الرسم إلى رسوم الغرفة فقط. غير مفعّل: يُضاف أيضًا إلى الضيوف الإضافيين وخطط الوجبات والرسوم الأخرى على فاتورة الضيف، مثل الميني بار والمغسلة. تحتفظ فواتير المقهى والحفلات برسوم الخدمة الخاصة بها. ينطبق فقط عندما يكون الرسم نسبة مئوية.",
+  "No hourly booking limit for API key partners": "بلا حد للحجوزات في الساعة لشركاء مفتاح الربط البرمجي",
+  "The booking page takes at most 10 bookings and 10 rooms an hour from one IP address. On: a partner calling with an API key that has access to this property (a booking site or channel posting from one server) is not counted. Guests on the page still are.": "تقبل صفحة الحجز 10 حجوزات و10 غرف كحد أقصى في الساعة من عنوان شبكة واحد. مفعّل: لا يُحتسب ضمن الحد الشريك الذي يتصل بمفتاح ربط برمجي له صلاحية على هذا العقار (موقع حجز أو قناة ترسل من خادم واحد). ويبقى الحد ساريًا على الضيوف في الصفحة.",
+  "On: your hall rental rates already contain the tax and Wifada backs it out.": "عند التفعيل: أسعار تأجير قاعاتك تشمل الضريبة مسبقًا ويستخرجها وِفادة منها.",
+  "On: your menu prices already contain the tax and Wifada backs it out. Bills already started keep their prices.": "عند التفعيل: أسعار قائمتك تشمل الضريبة مسبقًا ويستخرجها وِفادة منها. الفواتير التي بدأت تحتفظ بأسعارها.",
+  "On: your menu prices already contain the levy and Wifada backs it out. Bills already started keep their prices.": "عند التفعيل: أسعار قائمتك تشمل الرسم مسبقًا ويستخرجه وِفادة منها. الفواتير التي بدأت تحتفظ بأسعارها."
 }
