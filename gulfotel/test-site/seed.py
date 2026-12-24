@@ -28,8 +28,6 @@ def run():
     p = frappe.get_doc("Property", HOTEL)
     p.update({"property_name_ar": HOTEL_AR, "booking_engine_enabled": 1, "checkin_time": "15:00:00", "checkout_time": "12:00:00"})
     p.save(ignore_permissions=True)
-    from kamra.scripts.seed_users import ensure_roles
-    ensure_roles()
     u = frappe.get_doc("User", OWNER)
     have = {r.role for r in u.roles}
     want = ["Hotel Admin", "Front Desk", "Housekeeping", "Finance", "Revenue Manager"]
@@ -64,7 +62,7 @@ def run():
                 ("Lobby Cafe", "مقهى البهو", "Other"): [("قهوة سعودية", "مشروبات", 18), ("كابتشينو", "مشروبات", 17), ("كيكة التمر", "حلويات", 24)]}
         for (en, ar, kind), items in menu.items():
             o = new("POS Outlet", property=HOTEL, outlet_name=en, outlet_name_ar=ar, outlet_type=kind, gst_rate=15,
-                    prices_include_tax=1, tables="1\n2\n3\n4\n5\n6")
+                    tables="1\n2\n3\n4\n5\n6")
             for item, cat, price in items:
                 new("Menu Item", property=HOTEL, outlet=o.name, item_name=item, category=cat, price=price, available=1)
         print("halls and outlets ready")
