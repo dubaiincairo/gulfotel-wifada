@@ -123,3 +123,27 @@ class RequestLanguageTest(UnitTestCase):
 		self._request_with("not-a-language")
 		ui_lang.adopt_request_language()
 		self.assertEqual(frappe.local.lang, "en")
+
+
+class ArabicNamesInListsTest(UnitTestCase):
+	"""Arabic typed into a day list or a package name must not read as empty: empty means "all"."""
+
+	def test_day_names(self):
+		from kamra.api import _normalize_days_of_week
+		from kamra.pricing import canonical_days_of_week, days_cover
+		self.assertEqual(canonical_days_of_week("الجمعة، السبت"), "fri, sat")
+		self.assertEqual(canonical_days_of_week("يوم الأحد, الإثنين, الثلاثاء, الأربعاء, خميس"), "mon, tue, wed, thu, sun")
+		self.assertEqual(canonical_days_of_week("كل الأيام"), "")
+		self.assertEqual(_normalize_days_of_week("الجمعة، السبت"), "Fri,Sat")
+		self.assertTrue(days_cover("الجمعة", "fri"))
+		self.assertFalse(days_cover("الجمعة", "mon"))
+
+	def test_an_unknown_day_is_refused_not_read_as_every_day(self):
+		from kamra.pricing import canonical_days_of_week
+		with self.assertRaises(frappe.ValidationError):
+			canonical_days_of_week("كلمة غريبة")
+
+	def test_two_arabic_package_names_stay_different(self):
+		from kamra.api import _norm_package_text
+		self.assertTrue(_norm_package_text("باقة العائلة"))
+		self.assertNotEqual(_norm_package_text("باقة العائلة"), _norm_package_text("باقة الصيف"))
