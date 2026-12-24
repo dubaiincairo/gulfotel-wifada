@@ -1,0 +1,22 @@
+#!/bin/bash
+# Move the test copy onto the newest test build. Run every 5 minutes by wifada-test.timer.
+# Waits while a live update is running. Log: /var/log/wifada-test.log
+set -u
+cd /opt/wifada-test || exit 1
+SITE=test.wifada.gulfotel.online; IMG=ghcr.io/dubaiincairo/wifada-pms:test
+exec 9>/run/wifada-test.lock; flock -n 9 || exit 0
+flock -n /run/gulfotel-autodeploy.lock true || exit 0
+log() { echo "[$(date -u +%FT%TZ)] $*" >> /var/log/wifada-test.log; }
+dc() { docker compose -f compose.yml --env-file .env "$@"; }
+docker pull -q "$IMG" >/dev/null 2>&1 || exit 0
+new=$(docker image inspect -f '{{.Id}}' "$IMG"); b=$(dc ps -q backend)
+[ -n "$b" ] && [ "$(docker inspect -f '{{.Image}}' "$b")" = "$new" ] && exit 0
+[ "$new" = "$(cat failed 2>/dev/null)" ] && exit 0
+log "new test build, updating"
+[ -z "$b" ] || docker exec "$b" bench --site "$SITE" backup >/dev/null 2>&1 || { log "backup FAILED, not updated"; echo "$new" > failed; exit 1; }
+dc up -d >/dev/null 2>&1 || { log "start FAILED"; echo "$new" > failed; exit 1; }
+b=$(dc ps -q backend)
+for _ in $(seq 60); do docker exec "$b" bench --version >/dev/null 2>&1 && break; sleep 3; done
+if docker exec "$b" bench --site "$SITE" migrate > last-migrate.log 2>&1 && docker exec "$b" bench --site "$SITE" clear-cache >/dev/null 2>&1; then
+  rm -f failed; log "up to date: $(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMG" | cut -c1-8)"
+else log "migrate FAILED, see last-migrate.log"; echo "$new" > failed; fi
