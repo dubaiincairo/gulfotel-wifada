@@ -1764,7 +1764,7 @@ export default function POS() {
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4 2xl:grid-cols-5">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2.5 sm:gap-3">
                 {shownItems.map((it) => <MenuCard key={it.name} it={it} onAdd={() => tapItem(it)} />)}
                 {shownItems.length === 0 && (menuOutlet !== outlet ? (
                   <p className="col-span-full py-16 text-center text-sm text-zinc-400">{t("Loading…")}</p>
