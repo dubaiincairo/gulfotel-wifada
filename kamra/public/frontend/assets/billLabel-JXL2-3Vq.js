@@ -1,1 +1,0 @@
-import{t as r}from"./index-Culkh3xi.js";function s(e){if(!e)return"";const n=/ · (\d+)$/.exec(e),c=n?e.slice(0,n.index):e,i=n?` · ${n[1]}`:"",t=/^(Table|Room) (.+)$/.exec(c);if(t)return r(t[1]==="Table"?"Table {n}":"Room {n}",{n:t[2]})+i;const o=/^(Takeaway|Delivery|Dine In|Room Service)(?: · (.+))?$/.exec(c);return o?r(o[1])+(o[2]?` · ${o[2]}`:"")+i:r(e)}export{s as b};

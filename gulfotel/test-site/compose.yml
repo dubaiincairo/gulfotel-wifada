@@ -69,6 +69,7 @@ services:
       CLIENT_MAX_BODY_SIZE: 50m
       PROXY_READ_TIMEOUT: "120"
       UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      TRUST_UPSTREAM_FORWARDED_PROTO: "on"  # behind Caddy's https; without it live updates (/socket.io) get 403
       UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
       UPSTREAM_REAL_IP_RECURSIVE: "off"
     ports: ["127.0.0.1:20990:8080"]
