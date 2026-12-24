@@ -150,6 +150,7 @@ def main() -> None:
         t = t.replace('startsWith("/kamra")', 'startsWith("/pms")')
         t = t.replace('{ scope: "/kamra" }', '{ scope: "/pms" }')
         t = t.replace('getRegistration("/kamra")', 'getRegistration("/pms")')
+        t = t.replace(r"/^(\/kamra)?\/(book|", r"/^(\/pms)?\/(book|")  # guest pages keep their own language
         t = re.sub(r'(["`(\s])/kamra/', r"\1/pms/", t)
         return t
 
