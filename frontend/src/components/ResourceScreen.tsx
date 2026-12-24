@@ -9,7 +9,7 @@ import {
 } from "react"
 import { refreshHotelNames } from "../lib/hotelNames"
 import { useSearchParams } from "react-router-dom"
-import { Columns3, Download, Plus, Search, Trash2 } from "lucide-react"
+import { Columns3, Download, Plus, Search, Trash2, Check } from "lucide-react"
 import { Sheet } from "./ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
 import {
@@ -33,6 +33,14 @@ import { cur as currencySign, fmtAmount } from "../lib/money"
 import { fmtUnitCost } from "../lib/stockCost"
 import { formPayload, isLocked } from "../lib/formPayload"
 import { useT, t as translate, useUILanguage, localName, uiDateLocale } from "../lib/i18n"
+import {
+  WEEKDAYS,
+  formatWeekdays,
+  parseWeekdays,
+  serializeWeekdays,
+  weekdayLabel,
+  type WeekdayCode,
+} from "../lib/weekdays"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
 
@@ -127,6 +135,8 @@ export interface FieldSpec {
     | "password"
     | "image"
     | "tags"
+    | "weekdays"
+    | "text" // several lines, e.g. one checklist step per line
     // the dish's choice groups (milk, ice, extras) as ticks; the rows live in the `modifier_groups` child table
     | "choice_groups"
     | "recipe" // an ingredient made here: its batch recipe, a child table
@@ -169,7 +179,7 @@ export interface ScreenConfig {
     /** Map a Check field (0/1) to Active / Disabled badges. */
     statusCheck?: boolean
     /** A cost per unit: keeps the decimals a small unit needs. */
-    format?: "unitCost"
+    format?: "unitCost" | "weekdays"
     /** A 0/1 field shown as Yes / No (not "1.00"). */
     check?: boolean
     /** An amount: always two decimals, even when the label has no {cur}. */
@@ -247,6 +257,53 @@ function TagsInput(props: {
 }
 
 /** A select whose options come from a doctype; allowNew adds a typed value. */
+function WeekdaysInput(props: {
+  value: unknown
+  onChange: (v: string) => void
+  lang: string
+  t: (s: string) => string
+}) {
+  const selected = parseWeekdays(props.value)
+  const toggle = (code: WeekdayCode) => {
+    const next = selected.includes(code)
+      ? selected.filter((c) => c !== code)
+      : [...selected, code]
+    props.onChange(serializeWeekdays(next))
+  }
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap gap-1.5">
+        {WEEKDAYS.map((code) => {
+          const active = selected.includes(code)
+          return (
+            <label
+              key={code}
+              title={weekdayLabel(code, props.lang, "long")}
+              className={`inline-flex cursor-pointer select-none items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition ${
+                active
+                  ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
+                  : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={active}
+                onChange={() => toggle(code)}
+              />
+              {active && <Check className="size-3 shrink-0" aria-hidden />}
+              <span>{weekdayLabel(code, props.lang, "short")}</span>
+            </label>
+          )
+        })}
+      </div>
+      {selected.length === 0 && (
+        <p className="text-[11px] text-zinc-400">{props.t("Every day")}</p>
+      )}
+    </div>
+  )
+}
+
 function SourceSelect(props: {
   spec: FieldSpec
   value: unknown
@@ -303,11 +360,33 @@ function SourceSelect(props: {
 }
 const NEW = "__new__"
 
+/** A link's record ID is not always readable (a Room Type is "PROPERTY-CODE"):
+ * what its dropdown and table cells show instead. ponytail: Room Type only;
+ * add a doctype here when another one's ID is a code. */
+const LINK_LABELS: Record<string, { fields: string[]; label: (x: Row) => string }> = {
+  "Room Type": {
+    fields: ["property", "room_type_name", "room_type_code"],
+    label: (x) => (x.room_type_name ? `${x.room_type_name} (${x.room_type_code})` : String(x.name)),
+  },
+}
+
+/** The options of a link, labelled; the property is named only when the list
+ * holds records of more than one. */
+function linkOpts(doctype: string, rows: Row[]): Opt[] {
+  const l = LINK_LABELS[doctype]
+  if (!l) return rows.map((x) => ({ value: String(x.name), label: String(x.name) }))
+  const many = new Set(rows.map((x) => x.property)).size > 1
+  return rows.map((x) => ({
+    value: String(x.name),
+    label: (many && x.property ? `${x.property} - ` : "") + l.label(x),
+  }))
+}
+
 function FieldInput(props: {
   spec: FieldSpec
   value: unknown
   onChange: (v: unknown) => void
-  linkOptions: Record<string, string[]>
+  linkOptions: Record<string, Opt[]>
   masterOptions: Partial<Record<MenuMasterKey, string[]>>
   /** Translate display labels; API values stay English. */
   t: (s: string) => string
@@ -317,7 +396,7 @@ function FieldInput(props: {
   draft?: Record<string, unknown>
   recordName?: string
 }) {
-  useUILanguage()
+  const lang = useUILanguage()
   const { spec, value, onChange, t, canBackdate } = props
   const masterOpts =
     (spec.optionsFrom && props.masterOptions[spec.optionsFrom]) ||
@@ -335,6 +414,15 @@ function FieldInput(props: {
           value={value}
           onChange={(v) => onChange(v)}
           options={masterOpts}
+          t={t}
+        />
+      )
+    case "weekdays":
+      return (
+        <WeekdaysInput
+          value={value}
+          onChange={(v) => onChange(v)}
+          lang={lang}
           t={t}
         />
       )
@@ -366,8 +454,8 @@ function FieldInput(props: {
         >
           <option value="">-</option>
           {(props.linkOptions[spec.linkDoctype ?? ""] ?? []).map((o) => (
-            <option key={o} value={o}>
-              {localName(recordLabel(o))}
+            <option key={o.value} value={o.value}>
+              {localName(recordLabel(o.label))}
             </option>
           ))}
         </select>
@@ -410,6 +498,15 @@ function FieldInput(props: {
           onChange={(e) =>
             onChange(e.target.value === "" ? null : Number(e.target.value))
           }
+        />
+      )
+    case "text":
+      return (
+        <textarea
+          rows={6}
+          className={inputCls}
+          value={String(value ?? "")}
+          onChange={(e) => onChange(e.target.value)}
         />
       )
     case "readonly":
@@ -558,7 +655,7 @@ export function ResourceScreen({
   // here" while the list is still on its way
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [linkOptions, setLinkOptions] = useState<Record<string, string[]>>({})
+  const [linkOptions, setLinkOptions] = useState<Record<string, Opt[]>>({})
   const [masterOptions, setMasterOptions] = useState<
     Partial<Record<MenuMasterKey, string[]>>
   >({})
@@ -588,8 +685,26 @@ export function ResourceScreen({
   const visibleCols = config.columns.filter((c) => !hiddenCols.has(c.field))
   // the page's reading edge (re-read on each render: useT re-renders on a language switch)
   const pageAlign = document.documentElement.dir === "rtl" ? "right" : "left"
+  // a column showing a link field reads like its dropdown; a value not in the
+  // loaded options (another property's) stays as stored
+  const linkLabel = (field: string, v: unknown): string | undefined => {
+    const dt = config.form.find((f) => f.field === field && f.type === "link")?.linkDoctype
+    return dt && v ? linkOptions[dt]?.find((o) => o.value === v)?.label : undefined
+  }
   const [debounced, setDebounced] = useState("")
-  const [filterVals, setFilterVals] = useState<Record<string, string>>({})
+  // a link from another screen (a Today tile) can open the list filtered:
+  // ?status=Cancelled&from=&to= (the date filter), ?on=<field>:<date> (one
+  // day of any date field, e.g. on=creation:2026-12-12)
+  const [urlQ] = useState(() => new URLSearchParams(window.location.search))
+  const [filterVals, setFilterVals] = useState<Record<string, string>>(() =>
+    Object.fromEntries((config.filters ?? [])
+      .filter((f) => urlQ.get(f.field))
+      .map((f) => [f.field, urlQ.get(f.field) as string])))
+  const [onDay, setOnDay] = useState(() => urlQ.get("on") ?? "")
+  const onFilters = (): (string | number)[][] => {
+    const [field, day] = onDay.split(":")
+    return field && day ? [[field, ">=", day], [field, "<=", `${day} 23:59:59.999999`]] : []
+  }
   const [filterOpts, setFilterOpts] = useState<Record<string, Opt[]>>({})
   useEffect(() => {
     for (const f of config.filters ?? []) {
@@ -601,8 +716,8 @@ export function ResourceScreen({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.doctype])
-  const [dateFrom, setDateFrom] = useState("")
-  const [dateTo, setDateTo] = useState("")
+  const [dateFrom, setDateFrom] = useState(() => urlQ.get("from") ?? "")
+  const [dateTo, setDateTo] = useState(() => urlQ.get("to") ?? "")
   const [page, setPage] = useState(0)
 
   const pageSize = config.pageSize ?? 0
@@ -618,7 +733,7 @@ export function ResourceScreen({
   }, [search])
 
   // any search/filter change resets to the first page
-  useEffect(() => setPage(0), [debounced, filterVals, dateFrom, dateTo])
+  useEffect(() => setPage(0), [debounced, filterVals, dateFrom, dateTo, onDay])
 
   const load = useCallback(() => {
     const filters: (string | number)[][] = []
@@ -630,6 +745,7 @@ export function ResourceScreen({
       if (dateFrom) filters.push([config.dateFilter.field, ">=", dateFrom])
       if (dateTo) filters.push([config.dateFilter.field, "<=", dateTo])
     }
+    filters.push(...onFilters())
     const orFilters =
       debounced && config.searchFields?.length
         ? config.searchFields.map((f) => [f, "like", `%${debounced}%`])
@@ -649,7 +765,7 @@ export function ResourceScreen({
       .catch((e) => setError(serverError(e)))
       .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.doctype, debounced, filterVals, page, dateFrom, dateTo])
+  }, [config.doctype, debounced, filterVals, page, dateFrom, dateTo, onDay])
 
   useEffect(load, [load])
 
@@ -678,6 +794,7 @@ export function ResourceScreen({
       if (dateFrom) filters.push([config.dateFilter.field, ">=", dateFrom])
       if (dateTo) filters.push([config.dateFilter.field, "<=", dateTo])
     }
+    filters.push(...onFilters())
     const orFilters =
       debounced && config.searchFields?.length
         ? config.searchFields.map((f) => [f, "like", `%${debounced}%`])
@@ -702,7 +819,7 @@ export function ResourceScreen({
     const links = config.form.filter((f) => f.type === "link" && f.linkDoctype)
     links.forEach((f) => {
       listResource(f.linkDoctype!, {
-        fields: ["name"],
+        fields: ["name", ...(LINK_LABELS[f.linkDoctype!]?.fields ?? [])],
         filters: f.linkPropertyScoped
           ? [["property", "=", getCurrentProperty()]]
           : undefined,
@@ -711,7 +828,7 @@ export function ResourceScreen({
       }).then((r) =>
         setLinkOptions((prev) => ({
           ...prev,
-          [f.linkDoctype!]: r.map((x) => x.name),
+          [f.linkDoctype!]: linkOpts(f.linkDoctype!, r),
         })),
       )
     })
@@ -862,6 +979,18 @@ export function ResourceScreen({
                     ))}
               </select>
             ))}
+            {onDay && (
+              <button type="button" onClick={() => setOnDay("")}
+                className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800 hover:bg-brand-100">
+                {onDay.startsWith("creation:")
+                  ? t("Booked on {date}", { date: onDay.split(":")[1] })
+                  : onDay.startsWith("cancelled_on:")
+                    ? t("Cancelled on {date}", { date: onDay.split(":")[1] })
+                    : onDay}{" "}
+                <span aria-hidden>×</span>
+                <span className="sr-only">{t("Clear filter")}</span>
+              </button>
+            )}
             {config.dateFilter && (
               <div className="flex flex-wrap items-center gap-1.5 text-sm text-zinc-500">
                 <span className="text-xs">{t(config.dateFilter.label, labelVars())}</span>
@@ -984,6 +1113,8 @@ export function ResourceScreen({
                       </Badge>
                     ) : c.format === "unitCost" && typeof v === "number" ? (
                       fmtUnitCost(v)
+                    ) : c.format === "weekdays" ? (
+                      formatWeekdays(v, lang, t("Every day"))
                     ) : c.emptyLabel && (v == null || v === "") ? (
                       t(c.emptyLabel)
                     ) : c.optionLabels?.[String(v)] ? (
@@ -995,7 +1126,7 @@ export function ResourceScreen({
                       // a link shown by its name ("Deluxe King"), not its ID
                       filterOpts[c.field].find((o) => o.value === String(v))!.label
                     ) : (
-                      cellValue(v, t, c)
+                      linkLabel(c.field, v) ?? cellValue(v, t, c)
                     )
                     const text = typeof shown === "string" ? shown : undefined
                     return (

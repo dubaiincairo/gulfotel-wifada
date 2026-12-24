@@ -84,8 +84,8 @@ const handled = (path) => {
     respondWith: () => (took = true) })
   return took
 }
-for (const p of ["/kamra/book", "/kamra/book/2026-01-01/2026-01-02/2/0", "/kamra/stay/sea-view"])
+for (const p of ["/pms/book", "/pms/book/2026-01-01/2026-01-02/2/0", "/pms/stay/sea-view"])
   assert.equal(handled(p), false, p)
-for (const p of ["/kamra", "/kamra/today", "/kamra/bookings"]) assert.equal(handled(p), true, p)
+for (const p of ["/pms", "/pms/today", "/pms/bookings"]) assert.equal(handled(p), true, p)
 
 console.log("offline checks passed")

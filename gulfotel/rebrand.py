@@ -44,10 +44,12 @@ PROTECTED_LITERALS = [
 ]
 # A line that handles roles/doctypes/permissions keeps "Kamra Agent" (it is a Role name there).
 DATA_LINE = re.compile(r"\broles?\b|ROLES|doctype|\.role\b|has_role|perm:")
+SHOWN_LINE = re.compile(r"\b(?:label|title|name)\b|\b(?:t|translate)\(")
 
 TEXT_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"Powered by Kamra - the open-source, agent-ready hotel PMS"), "Wifada PMS by Gulfotel"),
     (re.compile(r"\bKamra (Verify|Connect|Enterprise)\b"), r"\1"),
+    (re.compile(r"\b(?:Kamra|Wifada) Agent\b"), "Zajil"),  # the in-app assistant's name
     (re.compile(r"\bKAMRA\b"), "WIFADA"),
     (re.compile(r"(?<![\w-])Kamra(?![A-Z\w-])"), "Wifada"),  # skips KamraDesk, X-Kamra-Event
     (re.compile(r"كامرا"), "وِفادة"),
@@ -68,7 +70,9 @@ def rebrand_text(text: str, code: bool) -> str:
         for lit in PROTECTED_LITERALS:
             line = re.sub(re.escape(f'"{lit}"'), protect, line)
             line = re.sub(re.escape(f"'{lit}'"), protect, line)
-        if code and DATA_LINE.search(line):
+        # "Kamra Agent" on its own is the Role's name (sent and compared as data),
+        # unless the line shows it: a label, or text given to t()
+        if code and (DATA_LINE.search(line) or not SHOWN_LINE.search(line)):
             line = re.sub(r"[\"']Kamra Agent[\"']", protect, line)
         for pattern, repl in TEXT_RULES:
             line = pattern.sub(repl, line)
@@ -145,8 +149,26 @@ def main() -> None:
         t = t.replace('ROUTER_BASENAME = import.meta.env.PROD ? "/kamra" : "/"', 'ROUTER_BASENAME = import.meta.env.PROD ? "/pms" : "/"')
         t = t.replace('startsWith("/kamra")', 'startsWith("/pms")')
         t = t.replace('{ scope: "/kamra" }', '{ scope: "/pms" }')
+        t = t.replace('getRegistration("/kamra")', 'getRegistration("/pms")')
         t = re.sub(r'(["`(\s])/kamra/', r"\1/pms/", t)
         return t
+
+    # The worker that keeps the app open offline and shows phone alerts runs in the
+    # browser, so it sees /pms. The server still names its pages /kamra/...
+    def worker(t: str) -> str:
+        t = t.replace('url: message.url || "/kamra"', 'url: (message.url || "/pms").replace(/^\\/kamra(?=\\/|$)/, "/pms")')
+        t = t.replace('message.title || "Kamra"', 'message.title || "Wifada"')
+        t = t.replace("frontend/apple-touch-180.png", "frontend/wifada-apple-touch-180.png")
+        t = t.replace(r"/^\/kamra\/(book|stay)", r"/^\/pms\/(book|stay)")
+        for old, new in (('SHELL_KEY = "/kamra"', 'SHELL_KEY = "/pms"'), ('data?.url || "/kamra"', 'data?.url || "/pms"'),
+                         ('url === "/kamra/hk"', 'url === "/pms/hk"'), ('pathname.startsWith("/kamra")', 'pathname.startsWith("/pms")')):
+            t = t.replace(old, new)
+        return t
+
+    if rewrite(ROOT / "kamra" / "www" / "kamra-sw.min.js", worker):
+        changed.append("kamra/www/kamra-sw.min.js (/pms)")
+    if rewrite(fe / "scripts" / "offline-check.mjs", lambda t: t.replace('"/kamra', '"/pms')):
+        changed.append("frontend/scripts/offline-check.mjs (/pms)")
 
     for path in sorted((fe / "src").rglob("*.ts*")):
         if rewrite(path, to_pms):
@@ -186,6 +208,16 @@ def main() -> None:
 
     if rewrite(fe / "src" / "index.css", recolour):
         changed.append("frontend/src/index.css (colours)")
+
+    # 3b. The sign-in screens write Kamra's greens out by hand
+    def sign_in_colours(t: str) -> str:
+        for old, new in (("#1E7B4F", "#1b4dff"), ("#00613a", "#123acc"), ("#1C3F38", "#0d268a"), ("#6f7a71", "#5c665e")):
+            t = re.sub(old, new, t, flags=re.IGNORECASE)
+        return t
+
+    for name in ("Login.tsx", "UpdatePassword.tsx"):
+        if rewrite(fe / "src" / "screens" / name, sign_in_colours):
+            changed.append(f"frontend/src/screens/{name} (colours)")
 
     # 4. Logos and icons
     copies = {

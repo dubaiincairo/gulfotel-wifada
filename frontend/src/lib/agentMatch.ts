@@ -1,4 +1,4 @@
-/** Matching typed or spoken words to a guided Wifada Agent step.
+/** Matching typed or spoken words to a guided Zajil step.
  *  Pure: no React, no network. The food-order basket uses this so
  *  "complete the order" finishes the basket instead of throwing it away
  *  and asking the AI. */

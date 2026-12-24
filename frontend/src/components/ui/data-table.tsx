@@ -26,6 +26,8 @@ type Props<R> = {
   rows: R[]
   rowKey: (row: R) => string
   onRowClick?: (row: R) => void
+  /** Extra classes for a row (a highlighted one). */
+  rowClass?: (row: R) => string | undefined
   /** CSV file name, without .csv. */
   exportName?: string
   empty?: ReactNode
@@ -61,7 +63,7 @@ function raw<R>(c: Column<R>, row: R): string | number | null | undefined {
  *  column (start for text, end for figures), click a header
  *  to sort, choose the columns, export what is shown to CSV, and page
  *  through long lists. */
-export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName, empty, pageSize = 25 }: Props<R>) {
+export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, rowClass, exportName, empty, pageSize = 25 }: Props<R>) {
   useUILanguage()
   const [hidden, setHidden] = useState<string[]>(
     () => load(id) ?? columns.filter((c) => c.hidden).map((c) => c.key))
@@ -148,7 +150,7 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
           <tbody>
             {view.map((r) => (
               <tr key={rowKey(r)}
-                className={`border-t border-zinc-100 align-top ${onRowClick ? "cursor-pointer hover:bg-zinc-50" : ""}`}
+                className={`border-t border-zinc-100 align-top ${onRowClick ? "cursor-pointer hover:bg-zinc-50" : ""} ${rowClass?.(r) ?? ""}`}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}>
                 {shown.map((c) => (
                   <td key={c.key} className={`px-2 py-2 ${alignCls(c)}`}>

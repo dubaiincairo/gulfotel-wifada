@@ -10,6 +10,7 @@ import { Button } from "../components/ui/button"
 import { cur, fmtMoney, moneyLocale, fmtAmount } from "../lib/money"
 import { DataTable } from "../components/ui/data-table"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
+import { HouseAccountsCard } from "../components/DeskExtras"
 import {
   Card,
   CardContent,
@@ -177,6 +178,8 @@ export default function Billing() {
           </CardContent>
         </Card>
       ) : null}
+
+      <HouseAccountsCard />
 
       <Card>
         <CardHeader>

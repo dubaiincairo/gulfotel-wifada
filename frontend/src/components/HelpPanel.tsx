@@ -7,7 +7,7 @@ import { Markdown } from "../lib/markdown"
 import { t as translate, useUILanguage } from "../lib/i18n"
 
 /** How-to help assistant - explains how to use Wifada (it never acts on data;
- *  that's Wifada Agent). Streams answers, grounded in the app. */
+ *  that's Zajil). Streams answers, grounded in the app. */
 
 interface Msg {
   role: "user" | "assistant"

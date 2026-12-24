@@ -24,6 +24,7 @@ const AuditPack = lazy(() => import("./screens/AuditPack"))
 const PublicBooking = lazy(() => import("./screens/PublicBooking"))
 const PublicListing = lazy(() => import("./screens/PublicListing"))
 const PublicCheckin = lazy(() => import("./screens/PublicCheckin"))
+const GuestOrder = lazy(() => import("./screens/GuestOrder"))
 const FolioView = lazy(() => import("./screens/FolioView"))
 const GuestJourney = lazy(() => import("./screens/GuestJourney"))
 const HkApp = lazy(() => import("./screens/HkApp"))
@@ -62,6 +63,7 @@ const AllProperties = lazy(() => import("./screens/AllProperties"))
 const RateCalendar = lazy(() => import("./screens/RateCalendar"))
 const RevenueReports = lazy(() => import("./screens/RevenueReports"))
 const OpsSLA = lazy(() => import("./screens/OpsSLA"))
+const StatusWall = lazy(() => import("./screens/StatusWall"))
 const Dashboard = lazy(() => import("./screens/Dashboard"))
 const Owner = lazy(() => import("./screens/Owner"))
 const CRS = lazy(() => import("./screens/CRS"))
@@ -77,6 +79,14 @@ const VoidAllowanceReport = lazy(() => import("./screens/VoidAllowanceReport"))
 const AllowanceApprovals = lazy(() => import("./screens/AllowanceApprovals"))
 const TapeChart = lazy(() => import("./screens/TapeChart"))
 const Tickets = lazy(() => import("./screens/Tickets"))
+const Enquiries = lazy(() => import("./screens/Enquiries"))
+const PhoneBoard = lazy(() => import("./screens/phones/PhoneBoard"))
+const WakeupCalls = lazy(() => import("./screens/phones/WakeupCalls"))
+const PhoneCalls = lazy(() => import("./screens/phones/PhoneCalls"))
+const CallRates = lazy(() => import("./screens/phones/CallRates"))
+const PhoneExtensions = lazy(() => import("./screens/phones/PhoneExtensions"))
+const EmergencyCalls = lazy(() => import("./screens/phones/EmergencyCalls"))
+const PhoneSystem = lazy(() => import("./screens/phones/PhoneSystem"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const Recreation = lazy(() => import("./screens/Recreation"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
@@ -90,6 +100,7 @@ const CalendarView = lazy(() =>
   import("./components/CalendarView").then((m) => ({ default: m.CalendarView })),
 )
 const WhatsAppChat = lazy(() => import("./screens/WhatsAppChat"))
+const GuestInbox = lazy(() => import("./screens/GuestInbox"))
 const CashierTill = lazy(() => import("./screens/CashierTill"))
 const CashierSessions = lazy(() => import("./screens/CashierSessions"))
 const CashierBoard = lazy(() => import("./screens/CashierBoard"))
@@ -130,7 +141,7 @@ function RequireAuth() {
 /** Roles the Today board's API accepts (kamra front_desk_today). Anyone else
  *  would land on a permission error, so they start in their own app instead. */
 const TODAY_ROLES = [
-  "Front Desk", "Finance", "Night Auditor", "Revenue Manager", "Wifada Agent",
+  "Front Desk", "Finance", "Night Auditor", "Revenue Manager", "Kamra Agent",
   "Hotel Admin", "System Manager", "Administrator",
 ]
 
@@ -156,6 +167,7 @@ function LoginPage() {
   if (openViaPortal(toFullPath(from))) return <Splash />
   return (
     <Login
+      returnTo={toFullPath(from)}
       onSuccess={async () => {
         if (import.meta.env.PROD) {
           window.location.assign(toFullPath(from))
@@ -207,6 +219,8 @@ export default function App() {
         />
         {/* pre-arrival self check-in, tokenized per reservation */}
         <Route path="checkin/:token" element={<PublicCheckin />} />
+        {/* guest QR ordering: an outlet's menu, orders wait for staff to accept */}
+        <Route path="order/:code" element={<GuestOrder />} />
         {/* housekeeping phone app - share the /hk URL with the HK team */}
         <Route path="hk" element={<HkApp />} />
         {/* dedicated login route so signing out changes the URL */}
@@ -215,6 +229,8 @@ export default function App() {
             into /kamra); signed-in change-password uses the same screen */}
         <Route path="update-password" element={<UpdatePassword />} />
         <Route element={<RequireAuth />}>
+          {/* hotel status wall - full screen for a TV, no app shell */}
+          <Route path="status-wall" element={<StatusWall />} />
           <Route element={<AppShell />}>
           <Route index element={<Home />} />
           <Route path="apps" element={<AppLauncher />} />
@@ -270,6 +286,10 @@ export default function App() {
           <Route
             path="long-stay"
             element={<ConfiguredScreen config="longStayConfig" />}
+          />
+          <Route
+            path="booking-window"
+            element={<ConfiguredScreen config="bookingWindowConfig" />}
           />
           <Route
             path="vouchers"
@@ -362,6 +382,7 @@ export default function App() {
           <Route path="revenue-reports" element={<RevenueReports />} />
           <Route path="ops-sla" element={<OpsSLA />} />
           <Route path="whatsapp" element={<WhatsAppChat />} />
+          <Route path="channel-inbox" element={<GuestInbox />} />
           <Route
             path="channels"
             element={<ConfiguredScreen config="channelConnectionsConfig" />}
@@ -369,6 +390,10 @@ export default function App() {
           <Route
             path="channel-manager"
             element={<ConfiguredScreen config="channelManagerConfig" />}
+          />
+          <Route
+            path="ical-sync"
+            element={<ConfiguredScreen config="icalFeedsConfig" />}
           />
           <Route
             path="ota-mappings"
@@ -401,10 +426,19 @@ export default function App() {
             element={<ConfiguredScreen config="transactionCodesConfig" />}
           />
           <Route path="tickets" element={<Tickets />} />
+          <Route path="enquiries" element={<Enquiries />} />
+          <Route path="phones" element={<PhoneBoard />} />
+          <Route path="phones/wakeups" element={<WakeupCalls />} />
+          <Route path="phones/calls" element={<PhoneCalls />} />
+          <Route path="phones/rates" element={<CallRates />} />
+          <Route path="phones/extensions" element={<PhoneExtensions />} />
+          <Route path="phones/emergency" element={<EmergencyCalls />} />
+          <Route path="phones/system" element={<PhoneSystem />} />
           <Route path="laundry" element={<Laundry />} />
           <Route path="recreation" element={<Recreation />} />
           <Route path="unit-owners" element={<UnitOwners />} />
           <Route path="housekeeping-board" element={<HousekeepingBoard />} />
+          <Route path="cleaning-checklists" element={<ConfiguredScreen config="cleaningChecklistsConfig" />} />
           <Route path="room-assets" element={<RoomAssets />} />
           <Route path="hk-room-assets" element={<HkRoomAssets />} />
           <Route path="room-board" element={<Rooms />} />

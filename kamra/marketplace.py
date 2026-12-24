@@ -20,6 +20,9 @@ import frappe
 from kamra.authz import require_perm
 
 DOCS_COUNTRY_PACK = "https://kamrapms.com/docs/write-a-country-pack"
+DOCS_SUBMIT_APP = "https://kamrapms.com/docs/submit-an-app"
+APP_SUBMISSIONS = ("https://github.com/Kamra-PMS/kamra-pms/issues"
+                   "?q=label%3Aapp-submission")
 COUNTRY_PACK_ISSUES = ("https://github.com/Kamra-PMS/kamra-pms/issues"
                        "?q=is%3Aopen+label%3Acountry-pack")
 
@@ -162,6 +165,9 @@ def registry(property: str):
 				_module("Thailand",
 				        "7% VAT, Thai tax invoice labels, Baht.",
 				        detail="Included"),
+				_module("Laos",
+				        "10% VAT, TIN on the invoice, kip.",
+				        detail="Included"),
 				_module("Malaysia",
 				        "SST 8% rooms / 6% F&B, SST registration no., "
 				        "Ringgit. Tourism Tax as folio line.",
@@ -203,6 +209,19 @@ def registry(property: str):
 			],
 		},
 		{
+			"category": "Build for Kamra",
+			"blurb": "Apps and integrations from other makers, reviewed "
+			         "before they are listed.",
+			"cards": [
+				_link("Your app",
+				      "Built an app that connects to Kamra? Submit it: we "
+				      "review its scopes and how it handles hotel data, "
+				      "then list it here.",
+				      [("Submit an app", DOCS_SUBMIT_APP),
+				       ("App submissions", APP_SUBMISSIONS)]),
+			],
+		},
+		{
 			"category": "Kamra Enterprise",
 			"blurb": "A separate paid program that connects to your Kamra "
 			         "over the public API. Community stays free and "
@@ -221,9 +240,9 @@ def registry(property: str):
 
 # Wifada (Gulfotel): show only what a Gulf hotel can use. Hides the other
 # countries' tax packs, India-only accounting and the upstream "write your own
-# country pack" link. Keep this filter when merging upstream Kamra.
+# country pack" and "submit your app" links. Keep this filter when merging upstream Kamra.
 GULF_COUNTRY_PACKS = {"Saudi Arabia", "United Arab Emirates"}
-NOT_FOR_GULF = {"ERPNext + India Compliance", "Your country"}
+NOT_FOR_GULF = {"ERPNext + India Compliance", "Your country", "Your app"}
 
 
 def _gulf_only(categories):

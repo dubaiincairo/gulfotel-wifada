@@ -1724,3 +1724,406 @@ Generated,مُنشأة
 Sign in first.,سجّل الدخول أولًا.
 Split the charge this levy belongs to: its levy goes with it.,قسّم الرسم الأصلي الذي يتبعه هذا الرسم الإضافي: سينتقل الرسم الإضافي معه.
 Sign in from the Gulfotel client portal.,سجّل الدخول من بوابة عملاء غلفوتيل.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.",لا يسمح {0} لـ Kamra بقراءة الأسعار المخزنة لديه، لذا لا يمكن التحقق من التكافؤ.
+{0} did not answer the rate check: {1},لم يرد {0} على فحص الأسعار: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,لا يقبل {0} محتوى المنشأة من Kamra. حدّث الصور والأوصاف في {0} نفسه.
+Private file: make it public so the channel manager can fetch it.,ملف خاص: اجعله عاماً ليتمكن مدير القنوات من جلبه.
+{0} did not answer the content push: {1},لم يرد {0} على إرسال المحتوى: {1}
+Thank you for staying at {0},شكرًا لإقامتك في {0}
+Thank you for staying with us at {0}. We hope you enjoyed your stay and would love to welcome you again.,شكرًا لإقامتك معنا في {0}. نأمل أنك استمتعت بإقامتك، ويسعدنا استقبالك مرة أخرى.
+Thank you for coming back to {0},شكرًا لعودتك إلى {0}
+"Thank you for coming back to {0}. It is always a pleasure to have you with us, and we look forward to your next visit.",شكرًا لعودتك إلى {0}. وجودك معنا دائمًا من دواعي سرورنا، ونتطلع إلى زيارتك القادمة.
+We would love to see you again at {0},يسعدنا أن نراك مرة أخرى في {0}
+It has been a while since your stay at {0}. We would love to welcome you back.,مرّ وقت منذ إقامتك في {0}. يسعدنا أن نستقبلك من جديد.
+We miss you at {0},اشتقنا إليك في {0}
+"It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.",مرّ وقت منذ زيارتك الأخيرة إلى {0}. أنت من ضيوفنا الدائمين، ويسعدنا أن نستقبلك قريبًا.
+"Hello {0},",مرحبًا {0}،
+You get this because you agreed to hear from {0}. Reply to this email to stop.,تصلك هذه الرسالة لأنك وافقت على تلقي رسائل من {0}. للإيقاف، رُدّ على هذه الرسالة.
+"A person decides on an engine's recommendation, not an AI agent.",البتّ في توصيات المحرّك من صلاحية الموظفين، لا وكيل الذكاء الاصطناعي.
+Only someone who may set rates decides on a price.,لا يبتّ في السعر إلا من لديه صلاحية تحديد الأسعار.
+Decision {0} not found,لم يُعثر على القرار {0}
+The link amount must be more than zero.,يجب أن يكون مبلغ الرابط أكبر من صفر.
+An AI agent can never void a payment.,لا يمكن لوكيل الذكاء الاصطناعي إبطال دفعة أبدًا.
+A void needs a reason - it goes on the record.,الإبطال يتطلب ذكر السبب، وسيُدوَّن في السجل.
+This folio is settled - refund the payment instead.,هذه الفاتورة مسوّاة؛ استخدم الاسترداد لهذه الدفعة بدلًا من الإبطال.
+"A security deposit is given back from the stay's deposit, not voided.",مبلغ التأمين يُردّ من تأمين الإقامة، ولا يُبطَل.
+This payment was already voided or partly refunded. Refund what is left.,أُبطلت هذه الدفعة أو استُرد جزء منها مسبقًا. استخدم الاسترداد للمبلغ المتبقي.
+That add-on is not offered at this property.,هذه الإضافة غير متوفرة في هذا العقار.
+Provide a reservation or a guest profile.,حدّد حجزًا أو ملف ضيف.
+"This booking came in through your channel manager, so its source cannot be changed here.",ورد هذا الحجز عبر مدير القنوات، لذا لا يمكن تغيير مصدره هنا.
+That is already how this booking is recorded.,مصدر هذا الحجز مسجّل على هذا النحو بالفعل.
+Booking source changed from {0} to {1}.,تغيّر مصدر الحجز من {0} إلى {1}.
+Choose at least one room.,اختر غرفة واحدة على الأقل.
+Choose a status.,اختر حالة.
+Choose a housekeeper.,اختر موظف التدبير المنزلي.
+Only a Revenue Manager or Hotel Admin can correct a booking's amounts.,لا يمكن تصحيح مبالغ الحجز إلا لمدير الإيرادات أو مدير الفندق.
+Give a reason for the correction.,اذكر سبب التصحيح.
+Send the amounts to correct.,أدخل المبالغ المراد تصحيحها.
+Give a reason for removing the add-on.,اذكر سبب إزالة الإضافة.
+This add-on is not on the booking.,هذه الإضافة غير موجودة في الحجز.
+This add-on is already on the bill; correct it there.,هذه الإضافة مسجّلة على الفاتورة بالفعل؛ صحّحها هناك.
+"Only a guest, a company or a stay can be tax exempt.",الإعفاء من الضريبة متاح للضيف أو الشركة أو الإقامة فقط.
+A change of tax exemption needs a reason or the certificate number. It goes on the record.,تغيير الإعفاء من الضريبة يتطلب ذكر السبب أو رقم الشهادة، وسيُدوَّن في السجل.
+agreed_rate is only accepted with override_package.,لا يُقبل agreed_rate إلا مع override_package.
+A reason is required to override a closed holiday package.,يجب ذكر السبب لتجاوز باقة عطلات مغلقة.
+Only a waitlisted reservation can change its room type here.,لا يمكن تغيير نوع الغرفة هنا إلا لحجز في قائمة الانتظار.
+Enter the amount for the link.,أدخل مبلغ رابط الدفع.
+The arrival time can only be corrected after check-in.,لا يمكن تصحيح وقت الوصول إلا بعد تسجيل الوصول.
+The arrival time can't be in the future.,لا يمكن أن يكون وقت الوصول في المستقبل.
+The departure time can only be corrected after checkout.,لا يمكن تصحيح وقت المغادرة إلا بعد تسجيل المغادرة.
+The departure time can't be in the future.,لا يمكن أن يكون وقت المغادرة في المستقبل.
+An AI agent can't move payments. Ask the front desk.,لا يمكن لوكيل الذكاء الاصطناعي نقل الدفعات. راجع الاستقبال.
+Guest name updated from {0} to {1}.,تغيّر اسم الضيف من {0} إلى {1}.
+Direct,مباشر
+Amounts corrected: {0}. Reason: {1},صُحّحت المبالغ: {0}. السبب: {1}
+Add-on removed: {0}. Reason: {1},أُزيلت الإضافة: {0}. السبب: {1}
+Only an active stay can be made tax exempt or taxed again.,لا يمكن إعفاء الإقامة من الضريبة أو إعادة إخضاعها لها إلا إذا كانت نشطة.
+agreed_rate cannot be negative.,لا يمكن أن تكون قيمة agreed_rate سالبة.
+Only a Revenue Manager or Hotel Admin can override a closed holiday package or set an agreed nightly rate.,لا يمكن تجاوز باقة عطلات مغلقة أو تحديد سعر متفق عليه لليلة إلا لمدير الإيرادات أو مدير الفندق.
+Time already passed,انقضى الوقت
+Hold an enquiry for more than 0 and at most 720 hours.,يجب أن تكون مدة الحجز المؤقت للاستفسار أكثر من 0 وألا تتجاوز 720 ساعة.
+agreed_rate cannot be combined with night_prices.,لا يمكن استخدام agreed_rate مع night_prices في الوقت نفسه.
+Overriding a closed holiday package requires a positive nightly rate (agreed_rate or night_prices).,تجاوز باقة عطلات مغلقة يتطلب سعر ليلة أكبر من صفر (agreed_rate أو night_prices).
+The link can't ask for more than the balance of {0}.,لا يمكن أن يتجاوز مبلغ الرابط الرصيد المستحق {0}.
+{0} - it can't be voided. Refund it instead.,{0} - لا يمكن إبطال هذه الدفعة. استخدم الاسترداد بدلًا من ذلك.
+Night audit has closed the day this payment was posted ({0}). Refund it instead.,أقفل تدقيق الليل اليوم الذي سُجّلت فيه هذه الدفعة ({0}). استخدم الاسترداد بدلًا من الإبطال.
+Payments move only between the bills of one stay or group.,لا تُنقل الدفعات إلا بين فواتير الإقامة الواحدة أو المجموعة الواحدة.
+Both folios must be open to move payments.,يجب أن تكون الفاتورتان مفتوحتين لنقل الدفعات.
+This reservation has no linked guest profile.,لا يوجد ملف ضيف مرتبط بهذا الحجز.
+You do not have access to this guest profile.,ليس لديك صلاحية الوصول إلى ملف الضيف هذا.
+The booking source can only be changed before check-in. This booking is {0}.,لا يمكن تغيير مصدر الحجز إلا قبل تسجيل الوصول. حالة هذا الحجز: {0}.
+Pick a fee option: {0}.,اختر أحد خيارات الرسوم: {0}.
+"Cannot check out: {0}{1:,.{digits}f} is still owed. Collect payment or transfer it to the city ledger before departure.","لا يمكن تسجيل المغادرة: لا يزال مبلغ {0}{1:,.{digits}f} مستحقًا. حصّل الدفعة أو حوّله إلى دفتر المدينة قبل المغادرة."
+"Cannot check out: the guest is owed {0}{1:,.{digits}f}. Issue the refund before departure.","لا يمكن تسجيل المغادرة: للضيف مبلغ مستحق قدره {0}{1:,.{digits}f}. أصدِر الاسترداد قبل المغادرة."
+Up to {0} rooms at a time.,الحد الأقصى {0} غرفة في المرة الواحدة.
+"Unknown action {0}. Use status, assign or unassign.",إجراء غير معروف: {0}. استخدم status أو assign أو unassign.
+These cannot be corrected here: {0},لا يمكن تصحيح هذه الحقول هنا: {0}
+{0} {1} not found.,لم يُعثر على {0} {1}.
+agreed_rate must be a valid positive number.,يجب أن تكون قيمة agreed_rate رقمًا موجبًا صالحًا.
+{0} has already passed today. Pick {1} or later.,انقضى الوقت {0} اليوم. اختر {1} أو وقتًا بعده.
+"The slot ends at {0}, which has already passed today.",تنتهي الفترة عند {0}، وقد انقضى هذا الوقت اليوم.
+This day-use slot ended at {0}. Change its hours before checking the guest in.,انتهت فترة الاستخدام النهاري هذه عند {0}. غيّر ساعاتها قبل تسجيل وصول الضيف.
+Room type {0} is not an active room type of this property.,نوع الغرفة {0} ليس من أنواع الغرف النشطة في هذا العقار.
+{0} held on this bill is a security deposit. Give it back from that stay's deposit.,المبلغ {0} المحتجز على هذه الفاتورة هو مبلغ تأمين. ردّه من تأمين تلك الإقامة.
+"The arrival time can't be before {0}, the day before the booked arrival.",لا يمكن أن يكون وقت الوصول قبل {0}، أي اليوم السابق لموعد الوصول المحجوز.
+The departure time can't be earlier than the arrival ({0}).,لا يمكن أن يكون وقت المغادرة قبل وقت الوصول ({0}).
+The arrival time can't be later than the departure ({0}).,لا يمكن أن يكون وقت الوصول بعد وقت المغادرة ({0}).
+The arrival is earlier than the check-in ({0}): say why.,وقت الوصول أسبق من وقت تسجيل الوصول ({0}): اذكر السبب.
+"Cannot check out: {0} of the security deposit is still held on {1}. Refund it, or keep it for damage, before departure.",لا يمكن تسجيل المغادرة: لا يزال {0} من مبلغ التأمين محتجزًا على {1}. ردّه للضيف، أو احتجزه مقابل الأضرار، قبل المغادرة.
+Guest {0} does not match reservation {1}.,الضيف {0} لا يطابق الحجز {1}.
+{0} cannot be below zero.,لا يمكن أن تقل قيمة {0} عن الصفر.
+Room {0} has no open housekeeping task.,لا توجد مهمة تدبير منزلي مفتوحة للغرفة {0}.
+Only the connected app that decides this approval may answer it.,لا يمكن الرد على طلب الموافقة هذا إلا من التطبيق المرتبط المخوّل بالبتّ فيه.
+This approval can only be approved. A manager cancels it in Kamra.,يمكن اعتماد هذا الطلب فقط، ولا يمكن رفضه من هنا. يلغيه المدير من وِفادة.
+{0} decides this approval here. It is waiting for its answer.,البتّ في طلب الموافقة هذا من اختصاص {0}، والطلب بانتظار رده.
+Unknown approval type: {0},نوع موافقة غير معروف: {0}
+{0} {1} not found,لم يُعثر على {0} {1}
+Nothing on {0} is waiting for approval.,لا يوجد في {0} ما ينتظر الموافقة.
+This app reaches a property you don't manage. Ask IT.,يصل هذا التطبيق إلى عقار لا تديره. راجع قسم تقنية المعلومات.
+The manifest's approvals must be a list of: {0},يجب أن تكون الموافقات في ملف التعريف (manifest) قائمة من: {0}
+Catalog address,عنوان دليل التطبيقات
+User {0} is disabled,المستخدم {0} معطّل
+The package needs a name.,أدخل اسم الباقة.
+Add a menu or a service first - the hall rental alone isn't a package.,أضف قائمة طعام أو خدمة أولًا؛ فإيجار القاعة وحده لا يُعدّ باقة.
+That package belongs to another property.,هذه الباقة تابعة لعقار آخر.
+The template needs a name.,أدخل اسم القالب.
+A contract can't be signed in the future.,لا يمكن أن يكون تاريخ توقيع العقد في المستقبل.
+That template belongs to another property.,هذا القالب تابع لعقار آخر.
+The file is too large - keep the scan under 15 MB.,الملف كبير جدًا؛ يجب أن يكون حجم النسخة الممسوحة ضوئيًا أقل من 15 ميجابايت.
+This function is billed on folio {0}; its invoice is the folio's.,تُحاسَب هذه المناسبة على الفاتورة {0}، وفاتورتها الضريبية هي الصادرة عن تلك الفاتورة.
+"This function already has invoice {0}. Settle it on that invoice, not on a bill.",صدرت لهذه المناسبة الفاتورة الضريبية {0} بالفعل. سوِّها على تلك الفاتورة الضريبية، لا على فاتورة أخرى.
+That folio does not exist.,هذه الفاتورة غير موجودة.
+Amount must be positive.,يجب أن يكون المبلغ أكبر من صفر.
+A card surcharge is added by Kamra when a payment on a card issued overseas is recorded. Tick Card issued overseas on the payment.,يضيف وِفادة الرسم الإضافي على البطاقة عند تسجيل دفعة ببطاقة صادرة من خارج البلاد. فعّل خيار «بطاقة صادرة من خارج البلاد» في الدفعة.
+"A card surcharge goes with its card payment. Void the payment to take the surcharge off, or refund the payment.",الرسم الإضافي على البطاقة مرتبط بدفعته. لإزالة الرسم أبطِل الدفعة، أو استخدم الاسترداد لها.
+"This property has no card surcharge. Set one in Settings, Finance, Payment methods.",لم يُحدَّد رسم إضافي على البطاقات لهذا العقار. حدّده من الإعدادات، المالية، طرق الدفع.
+Only a card payment can carry the overseas card surcharge.,لا يُضاف الرسم الإضافي على البطاقات الصادرة من خارج البلاد إلا إلى دفعة بالبطاقة.
+"A security deposit is given back, so it carries no card surcharge.",مبلغ التأمين يُردّ للضيف، لذا لا يُضاف إليه رسم إضافي على البطاقة.
+Only a payment against the bill carries the card surcharge.,لا يُضاف الرسم الإضافي على البطاقة إلا إلى دفعة مسجّلة على الفاتورة.
+"This bill is closed, so a card surcharge can't be added to it.",هذه الفاتورة مغلقة، لذا لا يمكن أن يُضاف إليها رسم إضافي على البطاقة.
+The amount is too small to carry a surcharge.,المبلغ أصغر من أن يُحتسب عليه رسم إضافي.
+Card surcharge {0}% on {1},رسم إضافي على البطاقة بنسبة {0}% على {1}
+payment voided: {0},أُبطلت الدفعة: {0}
+Night audit overdue,تدقيق الليل متأخر
+"The night audit for {0} has not run, so check-in is blocked. Close the day in End of Day, or have a supervisor approve this check-in.",لم يُنفَّذ تدقيق الليل ليوم {0}، لذا تسجيل الوصول متوقف. أقفِل اليوم من شاشة نهاية اليوم، أو اطلب من المشرف الموافقة على تسجيل الوصول هذا.
+"{0} of the security deposit is still held on {1}. Refund it, or keep it for damage, before check-out.",لا يزال {0} من مبلغ التأمين محتجزًا على {1}. ردّه للضيف، أو احتجزه مقابل الأضرار، قبل تسجيل المغادرة.
+"Over the credit limit by {0}{1:,.{digits}f} (limit {0}{2:,.{digits}f}, owed and billed with this {0}{3:,.{digits}f}).","تجاوز حد الائتمان بمقدار {0}{1:,.{digits}f} (الحد {0}{2:,.{digits}f}، والمستحق والمفوتر مع هذا {0}{3:,.{digits}f})."
+"{0}{1:,.{digits}f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.{digits}f} متأخر السداد لأكثر من {2} يومًا (أقدم استحقاق {3})."
+"{0}{1:,.{digits}f} overdue (oldest due {2}).","{0}{1:,.{digits}f} متأخر السداد (أقدم استحقاق {2})."
+"Only {0:,.{digits}f} of the deposit is still held.","المتبقي المحتجز من مبلغ التأمين هو {0:,.{digits}f} فقط."
+"The guest folio only has {0:,.{digits}f} in credit. Settle the bill or withhold against it before refunding the deposit.","الرصيد الدائن في فاتورة الضيف {0:,.{digits}f} فقط. سوِّ الفاتورة أو احتجز منها قبل استرداد مبلغ التأمين."
+Nights and rooms must be at least 1.,يجب ألا يقل عدد الليالي وعدد الغرف عن 1.
+Guests can't be negative.,لا يمكن أن يكون عدد الضيوف سالبًا.
+Give the house account a name.,أدخل اسم الحساب الداخلي.
+This bill is closed.,هذه الفاتورة مغلقة.
+This bill has no guest to take points from.,لا يوجد ضيف على هذه الفاتورة لاستبدال نقاطه.
+Enter the points to redeem.,أدخل عدد النقاط المراد استبدالها.
+Set the value of a point in Settings first.,حدّد قيمة النقطة في الإعدادات أولًا.
+Enter the points to add or take away.,أدخل عدد النقاط المراد إضافتها أو خصمها.
+A points adjustment needs a reason.,تعديل النقاط يتطلب ذكر السبب.
+"Send the invoice by email, WhatsApp or not at all.",اختر إرسال الفاتورة بالبريد الإلكتروني أو عبر WhatsApp أو عدم إرسالها.
+"The guest has no email address. Type one, or send by WhatsApp.",لا يوجد بريد إلكتروني مسجّل للضيف. أدخل عنوانًا، أو أرسل عبر WhatsApp.
+Express check-out is for a guest whose bill is paid in full. Use Check out to settle it first.,المغادرة السريعة مخصّصة للضيف الذي سدّد فاتورته بالكامل. استخدم «تسجيل المغادرة» لتسوية الفاتورة أولًا.
+Check-out undone,تم التراجع عن تسجيل المغادرة
+Loyalty points: {0} redeemed,نقاط الولاء: استُبدلت {0} نقطة
+Invoice {0},الفاتورة {0}
+No WhatsApp invoice template is set on the WhatsApp connection.,لم يُحدَّد قالب WhatsApp للفاتورة في إعدادات اتصال WhatsApp.
+The guest has no phone number.,لا يوجد رقم هاتف مسجّل للضيف.
+Bill not settled,الفاتورة غير مسوّاة
+"{0} is off for this property. Turn it on in Settings, Front Desk, Desk extras.",ميزة «{0}» غير مفعّلة في هذا العقار. فعّلها من الإعدادات، الاستقبال، إضافات الاستقبال.
+Room type {0} is not at this property.,نوع الغرفة {0} لا يتبع هذا العقار.
+The guest has only {0} points.,رصيد الضيف {0} نقطة فقط.
+"{0} points are worth {1}, more than this bill owes ({2}).",قيمة {0} نقطة هي {1}، وهي أكثر من المستحق على هذه الفاتورة ({2}).
+{0} is not in house.,{0} غير مقيم حاليًا في الفندق.
+Stay {0},الإقامة {0}
+Your invoice from {0},فاتورتك من {0}
+"Thank you for staying with us, {0}. Your invoice is attached.",شكرًا لإقامتك معنا، {0}. تجد فاتورتك مرفقة بهذه الرسالة.
+The confidence threshold is a number from 0 to 1.,يجب أن يكون حد الثقة رقمًا من 0 إلى 1.
+A message to a guest waits for a person to approve it.,لا تُرسل الرسالة الموجّهة إلى الضيف إلا بعد موافقة أحد الموظفين.
+This decision cannot be reverted.,لا يمكن التراجع عن هذا القرار.
+Unknown engine: {0},محرّك غير معروف: {0}
+Mode must be one of: {0},يجب أن يكون الوضع أحد الخيارات التالية: {0}
+"This recommendation is {0}, not waiting for a decision.",حالة هذه التوصية: {0}، وهي ليست بانتظار قرار.
+The price of this night was changed after the engine set it; it is left as it is.,تغيّر سعر هذه الليلة بعد أن حدّده المحرّك، لذا تُرك كما هو.
+"The message was not made: it exists already, or the guest withdrew consent.",لم تُنشأ الرسالة: إما أنها موجودة بالفعل، أو أن الضيف سحب موافقته.
+{0} is {1}% full on {2}: {3} {4} from {5} to {6}.,نسبة إشغال {0} هي {1}% في {2}: {3} {4} من {5} إلى {6}.
+raise,ارفع سعر
+lower,اخفض سعر
+The message was not sent: {0},لم تُرسل الرسالة: {0}
+Room {0} for {1}: {2}.,الغرفة {0} للضيف {1}: {2}.
+{0} last stayed on {1} and agreed to hear from the hotel: send the come-back message by {2}.,كانت آخر إقامة للضيف {0} في {1}، وقد وافق على تلقي رسائل الفندق: أرسل إليه رسالة الدعوة للعودة عبر {2}.
+Give the guest's name.,أدخل اسم الضيف.
+"Give a phone number or an email, so the guest can be called back.",أدخل رقم هاتف أو بريدًا إلكترونيًا للتواصل مع الضيف لاحقًا.
+An enquiry needs at least one adult.,يتطلب الاستفسار بالغًا واحدًا على الأقل.
+This enquiry is already {0}.,حالة هذا الاستفسار بالفعل: {0}.
+Reservation {0} is not at this property.,الحجز {0} لا يتبع هذا العقار.
+Room {0} is not at this property.,الغرفة {0} ليست في هذا العقار.
+Room {0} is not a {1}.,الغرفة {0} ليست من نوع {1}.
+"Cannot close the folio: {0}{1:,.{digits}f} is owed back to the guest. Issue the refund first.","لا يمكن إغلاق الفاتورة: يوجد مبلغ {0}{1:,.{digits}f} مستحق للضيف. أصدِر الاسترداد أولًا."
+"Cannot close the folio: a security deposit of {0} is still held on it. Refund it, keep it for damage, or move it to the room's bill first.",لا يمكن إغلاق الفاتورة: لا يزال مبلغ تأمين قدره {0} محتجزًا عليها. ردّه للضيف، أو احتجزه مقابل الأضرار، أو انقله إلى فاتورة الغرفة أولًا.
+"Cannot close the folio: {0}{1:,.{digits}f} is still owed. Collect payment, or move the company's share to the city ledger, first.","لا يمكن إغلاق الفاتورة: لا يزال مبلغ {0}{1:,.{digits}f} مستحقًا. حصّل الدفعة، أو انقل حصة الشركة إلى دفتر المدينة أولًا."
+No guest mailbox is connected for this property. A hotel admin connects one in Settings → Email inbox.,لا يوجد صندوق بريد للضيوف مرتبط بهذا العقار. يربطه مدير الفندق من الإعدادات ← صندوق البريد الإلكتروني.
+Enter the mailbox's email address.,أدخل عنوان البريد الإلكتروني لصندوق البريد.
+"Enter the IMAP server, e.g. imap.gmail.com.",أدخل خادم IMAP، مثل imap.gmail.com.
+"Give a reservation, or an email address.",حدّد حجزًا أو عنوان بريد إلكتروني.
+Nothing to send.,لا يوجد ما يُرسل.
+This mailbox cannot send. A hotel admin sets its SMTP server in Settings → Email inbox.,لا يمكن الإرسال من صندوق البريد هذا. يحدّد مدير الفندق خادم SMTP الخاص به من الإعدادات ← صندوق البريد الإلكتروني.
+This stay is not at this property.,هذه الإقامة ليست في هذا العقار.
+No email address to reply to.,لا يوجد عنوان بريد إلكتروني للرد عليه.
+Enter the mailbox password (an app password for Gmail or Microsoft 365).,أدخل كلمة مرور صندوق البريد (كلمة مرور التطبيق في حالة Gmail أو Microsoft 365).
+Email,البريد الإلكتروني
+Your stay at {0},إقامتك في {0}
+{0} is already the guest mailbox of another property.,{0} هو بالفعل صندوق بريد الضيوف لعقار آخر.
+"{0} is already set up on this site. Ask IT to connect it, or use another address.",{0} مُعدّ بالفعل على هذا الموقع. اطلب من قسم تقنية المعلومات ربطه، أو استخدم عنوانًا آخر.
+Could not log in.,تعذّر تسجيل الدخول.
+"Style must be formal, friendly or casual.",يجب أن يكون الأسلوب رسميًا أو وديًا أو غير رسمي.
+This review already has a reply.,تم الرد على هذا التقييم بالفعل.
+A review reply needs a person's approval: staff send it.,الرد على التقييمات يتطلب موافقة بشرية، ويرسله الموظفون.
+"This stay has no channel conversation yet: the guest's channel manager has not sent one, or the booking did not come through a channel manager that supports messages.",لا توجد محادثة على القناة لهذه الإقامة بعد: إما أن مدير القنوات لم يرسلها، أو أن الحجز لم يرد عبر مدير قنوات يدعم الرسائل.
+The Messages & Reviews app is not enabled for this property on Channex.,تطبيق Messages & Reviews غير مفعّل لهذا العقار على Channex.
+"Give a reservation, or a thread and its property.",حدّد حجزًا، أو محادثة مع العقار التابعة له.
+{0} does not offer guest {1} to Kamra.,لا يوفّر {0} لوِفادة ما يلي من بيانات الضيوف: {1}.
+The channel did not take the message: {0},لم تقبل القناة الرسالة: {0}
+The channel did not take the reply: {0},لم تقبل القناة الرد: {0}
+"We could not find a checked-in stay for that room and last name. Check them, or ask the staff.",لم نعثر على ضيف مقيم برقم الغرفة واسم العائلة المُدخلين. تحقق منهما، أو اسأل الموظفين.
+This ordering link is not valid.,رابط الطلب هذا غير صالح.
+This ordering link is not valid anymore. Ask the staff for the menu.,لم يعد رابط الطلب هذا صالحًا. اطلب القائمة من الموظفين.
+This guest order was already accepted or closed.,سبق قبول طلب الضيف هذا أو إغلاقه.
+Give your room number and last name.,أدخل رقم غرفتك واسم العائلة.
+A dish you picked is not on the menu anymore. Reload the menu.,أحد الأطباق التي اخترتها لم يعد في القائمة. أعد تحميل القائمة.
+"Room orders here are taken from your stay link only. Open the menu from your stay page, or ask the staff.",تُقبل طلبات الغرف هنا من رابط إقامتك فقط. افتح القائمة من صفحة إقامتك، أو اسأل الموظفين.
+Pick between 1 and {0} dishes.,اختر عدد أطباق من 1 إلى {0}.
+That table is not at {0}.,هذه الطاولة ليست في {0}.
+This message is no longer a draft.,لم تعد هذه الرسالة مسودة.
+Only an open clean has a checklist to tick.,لا تتوفر قائمة تحقق إلا لمهمة تنظيف مفتوحة.
+That step is not on this room's checklist.,هذه الخطوة ليست في قائمة التحقق الخاصة بهذه الغرفة.
+Tick every checklist step first. Still open: {0},أكمل جميع خطوات قائمة التحقق أولًا. الخطوات المتبقية: {0}
+A decision needs a reason.,القرار يتطلب ذكر السبب.
+"A decision needs its source rows: a list of {doctype, name}.","يجب أن يتضمن القرار السجلات التي بُني عليها: قائمة من {doctype, name}."
+"Days before arrival is at least 1 for an early-bird discount, 0 for last minute.",يجب ألا تقل الأيام قبل الوصول عن 1 لخصم الحجز المبكر، وعن 0 لخصم آخر لحظة.
+"The discount is more than 0, and under 100%.",يجب أن يكون الخصم أكبر من 0 وأقل من 100%.
+"Add at least one step, one per line.",أضف خطوة واحدة على الأقل، كل خطوة في سطر.
+That room type belongs to another property.,نوع الغرفة هذا تابع لعقار آخر.
+There is already a {0} checklist for this room type. Edit that one instead.,توجد بالفعل قائمة تحقق «{0}» لنوع الغرفة هذا. عدّلها بدلًا من إضافة أخرى.
+Guest name cannot be empty.,لا يمكن ترك اسم الضيف فارغًا.
+Guest name contains invalid control characters.,يحتوي اسم الضيف على رموز تحكم غير صالحة.
+Guest name contains unsupported characters.,يحتوي اسم الضيف على رموز غير مدعومة.
+Guest name must include at least one letter.,يجب أن يحتوي اسم الضيف على حرف أبجدي واحد على الأقل.
+Guest name cannot exceed {0} characters.,يجب ألا يتجاوز اسم الضيف {0} حرفًا.
+Count the room's items to finish a room check.,احصر محتويات الغرفة لإكمال فحص الغرفة.
+A price can't be below zero.,لا يمكن أن يقل السعر عن الصفر.
+Room Type,نوع الغرفة
+An extension is 1 to 10 digits.,يتكون الرقم الداخلي من 1 إلى 10 أرقام.
+A room extension needs its room.,حدّد الغرفة التي يتبعها هذا الرقم الداخلي.
+A department rings extensions: digits only.,يرنّ القسم على أرقام داخلية: أدخل أرقامًا فقط.
+Call permission must be one of {0}.,يجب أن تكون صلاحية الاتصال إحدى القيم التالية: {0}.
+That room already has extension {0}.,لهذه الغرفة رقم داخلي بالفعل: {0}.
+A prefix is digits only.,تتكون بادئة الرقم من أرقام فقط.
+{0} can't be below zero.,لا يمكن أن تقل قيمة {0} عن الصفر.
+Unknown phone system: {0}.,سنترال غير معروف: {0}.
+"Nights, hours and days can't be below zero.",لا يمكن أن يقل عدد الليالي أو الساعات أو الأيام عن الصفر.
+"Set at least one restriction: minimum or maximum nights, closed to arrival, closed to departure, stop-sell, cut-off or max advance.",حدّد قيدًا واحدًا على الأقل: الحد الأدنى أو الأقصى لعدد الليالي، أو إغلاق الوصول، أو إغلاق المغادرة، أو إيقاف البيع، أو الإغلاق قبل الوصول، أو الحد الأقصى للحجز المسبق.
+"A booking's price and payments are changed from the booking's own screen, not by editing the record.",يُغيَّر سعر الحجز ودفعاته من شاشة الحجز نفسها، لا بتعديل السجل.
+Pick another room type of this property for the price to follow.,اختر نوع غرفة آخر في هذا العقار ليتبعه السعر.
+"Other room types follow this one, so it has to be priced on its own.",تتبع أنواع غرف أخرى سعر هذا النوع، لذا يجب أن يكون سعره مستقلًا.
+The difference must be above -100%.,يجب أن يكون الفرق أكبر من -100%.
+{0} follows another room type itself. Pick a room type that is priced on its own.,سعر {0} يتبع بدوره نوع غرفة آخر. اختر نوع غرفة سعره مستقل.
+Extra adult and extra child prices cannot be negative.,لا يمكن أن يكون سعر البالغ الإضافي أو الطفل الإضافي سالبًا.
+A season can price only a rate plan of this property that keeps its own nightly prices.,لا يمكن للموسم أن يسعّر إلا خطة سعر تابعة لهذا العقار ولها أسعار ليلية خاصة بها.
+Open the kitchen screen and tap Start.,افتح شاشة المطبخ واضغط «بدء».
+Open the kitchen screen.,افتح شاشة المطبخ.
+New order: {0},طلب جديد: {0}
+"KOT {0}, {1}.",أمر المطبخ {0}، {1}.
+This AI client asked for read-only access: it can look but not change anything.,طلب تطبيق الذكاء الاصطناعي هذا صلاحية القراءة فقط: يمكنه الاطلاع دون تغيير أي شيء.
+Access,الصلاحية
+Full access: the AI can look and make changes your role allows.,صلاحية كاملة: يمكن للذكاء الاصطناعي الاطلاع وإجراء التغييرات التي يسمح بها دورك.
+Read only: the AI can look but not change anything.,للقراءة فقط: يمكن للذكاء الاصطناعي الاطلاع دون تغيير أي شيء.
+Pick void_all or keep_first for the nights.,اختر void_all أو keep_first لليالي الحجز.
+Give a reason when you do not follow the no-show policy.,اذكر السبب عند عدم اتباع سياسة عدم الحضور.
+A voided or reversed payment stays on the bill it was posted to.,الدفعة المُبطلة أو المعكوسة تبقى على الفاتورة التي سُجّلت عليها.
+{0} already carries another company's account. Move this to a different bill.,الفاتورة {0} محمّلة بالفعل على حساب شركة أخرى. انقل هذه الدفعة إلى فاتورة مختلفة.
+Payment {0} not found on {1}.,لم يُعثر على الدفعة {0} في {1}.
+The phone system's address starts with http:// or https:// and names a host.,يجب أن يبدأ عنوان السنترال بـ http:// أو https:// وأن يتضمن اسم المضيف.
+"Put the phone system's user and password in their own fields, not in the address.",أدخل اسم مستخدم السنترال وكلمة مروره في الحقلين المخصصين لهما، لا في العنوان.
+The phone system's address can't have a ? or # in it.,لا يمكن أن يحتوي عنوان السنترال على ? أو #.
+"Kamra doesn't call that address: it is this server, link-local, a cloud metadata service or reserved.",لا يتصل وِفادة بهذا العنوان: فهو عنوان هذا الخادم نفسه، أو عنوان محلي (link-local)، أو خدمة بيانات وصفية سحابية (cloud metadata)، أو عنوان محجوز.
+"The phone system's address is on a private network. On a server at the hotel, site config kamra_pbx_allow_private set to 1 allows it.",عنوان السنترال على شبكة خاصة. إذا كان الخادم داخل الفندق، فاضبط kamra_pbx_allow_private على 1 في إعدادات الموقع (site config) للسماح به.
+The phone system's address is not a valid URL.,عنوان السنترال ليس رابط URL صالحًا.
+The phone system's host {0} can't be found.,تعذّر العثور على مضيف السنترال {0}.
+Not an outgoing call.,ليست مكالمة صادرة.
+Room charges were blocked at check-in.,أُوقف التحميل على الغرفة عند تسجيل الوصول.
+The guest's bill was closed when the call came in.,كانت فاتورة الضيف مغلقة عند ورود المكالمة.
+linkedid is required.,قيمة linkedid مطلوبة.
+Not answered.,لم يتم الرد.
+No such wake-up call here.,لا توجد مكالمة إيقاظ كهذه هنا.
+No phone system is set up here.,لم يُعدّ سنترال هنا.
+No guest in the room.,لا يوجد ضيف في الغرفة.
+Not a guest room.,ليست غرفة ضيوف.
+No rate for this number.,لا يوجد سعر محدد للمكالمات إلى هذا الرقم.
+result must be one of {0}.,يجب أن تكون قيمة result إحدى القيم التالية: {0}.
+Extension {0} is not a room with a guest.,الرقم الداخلي {0} لا يتبع غرفة فيها ضيف.
+Waived by the setting.,أُعفيت من الرسوم حسب الإعدادات.
+Free under its rate.,مجانية حسب أسعار المكالمات.
+No such stay here.,لا توجد إقامة كهذه هنا.
+A wake-up call is for a stay that is in house or arriving.,مكالمة الإيقاظ متاحة فقط لضيف مقيم أو قادم.
+The wake-up time has passed.,انقضى وقت مكالمة الإيقاظ.
+Action must be charge or waive.,يجب أن يكون الإجراء charge (تحميل الرسوم) أو waive (الإعفاء منها).
+Charged to an extra bill after departure.,حُمّلت على فاتورة إضافية بعد المغادرة.
+"A prefix is digits only, in the international form without + (44 for the UK).",تتكون بادئة الرقم من أرقام فقط، بالصيغة الدولية من دون + (مثل 44 للمملكة المتحدة).
+Only a room or staff extension has a password.,كلمة المرور متاحة فقط للرقم الداخلي الخاص بغرفة أو موظف.
+Only IT (System Manager) can change the phone system's address and phone options.,يمكن لتقنية المعلومات (مدير النظام) فقط تغيير عنوان السنترال وخيارات الهاتف.
+Say why the call is waived.,اذكر سبب الإعفاء من رسوم المكالمة.
+No such {0} here.,لا يوجد {0} كهذا هنا.
+"Room {0} has no phone extension yet (Phones, Extensions).",ليس للغرفة {0} رقم داخلي بعد (الهواتف، الأرقام الداخلية).
+Room {0} has no guest: its phone stays internal only.,لا يوجد ضيف في الغرفة {0}: يبقى هاتفها للمكالمات الداخلية فقط.
+Repeat must be one of {0}.,يجب أن يكون التكرار أحد الخيارات التالية: {0}.
+This wake-up call is already {0}.,حالة مكالمة الإيقاظ هذه بالفعل: {0}.
+Cancelled by {0}.,ألغاها {0}.
+This call is {0}; only a waiting or failed call can be settled.,حالة هذه المكالمة: {0}؛ لا يمكن تسوية المكالمة إلا إذا كانت بانتظار قرار أو فشل تحميلها.
+Zone must be one of {0}.,يجب أن تكون المنطقة إحدى القيم التالية: {0}.
+Room {0} has a guest: switch its phone off after check-out.,يوجد ضيف في الغرفة {0}: أوقف هاتفها بعد تسجيل المغادرة.
+An agent can't bill a company. A supervisor does that at the till.,لا يمكن لوكيل الذكاء الاصطناعي تحميل فاتورة على شركة. يقوم المشرف بذلك عند الصندوق.
+SUPERVISOR_REQUIRED: billing a company needs a supervisor's approval with their PIN.,SUPERVISOR_REQUIRED: تحميل الفاتورة على شركة يتطلب موافقة المشرف برمزه السري.
+An agent can't cancel a company bill. A supervisor does that at the till.,لا يمكن لوكيل الذكاء الاصطناعي إلغاء فاتورة شركة. يقوم المشرف بذلك عند الصندوق.
+SUPERVISOR_REQUIRED: cancelling a company bill needs a supervisor's approval with their PIN.,SUPERVISOR_REQUIRED: إلغاء فاتورة الشركة يتطلب موافقة المشرف برمزه السري.
+This is an NC (complimentary) bill - there is nothing to bill.,هذه فاتورة NC (ضيافة مجانية) - لا يوجد ما يُحمَّل على الشركة.
+"This bill is on a room. Post it to the room, or take it off the room first.",هذه الفاتورة مرتبطة بغرفة. رحّلها إلى الغرفة، أو أزِل ارتباطها بالغرفة أولًا.
+There is nothing to bill on this order.,لا يوجد ما يُحمَّل على الشركة في هذا الطلب.
+Pick a company account at this property.,اختر حساب شركة في هذا العقار.
+Couldn't find this bill on a company's account.,تعذّر العثور على هذه الفاتورة في حساب أي شركة.
+"The company has paid part of this bill, or it was changed on the company's account. Finance corrects it in Receivables.",سدّدت الشركة جزءًا من هذه الفاتورة، أو عُدّلت الفاتورة على حساب الشركة. تصحّحها المالية من الذمم المدينة.
+"This bill is on a company's account. Cancel it at the till, or Finance corrects it in Receivables.",هذه الفاتورة على حساب شركة. ألغِها من الصندوق، أو تصحّحها المالية من الذمم المدينة.
+Bookings for {0} open {1} days before arrival.,يُفتح الحجز لتاريخ {0} قبل الوصول بعدد {1} يوم.
+Bookings for {0} close {1} hours before arrival.,يُغلق الحجز لتاريخ {0} قبل الوصول بعدد {1} ساعة.
+Search across properties is not available on this site.,البحث في جميع العقارات غير متاح على هذا الموقع.
+Nothing is due on your bill.,لا يوجد مبلغ مستحق على فاتورتك.
+Enter an amount up to what is due.,أدخل مبلغًا لا يتجاوز المبلغ المستحق.
+Online payment is not set up for this hotel.,الدفع الإلكتروني غير متاح لهذا الفندق.
+This add-on is not available.,هذه الإضافة غير متوفرة.
+Choose what you need.,اختر ما تحتاج إليه.
+Tell us what you need.,أخبرنا بما تحتاج إليه.
+The place lookup address must be a public https:// address.,يجب أن يكون عنوان خدمة البحث عن الأماكن عنوان https:// عامًا.
+You hit the rate limit because of too many requests. Please try after sometime.,تجاوزت الحد المسموح به بسبب كثرة الطلبات. يُرجى المحاولة مرة أخرى بعد قليل.
+Kamra does not know this phone's alert service.,لا يتعرّف وِفادة على خدمة التنبيهات في هذا الهاتف.
+This phone's alert keys could not be read.,تعذّرت قراءة مفاتيح التنبيهات الخاصة بهذا الهاتف.
+Not permitted,غير مسموح
+The sheet is empty.,الجدول فارغ.
+The sheet needs the Room type and Date columns of an exported rate sheet.,يجب أن يحتوي الجدول على العمودين Room type وDate كما في جدول الأسعار المُصدَّر.
+"Give a Price or a Percent, not both.",املأ عمود Price أو عمود Percent، وليس كليهما.
+Not permitted to add stay restrictions.,ليس لديك صلاحية إضافة قيود الإقامة.
+"Write Yes or leave it blank, not {0}.",اكتب Yes أو اترك الخانة فارغة، بدلًا من {0}.
+{0} is not a whole number of 0 or more.,{0} ليس عددًا صحيحًا يساوي 0 أو أكثر.
+No room type {0} at this property.,لا يوجد نوع غرفة {0} في هذا العقار.
+{0} is not a date.,{0} ليس تاريخًا صالحًا.
+Import at most {0} rows at once.,يمكن استيراد {0} صف كحد أقصى في المرة الواحدة.
+Change at most {0} values at once.,يمكن تغيير {0} قيمة كحد أقصى في المرة الواحدة.
+Row {0} already has {1} on {2}.,الصف {0} يحتوي بالفعل على {1} بتاريخ {2}.
+{0} comes from the stay restriction {1}. Change it on the Stay restrictions screen.,مصدر {0} هو قيد الإقامة {1}. غيّره من شاشة قيود الإقامة.
+"A price applies to every rate plan, except a plan that keeps its own nightly prices.",يسري السعر على جميع خطط السعر، باستثناء الخطة التي لها أسعار ليلية خاصة بها.
+A row must be an object.,يجب أن يكون الصف كائنًا (object).
+No night in that range falls on those days.,لا توجد ليلة ضمن هذه الفترة توافق الأيام المحددة.
+"Give a price, a percentage or clear_price, one of them.",أدخل واحدًا فقط مما يلي: سعر أو نسبة مئوية أو clear_price.
+"Give a price, a percentage, clear_price or a restriction.",أدخل سعرًا أو نسبة مئوية أو clear_price أو قيدًا.
+rows must be a non-empty list.,يجب أن تكون rows قائمة غير فارغة.
+This room type belongs to another property.,نوع الغرفة هذا تابع لعقار آخر.
+A price applies to every rate plan. Send rate_plan only with restrictions.,يسري السعر على جميع خطط السعر. لا ترسل rate_plan إلا مع القيود.
+Unknown field(s): {0},حقول غير معروفة: {0}
+Send at most {0} rows at once.,يمكن إرسال {0} صف كحد أقصى في المرة الواحدة.
+Pick {0} days or fewer.,اختر فترة لا تتجاوز {0} يومًا.
+Row {0} already changes the price of {1} on {2}.,الصف {0} يغيّر بالفعل سعر {1} بتاريخ {2}.
+List treatments offered at this property.,اختر من العلاجات المتوفرة في هذا العقار.
+That add-on is not offered here.,هذه الإضافة غير متوفرة هنا.
+Only an active membership can be frozen.,لا يمكن تجميد العضوية إلا إذا كانت نشطة.
+That membership is not frozen.,هذه العضوية غير مجمدة.
+Extend by 1 to 366 days.,يجب أن يكون التمديد من 1 إلى 366 يومًا.
+A cancelled membership can't be extended.,لا يمكن تمديد عضوية ملغاة.
+A package needs the treatments it includes.,حدّد العلاجات التي تشملها الباقة.
+An add-on is booked on top of a treatment.,لا تُحجز الإضافة إلا مع علاج.
+Give the treatment a room first.,حدّد غرفة للعلاج أولًا.
+Only a manager bills a membership to a company.,لا يمكن تحميل العضوية على شركة إلا للمدير.
+That company is not allowed credit.,البيع الآجل غير مسموح لهذه الشركة.
+Only an active or frozen membership can change.,لا يمكن تعديل العضوية إلا إذا كانت نشطة أو مجمدة.
+The holder is already covered.,صاحب العضوية مشمول بها بالفعل.
+Only an active or frozen membership can be transferred.,لا يمكن نقل العضوية إلا إذا كانت نشطة أو مجمدة.
+That customer already holds it.,هذه العضوية باسم هذا العميل بالفعل.
+"Each row is Work, Break or Day off, on a weekday, every day or one date.",يجب أن يكون كل صف عملًا أو استراحة أو يوم إجازة، في يوم من الأسبوع أو كل يوم أو في تاريخ محدد.
+A working time or a break must end after it starts.,يجب أن ينتهي وقت العمل أو الاستراحة بعد بدايته.
+Say which day is off.,حدّد يوم الإجازة.
+{0} is off that day.,{0} في إجازة ذلك اليوم.
+{0} is not working then.,{0} لا يعمل في ذلك الوقت.
+{0} is on a break then.,{0} في استراحة في ذلك الوقت.
+This plan covers one person.,تغطي هذه الخطة شخصًا واحدًا.
+That person is already on it.,هذا الشخص مشمول بالعضوية بالفعل.
+That person is not on it.,هذا الشخص غير مشمول بالعضوية.
+{0} does not give that treatment.,{0} لا يقدّم هذا العلاج.
+"This plan covers {0} people, the holder included.",عدد الأشخاص الذين تغطيهم هذه الخطة: {0}، بمن فيهم صاحب العضوية.
+From {0} to {1},من {0} إلى {1}
+ends {0},تنتهي في {0}
+{0} days,{0} يوم
+Unknown report.,تقرير غير معروف.
+Pick a customer.,اختر عميلًا.
+A guest is checking out. Open Housekeeping and take the room.,أحد الضيوف يسجّل المغادرة. افتح التدبير المنزلي وتولَّ فحص الغرفة.
+Room {0} needs a check,الغرفة {0} تحتاج إلى فحص
+"Housekeeping has not checked the room yet. Ask for a room check, and check out once it is saved.",لم يفحص التدبير المنزلي الغرفة بعد. اطلب فحص الغرفة، ثم سجّل المغادرة بعد حفظه.
+You are not allowed to check out without a room check.,ليس لديك صلاحية تسجيل المغادرة دون فحص الغرفة.
+Write why the room is not being checked.,اكتب سبب عدم فحص الغرفة.
+No room check is needed for this stay.,لا يلزم فحص الغرفة لهذه الإقامة.
+Pick at least one other property.,اختر عقارًا آخر واحدًا على الأقل.
+You can't read {0}.,ليس لديك صلاحية الاطلاع على {0}.
+These fields can't be copied: {0},لا يمكن نسخ هذه الحقول: {0}
+You can't change {0}.,ليس لديك صلاحية تعديل {0}.
+That sign-in option is not available.,خيار تسجيل الدخول هذا غير متاح.
+"This sign-in was not started in this browser, or it has run out of time. Please start again from Kamra's sign-in screen.",لم يبدأ تسجيل الدخول هذا من هذا المتصفح، أو انتهت مهلته. يُرجى البدء من جديد من شاشة تسجيل الدخول إلى وِفادة.
+No Kamra account matches this email address. Ask your administrator to add you.,لا يوجد حساب في وِفادة بهذا البريد الإلكتروني. اطلب من مسؤول النظام إضافتك.
+"IT accounts sign in with their password and two-step check, not with a Microsoft work account.",تسجّل حسابات تقنية المعلومات الدخول بكلمة المرور والتحقق بخطوتين، لا بحساب عمل Microsoft.
+Password sign-in is turned off on this site.,تسجيل الدخول بكلمة المرور متوقف على هذا الموقع.
+"Your sign-in provider has not confirmed this email address, so Kamra cannot sign you in with it.",لم يؤكد مزوّد تسجيل الدخول لديك هذا البريد الإلكتروني، لذا لا يمكن لوِفادة تسجيل دخولك به.
+This account does not belong to the organization this Kamra site is set up for.,هذا الحساب لا ينتمي إلى المؤسسة التي أُعدّ لها موقع وِفادة هذا.
+Sign-in refused,رُفض تسجيل الدخول
+"Use 2 to 60 letters, numbers and spaces for the role name.",يجب أن يتكون اسم الدور من 2 إلى 60 من الحروف والأرقام والمسافات.
+A role called {0} already exists.,يوجد بالفعل دور باسم {0}.
+{0} can't be copied.,لا يمكن نسخ {0}.
+"Tax exemption is changed with its own button, which needs the right to exempt tax and a reason.",يُغيَّر الإعفاء من الضريبة من الزر المخصص له، ويتطلب ذلك صلاحية الإعفاء من الضريبة وذكر السبب.
+Tax exempt: {0},معفى من الضريبة: {0}
+Tax charged again: {0},أُعيد احتساب الضريبة: {0}
+"Bill {0} is invoiced. Cancel the invoice first, or issue a credit note.",صدرت فاتورة ضريبية للفاتورة {0}. ألغِ الفاتورة الضريبية أولًا، أو أصدِر إشعارًا دائنًا.

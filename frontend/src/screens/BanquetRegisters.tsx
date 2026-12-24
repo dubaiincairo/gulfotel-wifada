@@ -25,6 +25,7 @@ import {
   banquetWord,
 } from "./banquet/shared"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { downloadCsv, type Cell } from "../lib/csv"
 
 const REGISTERS = [
   ["functions", "Functions", "Everything booked in the period"],
@@ -74,20 +75,8 @@ export default function BanquetRegisters() {
     const cols = Object.keys(data.rows[0] as unknown as object).filter(
       (k) => !["lost_reason"].includes(k),
     )
-    const esc = (v: unknown) =>
-      `"${String(v ?? "").replace(/"/g, '""')}"`
-    const csv = [
-      cols.join(","),
-      ...data.rows.map((r) =>
-        cols.map((c) => esc((r as unknown as Record<string, unknown>)[c])).join(","),
-      ),
-    ].join("\n")
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }))
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `banquet-${reg}-${from}-to-${to}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadCsv(`banquet-${reg}-${from}-to-${to}.csv`, cols,
+      data.rows.map((r) => cols.map((c) => (r as unknown as Record<string, Cell>)[c])))
   }
 
   return (

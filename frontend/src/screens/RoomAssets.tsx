@@ -213,6 +213,11 @@ export default function RoomAssets() {
               ? t("How many of each item every room has. Change a number, add items, or tap a room to count it.")
               : t("How many of each item every room has. Only an admin changes this list. Tap a room to check it after the guest leaves.")}
           </p>
+          {data.can_edit && (
+            <a className="text-sm font-medium text-brand-700 underline" href="/pms/settings/housekeeping">
+              {t("Require a room check before check-out")}
+            </a>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {data.can_edit && (
@@ -315,7 +320,7 @@ export default function RoomAssets() {
           <table className="border-separate border-spacing-0 text-sm">
             <thead className="sticky top-0 z-20 bg-zinc-50">
               <tr>
-                <th rowSpan={2} className="sticky left-0 z-30 border-b border-r border-zinc-200 bg-zinc-50 px-3 py-2 text-left">
+                <th rowSpan={2} className="sticky start-0 z-30 border-b border-e border-zinc-200 bg-zinc-50 px-3 py-2 text-start">
                   {t("Room")}
                 </th>
                 {groups.map((g) => (
@@ -354,7 +359,7 @@ export default function RoomAssets() {
                 const short = last?.short ?? {}
                 return (
                   <tr key={r.name}>
-                    <th className="sticky left-0 z-10 border-b border-r border-zinc-200 bg-white px-2 py-1 text-left">
+                    <th className="sticky start-0 z-10 border-b border-e border-zinc-200 bg-white px-2 py-1 text-start">
                       <div className="flex items-center gap-1">
                         <button
                           className="flex flex-col items-start rounded px-1 hover:bg-brand-50"

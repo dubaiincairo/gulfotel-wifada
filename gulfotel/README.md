@@ -12,7 +12,7 @@ Branch `wifada` = upstream Kamra release (`main`) + `gulfotel/rebrand.py`.
 ```
 git fetch upstream main            # upstream = https://github.com/Kamra-PMS/kamra-pms
 git checkout wifada && git merge upstream/main
-git rm -q --ignore-unmatch $(git ls-files .github/workflows | grep -v gulfotel-image.yml)   # keep upstream CI out
+git rm -q --ignore-unmatch $(git ls-files .github/workflows | grep -v gulfotel-image)   # keep upstream CI out
 python3 gulfotel/rebrand.py        # idempotent; re-applies names, logos, colours, /pms
 (cd frontend && npm ci && npm run build)   # rebuild the bundled screens (kamra/public/frontend)
 git commit -am "Sync Kamra vX.Y.Z + rebrand" && git push
