@@ -52,7 +52,8 @@ def edit(name, change):
 KEEP = {"Settings", "ConfiguredScreen"}
 edit("App.tsx", lambda s: re.sub(
     r"const (\w+) = lazy\(\(\) =>\s*import\([^)]*\)(?:\.then\(\(m\) => \(\{ default: m\.\w+ \}\)\))?,?\s*\)",
-    lambda m: m[0] if m[1] in KEEP else f"const {m[1]}: any = () => null", s))
+    lambda m: m[0] if m[1] in KEEP else f"const {m[1]}: any = Notice",
+    s.replace('import AppShell', 'import Notice from "./notice"\nimport AppShell', 1)))
 edit("lib/locales.ts", lambda s: s.replace("locales/*.json\")", "locales/ar.json\")")
      .replace("gulfotel/*.json\")", "gulfotel/ar.json\")"))
 # no server, so no live updates

@@ -9,7 +9,7 @@ mkdir -p "$app"
 cp -R "$root/frontend/src" "$root/frontend/package.json" "$root/frontend/tsconfig.json" "$app/"
 ln -s "$root/frontend/node_modules" "$app/node_modules"
 mkdir "$app/public" && cp "$root"/frontend/public/wifada-*.svg "$app/public/"
-cp "$here"/src/* "$app/src/"
+cp -R "$here"/src/. "$app/src/"
 cp "$here/index.html" "$here/vite.config.ts" "$app/"
 python3 "$here/prepare.py" "$root" "$app"
 (cd "$app" && node node_modules/vite/bin/vite.js build)

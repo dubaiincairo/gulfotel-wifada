@@ -1,5 +1,5 @@
 import "./mock"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { createRoot } from "react-dom/client"
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom"
 import "./index.css"
@@ -7,14 +7,9 @@ import App from "./App"
 import { initLang } from "./lib/dir"
 import { AuthProvider } from "./lib/auth"
 import { CashierAuthProvider } from "./lib/cashierAuth"
+import { PAGES } from "./pages"
 import fresh from "./new.json"
 
-const PAGES = [
-  { to: "/settings/finance", label: "Finance settings", ar: "المالية" },
-  { to: "/settings/booking-engine", label: "Booking page settings", ar: "صفحة الحجز" },
-  { to: "/venues", label: "Halls", ar: "القاعات" },
-  { to: "/outlets", label: "Outlets", ar: "منافذ البيع" },
-]
 const texts = new Set(fresh as string[])
 function mark() {
   document.querySelectorAll<HTMLElement>("#root :is(p,span,label,h2,h3,h4,div,dt)").forEach((e) => {
@@ -26,12 +21,6 @@ function mark() {
 function Bar({ restart }: { restart: () => void }) {
   const { pathname } = useLocation()
   const go = useNavigate()
-  const last = useRef(PAGES[0].to)
-  const [note, setNote] = useState(false)
-  useEffect(() => {
-    if (PAGES.some((p) => p.to === pathname) || pathname.startsWith("/settings")) last.current = pathname
-    else { setNote(true); go(last.current, { replace: true }) }
-  }, [pathname, go])
   const next = () => {
     const all = [...document.querySelectorAll<HTMLElement>("[data-fresh]")].filter((e) => e.offsetParent)
     if (!all.length) {
@@ -48,10 +37,10 @@ function Bar({ restart }: { restart: () => void }) {
   return (
     <div dir="ltr" lang="en" className="pvbar">
       <b>Wifada PMS preview</b>
-      <span>{note ? "Only these screens are in the preview." : "Sample data. Nothing is saved. New texts are highlighted."}</span>
+      <span>Sample data. Nothing is saved. New texts are highlighted.</span>
       <nav>{PAGES.map((p) => (
         <button key={p.to} type="button" aria-current={pathname === p.to ? "page" : undefined}
-          onClick={() => { setNote(false); delete document.body.dataset.at; go(p.to); restart() }}>{p.label} · <bdi lang="ar">{p.ar}</bdi></button>
+          onClick={() => { delete document.body.dataset.at; go(p.to); restart() }}>{p.label} · <bdi lang="ar">{p.ar}</bdi></button>
       ))}<button type="button" className="nx" onClick={next}>Next new text ↓</button></nav>
     </div>
   )
