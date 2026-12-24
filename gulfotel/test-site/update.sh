@@ -5,10 +5,13 @@ set -u
 cd /opt/wifada-test || exit 1
 SITE=test.wifada.gulfotel.online; IMG=ghcr.io/dubaiincairo/wifada-pms:test
 exec 9>/run/wifada-test.lock; flock -n 9 || exit 0
-flock -n /run/gulfotel-autodeploy.lock true || exit 0
 log() { echo "[$(date -u +%FT%TZ)] $*" >> /var/log/wifada-test.log; }
 dc() { docker compose -f compose.yml --env-file .env "$@"; }
-docker pull -q "$IMG" >/dev/null 2>&1 || exit 0
+want=$(docker buildx imagetools inspect "$IMG" --format '{{.Manifest.Digest}}' 2>/dev/null) || exit 0
+if ! docker image inspect -f '{{.RepoDigests}}' "$IMG" 2>/dev/null | grep -q "$want"; then
+  # Take turns with the live auto-deploy (its image clean-up can delete a download that is still unpacking).
+  flock -n /run/gulfotel-autodeploy.lock docker pull -q "$IMG" >/dev/null 2>&1 || exit 0
+fi
 new=$(docker image inspect -f '{{.Id}}' "$IMG"); b=$(dc ps -q backend)
 [ -n "$b" ] && [ "$(docker inspect -f '{{.Image}}' "$b")" = "$new" ] && exit 0
 [ "$new" = "$(cat failed 2>/dev/null)" ] && exit 0

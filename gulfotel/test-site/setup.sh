@@ -10,7 +10,9 @@ touch .env
 for k in MARIADB_ROOT_PASSWORD ADMIN_PASSWORD; do
   grep -q "^$k=" .env || echo "$k=$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))')" >> .env
 done
-docker pull -q ghcr.io/dubaiincairo/wifada-pms:test
+# Take turns with the live auto-deploy: its image clean-up can delete a download that is still unpacking.
+# (It skips one 5-minute run at most.)
+flock -w 300 /run/gulfotel-autodeploy.lock docker pull -q ghcr.io/dubaiincairo/wifada-pms:test
 dc up -d 2>&1 | tail -2
 B=$(dc ps -q backend)
 for _ in $(seq 60); do docker exec "$B" test -f sites/common_site_config.json && docker exec "$B" bench --version >/dev/null 2>&1 && break; sleep 3; done
