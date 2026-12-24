@@ -1,0 +1,77 @@
+# The full Wifada test copy: https://test.wifada.gulfotel.online
+# Same layout as a client room (gulfotel-website infra/rooms), but on its own image, database, volumes
+# and network. Low CPU share and hard memory limits, so it can never slow the live PMS down.
+name: wifada-test
+
+x-common: &common
+  restart: unless-stopped
+  cpu_shares: 256
+  logging: { driver: json-file, options: { max-size: "5m", max-file: "3" } }
+
+x-app: &app
+  <<: *common
+  image: ghcr.io/dubaiincairo/wifada-pms:test
+  volumes: ["sites:/home/frappe/frappe-bench/sites"]
+  depends_on: { configurator: { condition: service_completed_successfully } }
+
+services:
+  db:
+    <<: *common
+    image: mariadb:11.8
+    mem_limit: 768m
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--skip-character-set-client-handshake", "--innodb-buffer-pool-size=192M", "--max-connections=80"]
+    environment: { MARIADB_AUTO_UPGRADE: "1", MYSQL_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD}" }
+    volumes: ["db:/var/lib/mysql"]
+    healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 5s, timeout: 5s, retries: 12, start_period: 10s }
+  cache:
+    <<: *common
+    image: valkey/valkey:8-alpine
+    mem_limit: 64m
+    command: ["valkey-server", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+  queue-redis:
+    <<: *common
+    image: valkey/valkey:8-alpine
+    mem_limit: 64m
+    command: ["valkey-server", "--maxmemory", "48mb", "--maxmemory-policy", "noeviction"]
+    volumes: ["queue:/data"]
+  configurator:
+    <<: *app
+    restart: on-failure
+    mem_limit: 256m
+    entrypoint: ["bash", "-c"]
+    command: ["ls -1 apps > sites/apps.txt; bench set-config -g db_host db; bench set-config -gp db_port 3306; bench set-config -g redis_cache redis://cache:6379; bench set-config -g redis_queue redis://queue-redis:6379; bench set-config -g redis_socketio redis://queue-redis:6379; bench set-config -gp socketio_port 9000; bench set-config -g chromium_path /usr/bin/chromium-headless-shell"]
+    depends_on: { db: { condition: service_healthy }, cache: { condition: service_started }, queue-redis: { condition: service_started } }
+  backend:
+    <<: *app
+    mem_limit: 768m
+    environment: { GUNICORN_WORKERS: "2", GUNICORN_THREADS: "4", GUNICORN_TIMEOUT: "120" }
+  websocket:
+    <<: *app
+    mem_limit: 128m
+    command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
+  worker:
+    <<: *app
+    mem_limit: 384m
+    command: ["bench", "worker", "--queue", "long,default,short"]
+  scheduler:
+    <<: *app
+    mem_limit: 256m
+    command: ["bench", "schedule"]
+  frontend:
+    <<: *app
+    mem_limit: 96m
+    command: ["nginx-entrypoint.sh"]
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      FRAPPE_SITE_NAME_HEADER: test.wifada.gulfotel.online
+      NGINX_LISTEN_PORT: "8080"
+      CLIENT_MAX_BODY_SIZE: 50m
+      PROXY_READ_TIMEOUT: "120"
+      UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "off"
+    ports: ["127.0.0.1:20990:8080"]
+    depends_on: { backend: { condition: service_started }, websocket: { condition: service_started } }
+
+volumes: { db: {}, sites: {}, queue: {} }
