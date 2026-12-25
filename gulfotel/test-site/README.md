@@ -7,13 +7,18 @@ tried here before they go to https://wifada.gulfotel.online.
 |---|---|---|
 | Branch | `test` | `live` |
 | Image | `ghcr.io/dubaiincairo/wifada-pms:test` | `ghcr.io/dubaiincairo/wifada-pms:live` |
-| On the Gulfotel server | `/opt/wifada-test`, compose project `wifada-test`, port 20990 | Coolify service |
+| On the Gulfotel server | Coolify service, port 20990; its scripts are in `/opt/wifada-test` | Coolify service |
 | Data | Invented (`seed.py`). Never copy real guests here. | Real |
 
 - It shares no database, files, network or password with the live PMS, and has a low CPU share and memory limits.
 - Email is muted, and no WhatsApp, payment or channel account is connected.
-- Set up: `setup.sh`, then `expose.sh` (both safe to re-run). New builds arrive within 5 minutes (`update.sh`, log
-  `/var/log/wifada-test.log`).
+- New builds arrive within 5 minutes (`update.sh`, log `/var/log/wifada-test.log`). Coolify does not download or
+  deploy new builds by itself.
+- In Coolify since 25 December 2026. On the server, `/opt/wifada-test/compose.yml` is now a short file that includes
+  Coolify's compose file; the `compose.yml` here is the first layout, for a fresh server only. **Never start
+  `compose.yml.before-coolify` or copy this folder's `compose.yml` over the one on the server:** two databases would
+  share the same storage. The guide and the way back are in `infra/coolify/README.md` of the gulfotel repository.
+- Fresh server only: `setup.sh`, then `expose.sh`. `setup.sh` refuses to run where Coolify manages the copy.
 - Sign-in: `owner@test.wifada.gulfotel.online`. The built-in demo users are not created, because their passwords are
   published in this repository.
-- Remove it all: `docker compose down -v` in `/opt/wifada-test`, the timer, and its block in the Caddyfile.
+- Remove it all: the service in Coolify, the three `wifada-test_*` volumes, the timer, and its block in the Caddyfile.

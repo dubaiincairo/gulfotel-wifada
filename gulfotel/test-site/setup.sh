@@ -3,6 +3,11 @@
 # Never touches the live PMS: own image tag, database, volumes, network and secrets (.env, root only).
 set -euo pipefail
 cd "$(dirname "$0")"; umask 077
+# Since 25 December 2026 Coolify holds the containers. Starting this folder's own compose file next to them
+# would put two databases on the same storage.
+if [ -e coolify-uuid ]; then
+  echo "The test copy is managed in Coolify (see README.md). setup.sh is only for a fresh server." >&2; exit 1
+fi
 SITE=test.wifada.gulfotel.online
 log() { echo "[$(date -u +%T)] $*"; }
 dc() { docker compose -f compose.yml --env-file .env "$@"; }
