@@ -6,6 +6,10 @@ Wifada is Gulfotel's hotel property-management system. **It is based on Kamra PM
 mark are trademarks of the Kamra project; this product is not the Kamra project and is
 not endorsed by it.
 
+**Repository name:** `dubaiincairo/gulfotel-wifada` (before: `wifada-pms`, first `nuzul-pms`). GitHub forwards the
+old addresses, so never create a new repository with an old name. The image keeps the name
+`ghcr.io/dubaiincairo/wifada-pms` on purpose: the live server and the test copy download their updates by it.
+
 ## How this fork stays current
 Branch `wifada` = upstream Kamra release (`main`) + `gulfotel/rebrand.py`.
 
