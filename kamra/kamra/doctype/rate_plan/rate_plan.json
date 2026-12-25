@@ -19,6 +19,8 @@
   "cancellation_policy",
   "is_default",
   "disabled",
+  "show_on_booking_page",
+  "included_meal_plan",
   "sb_day_use",
   "billing_basis",
   "hourly_rate",
@@ -98,6 +100,20 @@
    "label": "Disabled"
   },
   {
+   "default": "0",
+   "description": "Guests can choose this plan on the hotel's booking page. When no plan is shown there, the page offers the meal plans instead.",
+   "fieldname": "show_on_booking_page",
+   "fieldtype": "Check",
+   "label": "Show on booking page"
+  },
+  {
+   "description": "This meal plan comes with the rate at no extra charge.",
+   "fieldname": "included_meal_plan",
+   "fieldtype": "Link",
+   "label": "Included Meal Plan",
+   "options": "Meal Plan"
+  },
+  {
    "fieldname": "sb_day_use",
    "fieldtype": "Section Break",
    "label": "Day-use billing",
@@ -144,7 +160,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-24 23:30:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Rate Plan",

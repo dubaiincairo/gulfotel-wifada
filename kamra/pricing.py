@@ -1415,6 +1415,16 @@ def apply_rate_plan(rate_plan: str | None, room_total: Decimal) -> Decimal:
 	return room_total
 
 
+def paid_meal_plan(rate_plan: str | None, meal_plan: str | None) -> str | None:
+	"""The meal plan the guest pays for on top of the room: None when there is
+	none, or when it is the one the rate plan already includes. The quote, the
+	nights a booking locks and the folio all ask here."""
+	if meal_plan and rate_plan and frappe.db.get_value(
+			"Rate Plan", rate_plan, "included_meal_plan") == meal_plan:
+		return None
+	return meal_plan or None
+
+
 def rate_plan_factor(rate_plan: str | None, room_total: Decimal) -> Decimal:
 	"""What each night of a stay is multiplied by under its rate plan.
 
@@ -1854,7 +1864,7 @@ def quote(
 
 	billable_nights = max(nights, 1)
 	meal_total = Decimal(0)
-	if meal_plan:
+	if paid_meal_plan(rate_plan, meal_plan):
 		mp = frappe.get_doc("Meal Plan", meal_plan)
 		meal_total = billable_nights * meal_night_net(property, mp, adults, children,
 		                                              reading)

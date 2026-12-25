@@ -2919,8 +2919,8 @@ TOOLS: tuple[ToolSpec, ...] = (
 	_t(
 		"guest_search_stay",
 		"guest_booking.search",
-		"""Rooms free for a guest's stay with the real total per meal plan and what is
-		due now under the hotel's payment policy. Always search before holding.""",
+		"""Rooms free for a guest's stay with the real total per rate plan or meal
+		plan and what is due now under the hotel's payment policy. Always search before holding.""",
 		{
 			"check_in_date": _p("string", format="date"),
 			"check_out_date": _p("string", format="date"),
@@ -2950,6 +2950,7 @@ TOOLS: tuple[ToolSpec, ...] = (
 			"children": _p("integer"),
 			"child_ages": _p("array", items=_p("integer")),
 			"meal_plan": _p("string"),
+			"rate_plan": _p("string", description="the plan's rate_plan from guest_search_stay, when it has one"),
 			"special_requests": _p("string"),
 			"voucher_code": _p("string"),
 			"idempotency_key": IDEMPOTENCY_KEY_PARAM,

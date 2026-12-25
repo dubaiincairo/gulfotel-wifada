@@ -65,7 +65,7 @@ export function GuestPicker({ parties, onParty, onAges, onAdd, onRemove, roomsNe
       )}
       {onAdd && parties.length < 10 && (
         <button type="button" onClick={onAdd}
-          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-zinc-300 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-zinc-300 text-sm font-semibold text-brand-ink hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600">
           <Plus className="size-4" aria-hidden />{t("Add room")}
         </button>
       )}

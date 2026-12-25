@@ -264,7 +264,7 @@ export default function PublicCheckin() {
       </div>
       {policies.length > 0 && (
         <details className="group border-t border-zinc-200 px-5 py-3.5 text-sm">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-brand-700 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-brand-ink [&::-webkit-details-marker]:hidden">
             {t("View Hotel House Rules & Policies")}<ChevronDown className="size-4 shrink-0 transition group-open:rotate-180" aria-hidden />
           </summary>
           <dl className="mt-3 space-y-3 text-zinc-600">
@@ -306,7 +306,7 @@ export default function PublicCheckin() {
         </div>
       ))}
       <button type="button"
-        className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-zinc-300 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-zinc-300 text-sm font-semibold text-brand-ink hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
         onClick={() => setOthers((os) => [...os, {
           locked: false, full_name: "", age: "", id_type: info.id_types[0] ?? "", id_number: "", has_id: false,
         }])}>

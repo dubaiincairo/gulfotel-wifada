@@ -17208,7 +17208,7 @@
       "description": "Book the stay for the guest. Pay-at-hotel properties confirm it at\nonce; with an advance due it is held (Pending Payment) until\nhold_expires_on - send the payment link before then.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"meal_plan\": \"\",\n  \"special_requests\": \"\",\n  \"voucher_code\": \"\",\n  \"idempotency_key\": \"\"\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"meal_plan\": \"\",\n  \"special_requests\": \"\",\n  \"voucher_code\": \"\",\n  \"idempotency_key\": \"\",\n  \"rate_plan\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -26523,7 +26523,7 @@
         "kamra.public_api.search_stay"
        ]
       },
-      "description": "Availability + real quoted price per room type for the stay.\n\nEach available row also carries `plans`: the stay quoted room only\n(first) and with each meal plan, so the page lists real totals per plan. A valid\n`voucher_code` discounts every quote, and each plan then keeps its\nundiscounted `list_amount` for the strike-through; an invalid one is\nignored here (check_voucher tells the guest why).\n\n`child_ages` (e.g. [3, 8, 13]) lets each room type's age bands decide who\nis free, a child or an adult; without it `children` are all children.\nEach row says whether the room type can take the party: `available`, a\n`reason` when it cannot, and `needs_confirmation` when the party is above\nwhat it sleeps but within the extra guests it allows by arrangement.\n`rooms` ([{adults, children, child_ages}, ...]) evaluates multi-room availability.",
+      "description": "Availability + real quoted price per room type for the stay.\n\nEach available row also carries `plans`, real totals for every way to buy\nthe room: the rate plans the hotel shows on its booking page, or, when it\nshows none, room only (first) and each meal plan. A valid `voucher_code`\ndiscounts every quote; an invalid one is ignored here (check_voucher tells\nthe guest why). A plan with a voucher, early-bird or last-minute discount\nkeeps its undiscounted `list_amount` for the strike-through, and\n`percent_off`, how much lower the total is.\n\n`child_ages` (e.g. [3, 8, 13]) lets each room type's age bands decide who\nis free, a child or an adult; without it `children` are all children.\nEach row says whether the room type can take the party: `available`, a\n`reason` when it cannot, and `needs_confirmation` when the party is above\nwhat it sleeps but within the extra guests it allows by arrangement.\n`rooms` ([{adults, children, child_ages}, ...]) evaluates multi-room availability.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"pets\": 0\n}",
@@ -26556,10 +26556,10 @@
         "kamra.public_api.nearby_prices"
        ]
       },
-      "description": "The same room, meal plan and number of nights, starting up to three days\nearlier or later: one row per check-in date with the total to pay, or\n`amount_after_tax` None when that stay cannot be booked. Each total is the\none search_stay gives for those dates.",
+      "description": "The same room, rate plan or meal plan, and number of nights, starting up to three days\nearlier or later: one row per check-in date with the total to pay, or\n`amount_after_tax` None when that stay cannot be booked. Each total is the\none search_stay gives for those dates.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"meal_plan\": \"\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"pets\": 0\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"meal_plan\": \"\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"pets\": 0,\n  \"rate_plan\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -26919,10 +26919,10 @@
         "kamra.public_api.book"
        ]
       },
-      "description": "Create a Website booking. `source_tag` is the src / utm_source tag of\nthe booking link the guest came in on, kept on the reservation when the\nproperty has booking links on (#560). An existing guest profile is reused when\nboth the phone and the full name match; staff verify at check-in.\nThe advance owed is computed from the property's\ncurrent payment policy and snapshotted onto the booking.\n\nInstant mode (default): Confirmed when nothing is due now, else\nPending Payment with a hold window. Request to Book: Requested (no\ninventory) until the host approves. A party above what the room sleeps,\nwithin the extra guests it allows, is also Requested: the host confirms\nthe sleeping arrangement and agrees the price for them.\n\n`rooms` ([{room_type, adults, children, meal_plan, child_ages}, ...])\nsupports booking multiple rooms in a single checkout transaction.",
+      "description": "Create a Website booking. `source_tag` is the src / utm_source tag of\nthe booking link the guest came in on, kept on the reservation when the\nproperty has booking links on (#560). An existing guest profile is reused when\nboth the phone and the full name match; staff verify at check-in.\nThe advance owed is computed from the property's\ncurrent payment policy and snapshotted onto the booking.\n\nInstant mode (default): Confirmed when nothing is due now, else\nPending Payment with a hold window. Request to Book: Requested (no\ninventory) until the host approves. A party above what the room sleeps,\nwithin the extra guests it allows, is also Requested: the host confirms\nthe sleeping arrangement and agrees the price for them.\n\n`rate_plan` is one of the plans search_stay offered; its included meals\nreplace `meal_plan`.\n\n`rooms` ([{room_type, adults, children, meal_plan, rate_plan, child_ages}, ...])\nsupports booking multiple rooms in a single checkout transaction.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"meal_plan\": \"\",\n  \"special_requests\": \"\",\n  \"voucher_code\": \"\",\n  \"idempotency_key\": \"\",\n  \"pets\": 0,\n  \"marketing_consent\": 0,\n  \"source_tag\": \"\"\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"meal_plan\": \"\",\n  \"special_requests\": \"\",\n  \"voucher_code\": \"\",\n  \"idempotency_key\": \"\",\n  \"pets\": 0,\n  \"marketing_consent\": 0,\n  \"source_tag\": \"\",\n  \"rate_plan\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"

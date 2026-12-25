@@ -22,7 +22,7 @@ import {
 import { Lightbox } from "../components/booking/photos"
 import { pill } from "../components/booking/Popup"
 import { Capacity, RateBox, RateDetails, RoomDetails, RoomFacts, RoomPhoto, type Room, type StayQuery } from "../components/booking/rates"
-import { imagesOf, money, plansOf, type Photo, type Plan, type Showcase, type StayResult } from "../components/booking/shared"
+import { imagesOf, money, planKey, plansOf, samePlan, type Picked, type Photo, type Plan, type Showcase, type StayResult } from "../components/booking/shared"
 
 interface Resolved {
   kind: "listing" | "site" | "property"
@@ -34,7 +34,7 @@ interface Resolved {
 }
 
 const textLink =
-  "inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-brand-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+  "inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
 
 /** One large photo and up to four small ones, all opening the viewer. */
 function PhotoWall({ photos, name, onOpen }: { photos: Photo[]; name: string; onOpen: (start: number) => void }) {
@@ -79,7 +79,7 @@ export default function PublicListing() {
   const [results, setResults] = useState<Record<string, StayResult>>({})
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
-  const [selected, setSelected] = useState<{ room: string; plan: string } | null>(null)
+  const [selected, setSelected] = useState<Picked | null>(null)
   const [form, setForm] = useState<GuestForm>({ first_name: "", last_name: "", phone: "", email: "", special_requests: "", marketing_consent: 0 })
   const [addons, setAddons] = useState<Record<string, number>>({})
   const [busy, setBusy] = useState(false)
@@ -186,7 +186,7 @@ export default function PublicListing() {
       setResults(map)
       setFailed(false)
       // a choice the new search can no longer sell is dropped
-      setSelected((s) => (s && canReserve(map[s.room]) && plansOf(map[s.room]).some((pl) => pl.meal_plan === s.plan) ? s : null))
+      setSelected((s) => (s && canReserve(map[s.room_type]) && plansOf(map[s.room_type]).some((pl) => samePlan(pl, s)) ? s : null))
     }).catch(() => {
       if (mine !== asked.current) return
       setResults({})
@@ -214,8 +214,8 @@ export default function PublicListing() {
   // "Confirm booking" is a step in the browser's history, as on the booking
   // page: Back returns to the rates, and it needs a rate to be chosen.
   const roomOf = (name?: string) => data?.room_types.find((r) => r.name === name)
-  const chosenRoom = roomOf(selected?.room)
-  const chosenPlan = selected ? plansOf(results[selected.room]).find((pl) => pl.meal_plan === selected.plan) : undefined
+  const chosenRoom = roomOf(selected?.room_type)
+  const chosenPlan = selected ? plansOf(results[selected.room_type]).find((pl) => samePlan(pl, selected)) : undefined
   const wantsConfirm = (location.state as { step?: string } | null)?.step === "confirm"
   const confirming = wantsConfirm && !!chosenRoom && !!chosenPlan
   const here = location.pathname + location.search
@@ -242,8 +242,9 @@ export default function PublicListing() {
     setError(null)
     const body = {
       property: resolved.property,
-      room_type: selected.room,
-      meal_plan: selected.plan,
+      room_type: selected.room_type,
+      meal_plan: selected.meal_plan,
+      rate_plan: selected.rate_plan || undefined,
       check_in_date: from,
       check_out_date: to,
       adults: search.adults,
@@ -306,6 +307,7 @@ export default function PublicListing() {
   const nightsLabel = tn(nights, "{n} night", "{n} nights")
   const mealPlanOf = (mp: string) => data.meal_plans.find((m) => m.name === mp)
   const mealLabel = (mp: string) => (mp ? translate(mealPlanOf(mp)?.label ?? mp) : t("Room only"))
+  const rateName = (plan: Plan) => (plan.rate_plan ? localName(plan.rate_plan_name || plan.rate_plan) : mealLabel(plan.meal_plan))
   const cta = p.booking_mode === "Request to Book" ? t("Request to book")
     : p.payment_mode === "Full online" ? t("Confirm & pay")
       : isStr ? t("Book this listing") : t("Confirm booking")
@@ -370,12 +372,12 @@ export default function PublicListing() {
         <StayNotice row={r} />
         <ul className="space-y-3">
           {[...plansOf(r)].sort((a, b) => a.amount_after_tax - b.amount_after_tax).map((plan) => {
-            const on = selected?.room === rt.name && selected.plan === plan.meal_plan
+            const on = selected?.room_type === rt.name && samePlan(selected, plan)
             return (
-              <RateBox key={plan.meal_plan} rt={rt} plan={plan} mealPlan={mealPlanOf(plan.meal_plan)} hasMeals={data.meal_plans.length > 0}
-                mealName={mealLabel(plan.meal_plan)} guests={partyLabel(search)} nights={nights} terms={cancelTerms(r)} on={on}
+              <RateBox key={planKey(plan)} rt={rt} plan={plan} mealPlan={mealPlanOf(plan.meal_plan)} hasMeals={data.meal_plans.length > 0}
+                mealName={rateName(plan)} guests={partyLabel(search)} nights={nights} terms={cancelTerms(r)} on={on}
                 best={allPlans.length > 1 && plan.amount_after_tax === lowest} disabled={agesMissing} stay={stay}
-                onSelect={() => setSelected(on ? null : { room: rt.name, plan: plan.meal_plan })}
+                onSelect={() => setSelected(on ? null : { room_type: rt.name, meal_plan: plan.meal_plan, rate_plan: plan.rate_plan })}
                 onDetails={() => setRateInfo({ rt, plan })} onPickDates={setDates} />
             )
           })}
@@ -386,7 +388,7 @@ export default function PublicListing() {
 
   const chosen: ChosenRoom[] = chosenRoom && chosenPlan
     ? [{
-        key: "0", rt: chosenRoom, title: localName(chosenRoom.room_type_name), meal: mealLabel(chosenPlan.meal_plan),
+        key: "0", rt: chosenRoom, title: localName(chosenRoom.room_type_name), meal: rateName(chosenPlan),
         guests: partyLabel(search), plan: chosenPlan, terms: cancelTerms(results[chosenRoom.name]),
       }]
     : []
@@ -559,7 +561,7 @@ export default function PublicListing() {
         const terms = cancelTerms(results[rateInfo.rt.name])
         return (
           <RateDetails rt={rateInfo.rt} plan={rateInfo.plan} result={results[rateInfo.rt.name]} mealPlan={mealPlanOf(rateInfo.plan.meal_plan)}
-            hasMeals={data.meal_plans.length > 0} mealName={mealLabel(rateInfo.plan.meal_plan)} nights={nights} pets={search.pets} terms={terms}
+            hasMeals={data.meal_plans.length > 0} mealName={rateName(rateInfo.plan)} nights={nights} pets={search.pets} terms={terms}
             bookedDay={fmtDay(todayPlus(0))} arrivalDay={fmtDay(from)} untilDay={terms?.until ? fmtDay(terms.until) : null}
             onClose={() => setRateInfo(null)} />
         )

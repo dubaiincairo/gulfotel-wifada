@@ -49,6 +49,8 @@
   "children_capacity",
   "max_total_occupants",
   "bed_type",
+  "bed_configuration",
+  "room_size",
   "column_break_at",
   "room_view",
   "smoking_allowed",
@@ -315,6 +317,20 @@
    "options": "\nKing\nQueen\nTwin\nDouble\nSingle"
   },
   {
+   "depends_on": "eval:doc.room_category !== 'Villa'",
+   "description": "What guests read on the booking page, for example Super King or 1 king and 1 sofa bed. Empty shows the bed type.",
+   "fieldname": "bed_configuration",
+   "fieldtype": "Data",
+   "label": "Beds as Guests Read Them"
+  },
+  {
+   "description": "In square metres. Shown to guests with the room's highlights.",
+   "fieldname": "room_size",
+   "fieldtype": "Float",
+   "label": "Room Size (m²)",
+   "non_negative": 1
+  },
+  {
    "fieldname": "column_break_at",
    "fieldtype": "Column Break",
    "label": "Column Break At"
@@ -422,7 +438,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-24 23:30:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Room Type",

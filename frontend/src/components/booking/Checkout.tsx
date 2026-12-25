@@ -95,9 +95,9 @@ function StaySummary({ rooms, from, to, nights, promo, onChange, children, due }
                 <div className="min-w-0 flex-1 text-sm">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold text-zinc-900">{r.title}</p>
-                    <button type="button" onClick={onChange} className="shrink-0 text-sm font-semibold text-brand-700 underline-offset-4 hover:underline">{t("Change")}</button>
+                    <button type="button" onClick={onChange} className="shrink-0 text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">{t("Change")}</button>
                   </div>
-                  <p className="text-zinc-600">{r.meal}</p>
+                  <p className="booking-name text-zinc-600">{r.meal}</p>
                   <p className="text-zinc-600">{r.guests}</p>
                   {rooms.length > 1 && <p className="font-semibold tabular-nums text-zinc-900">{money(r.plan.amount_after_tax)}</p>}
                 </div>
@@ -190,7 +190,7 @@ export function Checkout({ data, rooms, from, to, nights, promo, form, setForm, 
                   <textarea className={inputCls + " h-auto py-2.5"} rows={3} value={form.special_requests} onChange={(e) => set({ special_requests: e.target.value })} />
                 </Field>
               ) : (
-                <button type="button" onClick={() => setNotes(true)} className="inline-flex min-h-9 items-center gap-1 justify-self-start text-sm font-semibold text-brand-700 hover:underline">
+                <button type="button" onClick={() => setNotes(true)} className="inline-flex min-h-9 items-center gap-1 justify-self-start text-sm font-semibold text-brand-ink hover:underline">
                   {t("Special requests")}<ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
                 </button>
               )}
@@ -244,7 +244,7 @@ export function Checkout({ data, rooms, from, to, nights, promo, form, setForm, 
                 <span>{t("I have read and agree to the hotel's policies")}<span className="text-rose-700" aria-hidden> *</span></span>
               </label>
               <details className="ms-7 text-sm text-zinc-600">
-                <summary className="cursor-pointer font-semibold text-brand-700">{t("Read the policies")}</summary>
+                <summary className="cursor-pointer font-semibold text-brand-ink">{t("Read the policies")}</summary>
                 <ul className="mt-2 space-y-2">
                   <li>{t("Check-in from {in}, check-out by {out}", { in: p.checkin_time?.slice(0, 5), out: p.checkout_time?.slice(0, 5) })}</li>
                   {rooms.filter((r, i) => r.terms && rooms.findIndex((x) => x.terms?.text === r.terms?.text) === i).map((r) => (
@@ -297,7 +297,7 @@ export function Confirmation({ done, rooms, dates, isStr, onDone }: { done: Book
   const rows: [string, ReactNode][] = [
     ...rooms.map((r): [string, ReactNode] => [
       isStr ? t("Listing") : t("Room"),
-      <span key={r.key}>{r.title}<span className="block font-normal text-zinc-600">{r.meal}, {r.guests}</span>
+      <span key={r.key}>{r.title}<span className="booking-name block font-normal text-zinc-600">{r.meal} · {r.guests}</span>
         {rooms.length > 1 && r.reservation && <span className="block font-mono text-xs font-normal text-zinc-500">{r.reservation}</span>}</span>,
     ]),
     [t("Dates"), dates],
@@ -312,7 +312,7 @@ export function Confirmation({ done, rooms, dates, isStr, onDone }: { done: Book
         <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50"><Check className="size-8 text-emerald-700" aria-hidden /></span>
         <h2 className="mt-4 text-2xl font-semibold text-zinc-900">{requested ? t("Request sent") : t("Booking confirmed")}</h2>
         <p className="mt-4 text-sm text-zinc-500">{t("Booking reference")}</p>
-        <p className="text-2xl font-semibold text-zinc-900"><bdi>{done.group_booking || done.reservation}</bdi></p>
+        <p className="booking-name text-2xl font-semibold text-zinc-900"><bdi>{done.group_booking || done.reservation}</bdi></p>
         <dl className="mt-6 divide-y divide-zinc-200 rounded-xl border border-zinc-200 px-5 text-start text-sm">
           {rows.map(([label, value], i) => (
             <div key={i} className="flex justify-between gap-4 py-3"><dt className="shrink-0 text-zinc-500">{label}</dt><dd className="text-end font-medium text-zinc-900">{value}</dd></div>

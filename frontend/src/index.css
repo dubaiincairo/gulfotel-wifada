@@ -103,6 +103,8 @@
   --color-brand-700: #123acc;
   --color-brand-800: #0f2fa8;
   --color-brand-900: #0d268a;
+  /* links and outlined buttons on the guest pages (lib/accents.ts) */
+  --color-brand-ink: var(--color-brand-700);
 
   /* CJK fallbacks. Tailwind's default sans stack stops at system-ui, which on
      some Linux/distro images resolves to a face without Han glyphs. Naming the
@@ -138,14 +140,22 @@
 
 /* The guest booking page: cool, light greys behind white cards. */
 :root:not(.dark) .booking-page {
-  --color-zinc-50: #f8fafc;
-  --color-zinc-100: #f1f4f8;
-  --color-zinc-200: #e3e7ec;
-  --color-zinc-300: #ccd2da;
+  --color-zinc-50: #f9fafb;
+  --color-zinc-100: #f3f6f9;
+  --color-zinc-200: #e5e7eb;
+  --color-zinc-300: #dce0e6;
+  --color-zinc-500: #6b7280;
+  --color-zinc-600: #5b616e;
+  --color-zinc-700: #374151;
+  --color-zinc-800: #1f2937;
+  --color-zinc-900: #111827;
+  --color-emerald-700: #047857;
+  --color-rose-700: #b91c1c;
 }
 /* The hotel's colour is set inline; staff who use dark mode need its text
    and tint shades flipped to stay readable. */
 .dark .booking-page {
+  --color-brand-ink: color-mix(in srgb, var(--color-brand-600), #ffffff 45%) !important;
   --color-brand-50: color-mix(in srgb, var(--color-brand-600), #1c1c1f 78%) !important;
   --color-brand-100: color-mix(in srgb, var(--color-brand-600), #1c1c1f 60%) !important;
   --color-brand-700: color-mix(in srgb, var(--color-brand-600), #ffffff 45%) !important;
@@ -161,6 +171,11 @@
   .booking-popup[open] {
     animation: booking-popup-in 0.2s ease-out;
   }
+}
+
+/* room and rate names: tabular numbers also widen the hyphen in "Non-Refundable" */
+.booking-name {
+  font-feature-settings: normal;
 }
 
 html {

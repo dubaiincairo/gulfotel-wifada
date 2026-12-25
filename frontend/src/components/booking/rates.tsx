@@ -1,5 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { Baby, BedDouble, CalendarDays, Camera, Check, ChevronDown, ChevronRight, Eye, Info, ShieldCheck, UserRound, Users, Wallet, X } from "lucide-react"
+import {
+  AirVent, Baby, Bath, BedDouble, Blinds, CalendarDays, Camera, Check, ChevronDown, ChevronRight, CigaretteOff, Coffee, Crown, Info,
+  Landmark, Microwave, Refrigerator, Ruler, Shirt, ShieldCheck, ShowerHead, Sofa, Tv, UserRound, Users, Wallet, Wifi, Wind, X,
+  type LucideIcon,
+} from "lucide-react"
 import { Link } from "react-router-dom"
 import { callGuest } from "../../lib/api"
 import { localName, t as translate, useT } from "../../lib/i18n"
@@ -12,18 +16,77 @@ type MealPlan = Showcase["meal_plans"][number]
 export interface Terms { free: boolean; text: string; until?: string; after?: string }
 
 const textLink =
-  "inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-brand-700 underline-offset-4 hover:underline " +
+  "inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-brand-ink underline-offset-4 hover:underline " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
 
 export function Capacity({ rt }: { rt: Room }) {
   const { t } = useT()
   return (
     <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-zinc-700">
-      <span className="inline-flex items-center gap-1"><UserRound className="size-4" aria-hidden />{t("Adults: {n}", { n: rt.adults_capacity })}</span>
+      <span className="inline-flex items-center gap-1"><UserRound className="size-4" aria-hidden />{t("Max adults: {n}", { n: rt.adults_capacity })}</span>
       {rt.children_capacity > 0 && (
-        <span className="inline-flex items-center gap-1 border-s border-zinc-300 ps-2.5"><Baby className="size-4" aria-hidden />{t("Children: {n}", { n: rt.children_capacity })}</span>
+        <span className="inline-flex items-center gap-1 border-s border-zinc-300 ps-2.5"><Baby className="size-4" aria-hidden />{t("Max children: {n}", { n: rt.children_capacity })}</span>
       )}
     </p>
+  )
+}
+
+/** An icon for the amenities hotels list most; a tick for any other. */
+const AMENITY_ICONS: [RegExp, LucideIcon][] = [
+  [/air.?con|\bac\b/i, AirVent], [/bathtub|\bbath\b|jacuzzi/i, Bath], [/bathroom|shower/i, ShowerHead], [/\bbeds?\b/i, BedDouble],
+  [/curtain|blackout/i, Blinds], [/smok/i, CigaretteOff], [/coffee|tea\b|kettle/i, Coffee], [/microwave/i, Microwave],
+  [/mini.?bar|fridge|refrigerator/i, Refrigerator], [/iron|wardrobe|closet|laundry/i, Shirt], [/sofa|living/i, Sofa],
+  [/\btv\b|television/i, Tv], [/wi-?fi|internet/i, Wifi], [/hair.?dryer/i, Wind],
+]
+const amenityIcon = (name: string) => AMENITY_ICONS.find(([re]) => re.test(name))?.[1] ?? Check
+
+const bedsOf = (rt: Room) =>
+  rt.bed_configuration ? translate(rt.bed_configuration) : rt.bed_type ? translate("{type} bed", { type: translate(rt.bed_type) }) : ""
+
+/** View, size and beds: what tells one room from the next. */
+function highlightsOf(rt: Room): { icon: LucideIcon; text: string }[] {
+  const beds = bedsOf(rt)
+  return [
+    ...(rt.room_view ? [{ icon: Landmark, text: translate("{view} view", { view: translate(rt.room_view) }) }] : []),
+    ...(rt.room_size ? [{ icon: Ruler, text: translate("{n} m²", { n: rt.room_size }) }] : []),
+    ...(beds ? [{ icon: BedDouble, text: beds }] : []),
+  ]
+}
+
+const TOP_AMENITIES = 3
+
+/** Under the room's photo: its highlights and the first few amenities. */
+export function RoomSummary({ rt }: { rt: Room }) {
+  const { t } = useT()
+  const highlights = highlightsOf(rt)
+  return (
+    <>
+      {highlights.length > 0 && (
+        <div>
+          <h4 className="text-sm text-zinc-600">{t("Room highlights")}</h4>
+          <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5 font-medium text-zinc-900">
+            {highlights.map(({ icon: Icon, text }) => (
+              <li key={text} className="inline-flex items-center gap-2"><Icon className="size-4 shrink-0 text-zinc-600" aria-hidden />{text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {rt.amenities.length > 0 && (
+        <div>
+          <h4 className="text-sm text-zinc-600">{t("Top amenities")}</h4>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {rt.amenities.slice(0, TOP_AMENITIES).map((a) => {
+              const Icon = amenityIcon(a)
+              return (
+                <li key={a} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3.5 text-sm font-medium text-zinc-900 shadow-sm">
+                  <Icon className="size-4 shrink-0" aria-hidden />{translate(a)}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -57,15 +120,19 @@ export function MealsLine({ plan, className = "" }: { plan?: MealPlan; className
   const { t } = useT()
   const meals = mealsIn(plan)
   if (!meals) return null
+  if (!meals.breakfast && !meals.lunch && !meals.dinner)
+    return (
+      <p className={"flex items-center gap-1.5 text-sm text-zinc-600 " + className}><Check className="size-4 text-emerald-700" aria-hidden />{t("Room only")}</p>
+    )
   const rows: [string, boolean][] = [[t("Breakfast"), meals.breakfast], [t("Lunch"), meals.lunch], [t("Dinner"), meals.dinner]]
   return (
     <ul className={"flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-600 " + className}>
       {rows.map(([name, on]) => (
         <li key={name} className="inline-flex items-center gap-1">
-          {name}
           {on
             ? <Check className="size-4 text-emerald-700" aria-label={t("included")} />
             : <X className="size-4 text-rose-700" aria-label={t("not included")} />}
+          {name}
         </li>
       ))}
     </ul>
@@ -82,11 +149,24 @@ export function CancelLine({ terms }: { terms: Terms | null }) {
   )
 }
 
+/** How much lower the total is than the crossed-out one, from the server. */
+function OfferBadge({ percent }: { percent: number }) {
+  const { t } = useT()
+  return (
+    <p className="mb-1.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#04694d] p-1 ps-2.5 text-xs font-medium text-[#fff] shadow-sm">
+      <Crown className="size-3.5 shrink-0 fill-[#fff6db] text-[#fff6db]" aria-hidden />
+      <span className="uppercase tracking-wide rtl:tracking-normal">{t("Exclusive offer")}</span>
+      <span className="rounded-full bg-[#fff] px-2.5 py-0.5 text-sm font-semibold text-[#047857]">{t("{n}% off", { n: percent })}</span>
+    </p>
+  )
+}
+
 export function Price({ plan, nights, align = "end" }: { plan: Plan; nights: number; align?: "start" | "end" }) {
   const { t, tn } = useT()
   const taxes = plan.taxes_and_fees ?? 0
   return (
     <div className={align === "end" ? "text-start md:text-end" : "text-start"}>
+      {(plan.percent_off ?? 0) > 0 && <OfferBadge percent={plan.percent_off!} />}
       {!!plan.list_amount && plan.list_amount > plan.amount_after_tax && (
         <p className="text-sm text-zinc-500 line-through tabular-nums">{money(plan.list_amount)}</p>
       )}
@@ -126,14 +206,14 @@ interface NearbyDay { check_in_date: string; check_out_date: string; amount_afte
 /** The same room, rate and nights a few days either side. */
 function NearbyPrices({ room, plan, stay, onPick }: {
   room: string
-  plan: string
+  plan: Plan
   stay: StayQuery
   onPick: (checkIn: string, checkOut: string) => void
 }) {
   const { t, tn, lang } = useT()
   const [days, setDays] = useState<NearbyDay[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const ask = JSON.stringify({ ...stay, room_type: room, meal_plan: plan })
+  const ask = JSON.stringify({ ...stay, room_type: room, meal_plan: plan.meal_plan, rate_plan: plan.rate_plan || undefined })
   useEffect(() => {
     let live = true
     setDays(null)
@@ -212,7 +292,7 @@ export function RateBox({ rt, plan, mealPlan, hasMeals, mealName, guests, nights
               <Check className="size-3.5" aria-hidden />{t("Lowest price")}
             </span>
           )}
-          <h4 className="text-lg font-semibold leading-snug text-zinc-900">{mealName}</h4>
+          <h4 className="booking-name text-lg font-semibold leading-snug text-zinc-900">{plan.rate_plan ? `${localName(rt.room_type_name)} – ${mealName}` : mealName}</h4>
           <p className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-2.5 py-1 text-sm text-zinc-700">
             <Users className="size-4" aria-hidden />{guests}
           </p>
@@ -239,7 +319,7 @@ export function RateBox({ rt, plan, mealPlan, hasMeals, mealName, guests, nights
           <ChevronDown className={"size-4 transition " + (nearby ? "rotate-180" : "")} aria-hidden />
         </button>
       </div>
-      {nearby && <NearbyPrices room={rt.name} plan={plan.meal_plan} stay={stay} onPick={onPickDates} />}
+      {nearby && <NearbyPrices room={rt.name} plan={plan} stay={stay} onPick={onPickDates} />}
     </li>
   )
 }
@@ -257,6 +337,7 @@ export function PriceLines({ plans, total, children }: { plans: Plan[]; total: s
   const sum = (f: (p: Plan) => number) => plans.reduce((s, p) => s + f(p), 0)
   const all = sum((p) => p.amount_after_tax)
   const known = plans.every((p) => p.before_taxes !== undefined && p.taxes_and_fees !== undefined)
+  // every plan's own saving: a promo code, an early or a last-minute discount
   const saved = sum((p) => (p.list_amount && p.list_amount > p.amount_after_tax ? p.list_amount - p.amount_after_tax : 0))
   return (
     <dl className="space-y-3">
@@ -266,7 +347,7 @@ export function PriceLines({ plans, total, children }: { plans: Plan[]; total: s
       <Row strong label={total}>{money(all)}</Row>
       {saved > 0 && (
         <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">
-          {t("You save {amount} with your promo code", { amount: money(saved) })}
+          {t("You save {amount}", { amount: money(saved) })}
         </p>
       )}
     </dl>
@@ -357,18 +438,9 @@ export function RoomFacts({ rt }: { rt: Room }) {
             ? tn(rt.children_capacity, "Sleeps {adults} adults and {n} child", "Sleeps {adults} adults and {n} children", { adults: rt.adults_capacity })
             : t("Up to {n} adults", { n: rt.adults_capacity })}
       </li>
-      {rt.bed_type && (
-        <li className="flex items-center gap-2">
-          <BedDouble className="size-4 shrink-0 text-zinc-500" aria-hidden />
-          {rt.bed_configuration ? translate(rt.bed_configuration) : t("{type} bed", { type: translate(rt.bed_type) })}
-        </li>
-      )}
-      {rt.room_view && (
-        <li className="flex items-center gap-2">
-          <Eye className="size-4 shrink-0 text-zinc-500" aria-hidden />
-          {t("{view} view", { view: translate(rt.room_view) })}
-        </li>
-      )}
+      {highlightsOf(rt).map(({ icon: Icon, text }) => (
+        <li key={text} className="flex items-center gap-2"><Icon className="size-4 shrink-0 text-zinc-500" aria-hidden />{text}</li>
+      ))}
     </ul>
   )
 }

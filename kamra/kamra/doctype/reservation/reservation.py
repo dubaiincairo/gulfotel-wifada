@@ -929,10 +929,10 @@ class Reservation(Document):
 		occupancy, rate plan, meal plan): the money billed is what it always
 		was, and the total now says so."""
 		from kamra.folio import _nightly_gst, _nightly_room_rate
-		from kamra.pricing import meal_night_net, room_rate_digits
+		from kamra.pricing import meal_night_net, paid_meal_plan, room_rate_digits
 		digits = room_rate_digits(self.property)
 		meal = 0.0
-		if self.meal_plan:
+		if paid_meal_plan(self.rate_plan, self.meal_plan):
 			mp = frappe.db.get_value(
 				"Meal Plan", self.meal_plan,
 				["price_per_adult", "price_per_child"], as_dict=True) or {}
@@ -1183,11 +1183,11 @@ class Reservation(Document):
 		room_total = float(q.get("room_total") or 0)
 		factor = room_total / plan_free if plan_free else 1.0
 		meal = 0.0
-		if self.meal_plan:
+		from kamra.pricing import extra_reading, meal_night_net, paid_meal_plan
+		if paid_meal_plan(self.rate_plan, self.meal_plan):
 			mp = frappe.db.get_value(
 				"Meal Plan", self.meal_plan,
 				["price_per_adult", "price_per_child"], as_dict=True) or {}
-			from kamra.pricing import extra_reading, meal_night_net
 			meal = round(float(meal_night_net(
 				self.property, mp, self.adults or 1, self.children,
 				extra_reading(self.property, q.get("levy_on_extras")))), 6)

@@ -100,7 +100,7 @@ export default function AboutHotel({ data, photos, place, onPhotos, onClose }: {
                 )}
                 <p className="flex items-start gap-2 text-sm text-zinc-800"><MapPin className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />{loc.address || place}</p>
                 {loc.google_maps_url && (
-                  <a href={loc.google_maps_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">{t("Open in Google Maps")}<ExternalLink className="size-3.5" aria-hidden /></a>
+                  <a href={loc.google_maps_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">{t("Open in Google Maps")}<ExternalLink className="size-3.5" aria-hidden /></a>
                 )}
                 {locations.length > 1 && loc.room_types.length > 0 && (
                   <p className="text-xs text-zinc-500">{t("Rooms here:")} {loc.room_types.map((rt) => localName(data.room_types.find((r) => r.name === rt)?.room_type_name || rt)).join(", ")}</p>

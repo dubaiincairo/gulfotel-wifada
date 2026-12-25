@@ -134,7 +134,7 @@ export function Stepper({ value, min, max, onChange, label }: {
   const { t } = useT()
   const btn =
     "flex size-10 items-center justify-center rounded-full border border-zinc-300 bg-white text-xl leading-none text-zinc-800 " +
-    "hover:border-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-35 " +
+    "hover:border-brand-600 hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-35 " +
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
   return (
     <div role="group" aria-label={label} className="flex items-center gap-2">
@@ -150,7 +150,7 @@ export function Stepper({ value, min, max, onChange, label }: {
 /** The page's round buttons: outlined, filled, or filled once chosen. */
 export const pill = {
   outline:
-    "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-brand-600 bg-white px-6 text-sm font-semibold text-brand-700 " +
+    "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-brand-600 bg-white px-6 text-sm font-semibold text-brand-ink " +
     "transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
   solid:
     "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-brand-600 bg-brand-600 px-6 text-sm font-semibold text-[#fff] " +

@@ -35,15 +35,18 @@ def arabic_names() -> dict:
 	return names_for_properties(None if allowed is None else list(allowed))
 
 
-def names_for_properties(properties: list[str] | None) -> dict:
+def names_for_properties(properties: list[str] | None, public: bool = False) -> dict:
 	"""English name -> Arabic name for these hotels (None: every hotel).
-	Names only: they are already shown on the hotel's public pages."""
+	`public` is for guest pages: of the rate plans, only those the booking
+	page shows. Names of company and agency plans stay inside the hotel."""
 	names: dict[str, str] = {}
 	for doctype, (en, ar) in NAMED.items():
 		filters = [[ar, "is", "set"]]
 		if properties is not None:
 			key = "name" if doctype == "Property" else "property"
 			filters.append([key, "in", properties or [""]])
+		if public and doctype == "Rate Plan":
+			filters.append(["show_on_booking_page", "=", 1])
 		for row in frappe.get_all(doctype, filters=filters, fields=[en, ar]):
 			english, arabic = (row.get(en) or "").strip(), (row.get(ar) or "").strip()
 			if english and arabic:

@@ -7259,6 +7259,7 @@ hold_expires_on - send the payment link before then.
 | `special_requests` | no | `''` |
 | `voucher_code` | no | `''` |
 | `idempotency_key` | no | `''` |
+| `rate_plan` | no | `''` |
 
 ### `kamra.guest_booking.payment_link`
 
@@ -10731,11 +10732,13 @@ Everything the public booking page needs to render.
 
 Availability + real quoted price per room type for the stay.
 
-Each available row also carries `plans`: the stay quoted room only
-(first) and with each meal plan, so the page lists real totals per plan. A valid
-`voucher_code` discounts every quote, and each plan then keeps its
-undiscounted `list_amount` for the strike-through; an invalid one is
-ignored here (check_voucher tells the guest why).
+Each available row also carries `plans`, real totals for every way to buy
+the room: the rate plans the hotel shows on its booking page, or, when it
+shows none, room only (first) and each meal plan. A valid `voucher_code`
+discounts every quote; an invalid one is ignored here (check_voucher tells
+the guest why). A plan with a voucher, early-bird or last-minute discount
+keeps its undiscounted `list_amount` for the strike-through, and
+`percent_off`, how much lower the total is.
 
 `child_ages` (e.g. [3, 8, 13]) lets each room type's age bands decide who
 is free, a child or an adult; without it `children` are all children.
@@ -10762,7 +10765,7 @@ what it sleeps but within the extra guests it allows by arrangement.
 
 **GET/POST**
 
-The same room, meal plan and number of nights, starting up to three days
+The same room, rate plan or meal plan, and number of nights, starting up to three days
 earlier or later: one row per check-in date with the total to pay, or
 `amount_after_tax` None when that stay cannot be booked. Each total is the
 one search_stay gives for those dates.
@@ -10779,6 +10782,7 @@ one search_stay gives for those dates.
 | `child_ages` | no | `None` |
 | `pets` | no | `0` |
 | `voucher_code` | no | `None` |
+| `rate_plan` | no | `''` |
 
 ### `kamra.public_api.search_properties` <Badge type='tip' text='public' />
 
@@ -10957,7 +10961,10 @@ inventory) until the host approves. A party above what the room sleeps,
 within the extra guests it allows, is also Requested: the host confirms
 the sleeping arrangement and agrees the price for them.
 
-`rooms` ([{room_type, adults, children, meal_plan, child_ages}, ...])
+`rate_plan` is one of the plans search_stay offered; its included meals
+replace `meal_plan`.
+
+`rooms` ([{room_type, adults, children, meal_plan, rate_plan, child_ages}, ...])
 supports booking multiple rooms in a single checkout transaction.
 
 | Param | Required | Default |
@@ -10981,6 +10988,7 @@ supports booking multiple rooms in a single checkout transaction.
 | `marketing_consent` | no | `0` |
 | `source_tag` | no | `''` |
 | `rooms` | no | `None` |
+| `rate_plan` | no | `''` |
 
 ### `kamra.public_api.access_info` <Badge type='tip' text='public' />
 

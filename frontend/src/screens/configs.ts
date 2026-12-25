@@ -112,6 +112,8 @@ export const roomTypesConfig: ScreenConfig = {
     { field: "small_group_days", label: "Small-group days", type: "weekdays", hint: "Leave unchecked for every day", dependsOn: (d) => Number(d.small_group_max_adults) > 0 },
     { field: "small_group_whole_stay", label: "Small-group rate needs the whole stay", type: "check", hint: "A stay touching a non-small-group day is charged at the house rate throughout", dependsOn: (d) => Number(d.small_group_max_adults) > 0 },
     { field: "bed_type", label: "Bed type", type: "select", options: ["King", "Queen", "Twin", "Double", "Single"], dependsOn: (d) => d.room_category !== "Villa" },
+    { field: "bed_configuration", label: "Beds as guests read them", type: "data", hint: "For example Super King. Blank = the bed type", dependsOn: (d) => d.room_category !== "Villa" },
+    { field: "room_size", label: "Room size (m²)", type: "float", hint: "Shown to guests with the room's highlights" },
     { field: "air_conditioning", label: "Air Conditioning", type: "select", options: ["AC", "Non AC"], dependsOn: (d) => d.room_category !== "Villa" },
     // { field: "bathroom", label: "Bathroom Type", type: "select", options: ["Attached", "Common"], dependsOn: (d) => d.room_category !== "Villa" },
     // { field: "kitchen", label: "Kitchen Access", type: "check", dependsOn: (d) => d.room_category !== "Villa" },
@@ -158,6 +160,8 @@ export const ratePlansConfig: ScreenConfig = {
     { field: "block_rate", label: "Block rate", type: "currency" },
     { field: "cancellation_policy", label: "Cancellation policy", type: "data" },
     { field: "is_default", label: "Default plan", type: "check" },
+    { field: "show_on_booking_page", label: "Show on booking page", type: "check", hint: "Guests can choose this plan online. When no plan is shown there, the page offers the meal plans instead" },
+    { field: "included_meal_plan", label: "Included meals", type: "link", linkDoctype: "Meal Plan", linkPropertyScoped: true, hint: "This meal plan comes with the rate at no extra charge" },
     { field: "disabled", label: "Disabled (unpublished)", type: "check", hint: "Tick to unpublish; clear to activate at booking" },
   ],
 }

@@ -2063,13 +2063,13 @@ Mutating - logged to the activity ledger.
 
 ### `guest_search_stay(check_in_date, check_out_date, adults, children, child_ages, voucher_code)`
 
-Rooms free for a guest's stay with the real total per meal plan and what is
-due now under the hotel's payment policy. Always search before holding.
+Rooms free for a guest's stay with the real total per rate plan or meal
+plan and what is due now under the hotel's payment policy. Always search before holding.
 
 Endpoint: `kamra.guest_booking.search`.
 Classification: **Read**.
 
-### `guest_hold_booking(room_type, check_in_date, check_out_date, guest_name, phone, email, adults, children, child_ages, meal_plan, special_requests, voucher_code, idempotency_key)`
+### `guest_hold_booking(room_type, check_in_date, check_out_date, guest_name, phone, email, adults, children, child_ages, meal_plan, rate_plan, special_requests, voucher_code, idempotency_key)`
 
 Book the stay for the guest (name and phone required). If nothing is due now the
 hotel confirms it at once; otherwise it is held until hold_expires_on - send

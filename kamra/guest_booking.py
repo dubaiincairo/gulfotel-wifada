@@ -90,7 +90,7 @@ def hold(property: str, room_type: str, check_in_date: str, check_out_date: str,
          guest_name: str, phone: str, email: str = "", adults: int = 2,
          children: int = 0, child_ages=None, meal_plan: str = "",
          special_requests: str = "", voucher_code: str = "",
-         idempotency_key: str = ""):
+         idempotency_key: str = "", rate_plan: str = ""):
 	"""Book the stay for the guest. Pay-at-hotel properties confirm it at
 	once; with an advance due it is held (Pending Payment) until
 	hold_expires_on - send the payment link before then."""
@@ -102,7 +102,8 @@ def hold(property: str, room_type: str, check_in_date: str, check_out_date: str,
 		property, room_type, check_in_date, check_out_date, guest_name, phone,
 		email=email, adults=adults, children=children, child_ages=child_ages,
 		meal_plan=meal_plan, special_requests=special_requests,
-		voucher_code=voucher_code, idempotency_key=idempotency_key)
+		voucher_code=voucher_code, idempotency_key=idempotency_key,
+		rate_plan=rate_plan)
 	from kamra.savings import log_action
 	log_action(HOLD_ACTION, "Reservation", out["reservation"], property,
 	           rationale=f"AI guest booking {out['status']}", channel="API",

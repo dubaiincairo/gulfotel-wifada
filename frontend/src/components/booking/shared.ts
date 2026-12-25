@@ -74,6 +74,8 @@ export interface Showcase {
     max_total_occupants?: number
     bed_type: string | null
     bed_configuration?: string | null
+    /** Square metres; 0 when the hotel has not said. */
+    room_size?: number
     room_view: string | null
     amenities: string[]
     media: { media_type: string; url: string; caption: string | null }[]
@@ -112,16 +114,22 @@ export interface Showcase {
   }[]
 }
 
-/** One way to buy the stay: room only, or with a meal plan. Totals are the
+/** One way to buy the stay: a rate plan with the meals in it, or, where the
+ *  hotel shows no rate plans, room only or a meal plan. Totals are the
  *  server's quote - the page never prices anything itself. */
 export interface Plan {
+  /** Empty on the standard rate. */
+  rate_plan?: string
+  rate_plan_name?: string
   meal_plan: string
   amount_after_tax: number
   /** The total in two parts: the stay, and the tax and city levy in it. */
   before_taxes?: number
   taxes_and_fees?: number
-  /** Before the promo code, only when one is applied. */
+  /** Before the promo code and any early or last-minute discount, only when
+   *  one applies; `percent_off` is how much lower the total is. */
   list_amount?: number
+  percent_off?: number
   advance_due?: number
   balance_at_hotel?: number
 }
@@ -143,6 +151,12 @@ export interface StayResult extends StayFit {
   } | null
   plans?: Plan[]
 }
+
+/** What the guest picked: a room and one way to buy it. */
+export interface Picked { room_type: string; meal_plan: string; rate_plan?: string }
+
+export const planKey = (p: { meal_plan: string; rate_plan?: string }) => `${p.rate_plan || ""}|${p.meal_plan}`
+export const samePlan = (a: { meal_plan: string; rate_plan?: string }, b: { meal_plan: string; rate_plan?: string }) => planKey(a) === planKey(b)
 
 /** Plans for a row; an older server sends only the room-only quote. */
 export function plansOf(r?: StayResult): Plan[] {

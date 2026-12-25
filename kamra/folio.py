@@ -1117,10 +1117,11 @@ def post_room_night(reservation, date, folios=None) -> bool:
 		if locked is not None:
 			meal_amount = float(locked.meal_amount or 0)
 		else:
-			from kamra.pricing import meal_night_net
+			from kamra.pricing import meal_night_net, paid_meal_plan
 			meal_amount = round(float(meal_night_net(
 				reservation.property, mp, reservation.adults or 1,
-				reservation.children, reading)), 6)
+				reservation.children, reading)), 6) if paid_meal_plan(
+				reservation.rate_plan, reservation.meal_plan) else 0.0
 		if meal_amount:
 			_append_extra(folios, reservation, "Meal Plan", {
 				"posting_date": date,

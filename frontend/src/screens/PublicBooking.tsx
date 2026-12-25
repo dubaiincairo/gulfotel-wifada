@@ -44,10 +44,17 @@ import { GuestPicker, type RoomParty } from "../components/booking/GuestPicker"
 import { Lightbox } from "../components/booking/photos"
 import { Dropdown, pill, Popup } from "../components/booking/Popup"
 import {
-  CancelLine, Capacity, MealsLine, Price, PriceLines, RateBox, RateDetails, RoomDetails, RoomPhoto, SelectButton,
+  CancelLine, Capacity, MealsLine, Price, PriceLines, RateBox, RateDetails, RoomDetails, RoomPhoto, RoomSummary, SelectButton,
   type Room, type StayQuery,
 } from "../components/booking/rates"
-import { imagesOf, money, plansOf, type Photo, type Plan, type Showcase, type StayResult } from "../components/booking/shared"
+import { imagesOf, money, planKey, plansOf, samePlan, type Photo, type Picked, type Plan, type Showcase, type StayResult } from "../components/booking/shared"
+
+interface PickedRoom extends Picked {
+  room_type_name: string
+  amount: number
+  advance_due: number
+  plan: Plan
+}
 
 const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
@@ -391,7 +398,7 @@ function PropertyChooser({
                       t("See rooms and prices")
                     )}
                   </p>
-                  <span className="inline-flex items-center gap-1 text-sm font-medium text-brand-700">
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-brand-ink">
                     {t("View rooms")}
                     <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
                   </span>
@@ -521,14 +528,7 @@ export default function PublicBooking() {
   const [sameRoomError, setSameRoomError] = useState<string | null>(null)
 
   const [activeRoomIndex, setActiveRoomIndex] = useState(0)
-  const [selectedRooms, setSelectedRooms] = useState<Record<number, {
-    room_type: string
-    room_type_name: string
-    meal_plan: string
-    amount: number
-    advance_due: number
-    plan: Plan
-  }>>({})
+  const [selectedRooms, setSelectedRooms] = useState<Record<number, PickedRoom>>({})
   const [multiRoomResults, setMultiRoomResults] = useState<{
     multi_room: boolean
     rooms: StayResult[][]
@@ -596,7 +596,7 @@ export default function PublicBooking() {
     const totalA = updated.reduce((sum, p) => sum + p.adults, 0)
     const totalC = updated.reduce((sum, p) => sum + p.children, 0)
     setSelectedRooms((prev) => {
-      const next: Record<number, { room_type: string; room_type_name: string; meal_plan: string; amount: number; advance_due: number; plan: Plan }> = {}
+      const next: Record<number, PickedRoom> = {}
       let newI = 0
       for (let i = 0; i < curRooms; i++) {
         if (i === roomIdx) continue
@@ -622,15 +622,16 @@ export default function PublicBooking() {
       return
     }
     setSameRoomError(null)
-    const updated: Record<number, { room_type: string; room_type_name: string; meal_plan: string; amount: number; advance_due: number; plan: Plan }> = {}
+    const updated: Record<number, PickedRoom> = {}
     for (let i = 0; i < curRooms; i++) {
       const roomQuotes = multiRoomResults?.rooms?.[i]
       const matchingQuote = roomQuotes?.find((r) => r.room_type === rtName)
-      const matchingPlan = matchingQuote?.plans?.find((p) => p.meal_plan === curSel.meal_plan)
+      const matchingPlan = matchingQuote?.plans?.find((p) => samePlan(p, curSel))
       updated[i] = {
         room_type: curSel.room_type,
         room_type_name: curSel.room_type_name,
         meal_plan: curSel.meal_plan,
+        rate_plan: curSel.rate_plan,
         amount: matchingPlan ? matchingPlan.amount_after_tax : curSel.amount,
         advance_due: matchingPlan ? (matchingPlan.advance_due || 0) : curSel.advance_due,
         plan: matchingPlan ?? curSel.plan,
@@ -659,7 +660,7 @@ export default function PublicBooking() {
   const [sort, setSort] = useState<"low" | "high">("low")
   const [mealFilter, setMealFilter] = useState<string | null>(null)
   const [availableOnly, setAvailableOnly] = useState(false)
-  const [selected, setSelected] = useState<{ room_type: string; meal_plan: string } | null>(null)
+  const [selected, setSelected] = useState<Picked | null>(null)
   // a booking link (#560): ?room=<room type>&plan=<meal plan>&src=<tag>.
   // The room and plan are picked once, on the first results; the tag goes
   // with the booking (utm_source when there is no src).
@@ -884,7 +885,7 @@ export default function PublicBooking() {
             const next: typeof prev = {}
             Object.entries(prev).forEach(([i, s]) => {
               const r = resp.rooms[Number(i)]?.find((x) => x.room_type === s.room_type)
-              const plan = plansOf(r).find((x) => x.meal_plan === s.meal_plan)
+              const plan = plansOf(r).find((x) => samePlan(x, s))
               if (canReserve(r) && plan)
                 next[Number(i)] = { ...s, amount: plan.amount_after_tax, advance_due: plan.advance_due || 0, plan }
             })
@@ -925,9 +926,9 @@ export default function PublicBooking() {
         linkPick.current = null
         const r = map[pick.room]
         const plans = plansOf(r)
-        const plan = plans.find((p) => p.meal_plan === pick.plan) ?? (pick.plan ? undefined : plans[0])
+        const plan = plans.find((p) => p.meal_plan === pick.plan || (!!p.rate_plan && p.rate_plan === pick.plan)) ?? (pick.plan ? undefined : plans[0])
         if (canReserve(r) && plan) {
-          setSelected({ room_type: pick.room, meal_plan: plan.meal_plan })
+          setSelected({ room_type: pick.room, meal_plan: plan.meal_plan, rate_plan: plan.rate_plan })
           setTimeout(() => document.getElementById("stay-results")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0)
           return
         }
@@ -935,7 +936,7 @@ export default function PublicBooking() {
       setSelected((s) => {
         if (!s) return s
         const r = map[s.room_type]
-        return canReserve(r) && plansOf(r).some((p) => p.meal_plan === s.meal_plan) ? s : null
+        return canReserve(r) && plansOf(r).some((p) => samePlan(p, s)) ? s : null
       })
     }).catch(() => {
       setResults({})
@@ -994,6 +995,7 @@ export default function PublicBooking() {
           return {
             room_type: sel.room_type,
             meal_plan: sel.meal_plan,
+            rate_plan: sel.rate_plan || undefined,
             adults: party.adults,
             children: party.children,
             child_ages: agesToSend(sizeAges(party.child_ages || [], party.children)),
@@ -1016,6 +1018,7 @@ export default function PublicBooking() {
       special_requests: form.special_requests,
       marketing_consent: form.marketing_consent,
       meal_plan: isMulti ? selectedRooms[0]?.meal_plan : selected?.meal_plan,
+      rate_plan: (isMulti ? selectedRooms[0]?.rate_plan : selected?.rate_plan) || undefined,
       voucher_code: appliedVoucher,
       source_tag: sourceTag || undefined,
       rooms: roomsPayload,
@@ -1069,7 +1072,7 @@ export default function PublicBooking() {
     const multi = (search.rooms || 1) > 1
     const value = multi
       ? Object.values(selectedRooms).reduce((sum, r) => sum + (r.amount || 0), 0)
-      : selected && plansOf(results[selected.room_type]).find((pl) => pl.meal_plan === selected.meal_plan)?.amount_after_tax
+      : selected && plansOf(results[selected.room_type]).find((pl) => samePlan(pl, selected))?.amount_after_tax
     trackEvent("begin_checkout", {
       value,
       currency: locale().currency,
@@ -1092,7 +1095,7 @@ export default function PublicBooking() {
   // prices that changed) the page is the room list again.
   const isMulti = curRooms > 1
   const totalRooms = curRooms
-  const selPlan = selected ? plansOf(results[selected.room_type]).find((pl) => pl.meal_plan === selected.meal_plan) : null
+  const selPlan = selected ? plansOf(results[selected.room_type]).find((pl) => samePlan(pl, selected)) : null
   const wantsConfirm = (location.state as { step?: string } | null)?.step === "confirm"
   const confirming = wantsConfirm && (isMulti ? Object.keys(selectedRooms).length === totalRooms : !!selPlan)
   useEffect(() => {
@@ -1186,6 +1189,7 @@ export default function PublicBooking() {
   const guestsLabel = `${tn(totalRooms, "{n} room", "{n} rooms")}${t(", ")}${partyLabel(search)}`
   const mealPlanOf = (mp: string) => data.meal_plans.find((m) => m.name === mp)
   const mealLabel = (mp: string) => (mp ? translate(mealPlanOf(mp)?.label ?? mp) : t("Room only"))
+  const rateName = (plan: Plan) => (plan.rate_plan ? localName(plan.rate_plan_name || plan.rate_plan) : mealLabel(plan.meal_plan))
 
   // --- the offers: every room with every rate it can be sold at -------------
   const roomOf = (name: string) => data.room_types.find((r) => r.name === name)
@@ -1220,11 +1224,11 @@ export default function PublicBooking() {
 
   const isOn = (rt: Room, plan: Plan) => {
     const cur = isMulti ? selectedRooms[activeRoomIndex] : selected
-    return cur?.room_type === rt.name && cur?.meal_plan === plan.meal_plan
+    return cur?.room_type === rt.name && samePlan(cur, plan)
   }
   function choose(rt: Room, plan: Plan) {
     const on = isOn(rt, plan)
-    if (!isMulti) return setSelected(on ? null : { room_type: rt.name, meal_plan: plan.meal_plan })
+    if (!isMulti) return setSelected(on ? null : { room_type: rt.name, meal_plan: plan.meal_plan, rate_plan: plan.rate_plan })
     if (on)
       return setSelectedRooms((prev) => {
         const next = { ...prev }
@@ -1234,7 +1238,7 @@ export default function PublicBooking() {
     setSelectedRooms((prev) => ({
       ...prev,
       [activeRoomIndex]: {
-        room_type: rt.name, room_type_name: rt.room_type_name, meal_plan: plan.meal_plan,
+        room_type: rt.name, room_type_name: rt.room_type_name, meal_plan: plan.meal_plan, rate_plan: plan.rate_plan,
         amount: plan.amount_after_tax, advance_due: plan.advance_due || 0, plan,
       },
     }))
@@ -1251,7 +1255,7 @@ export default function PublicBooking() {
         const n = Number(i)
         const rt = roomOf(s.room_type)
         return {
-          key: i, rt, title: `${t("Room {n}", { n: n + 1 })}: ${localName(s.room_type_name)}`, meal: mealLabel(s.meal_plan),
+          key: i, rt, title: `${t("Room {n}", { n: n + 1 })}: ${localName(s.room_type_name)}`, meal: rateName(s.plan),
           guests: partyLabel(roomParties[n] || { adults: 2, children: 0 }), plan: s.plan,
           terms: cancelTerms(multiRoomResults?.rooms?.[n]?.find((r) => r.room_type === s.room_type)),
           error: matchesRoomError(error, n, s.room_type_name, s.room_type, errorRoomIndex) ? error : null,
@@ -1261,7 +1265,7 @@ export default function PublicBooking() {
     : selected && selPlan
       ? [{
           key: "0", rt: roomOf(selected.room_type), title: localName(roomOf(selected.room_type)?.room_type_name ?? ""),
-          meal: mealLabel(selected.meal_plan), guests: partyLabel(search), plan: selPlan, terms: cancelTerms(results[selected.room_type]),
+          meal: rateName(selPlan), guests: partyLabel(search), plan: selPlan, terms: cancelTerms(results[selected.room_type]),
         }]
       : []
   const total = chosen.reduce((s, r) => s + r.plan.amount_after_tax, 0)
@@ -1299,7 +1303,7 @@ export default function PublicBooking() {
       onSearch={fetchResults} blocked={agesMissing} promo={promo("pill")} onPromo={{ open: () => setPromoOpen(true), active: !!appliedVoucher }}
       note={
         <button type="button" onClick={() => setAbout(true)}
-          className="mt-1 inline-flex min-h-6 items-center whitespace-nowrap rounded-lg border border-brand-600 px-2.5 text-xs font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+          className="mt-1 inline-flex min-h-6 items-center whitespace-nowrap rounded-lg border border-brand-600 px-2.5 text-xs font-medium text-brand-ink hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
           {isStr ? t("About the property") : t("About the hotel")}
         </button>
       }
@@ -1314,7 +1318,7 @@ export default function PublicBooking() {
 
   const filterPill = (on: boolean) =>
     "inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-full border bg-white px-4 text-sm font-medium shadow-sm hover:border-brand-600 " +
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 " + (on ? "border-brand-600 text-brand-700" : "border-zinc-200 text-zinc-800")
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 " + (on ? "border-brand-600 text-brand-ink" : "border-zinc-200 text-zinc-800")
   const choice = "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-2 text-start text-sm text-zinc-800 hover:bg-zinc-50"
 
   const filters = (
@@ -1350,7 +1354,7 @@ export default function PublicBooking() {
             <div role="radiogroup" aria-label={t("Meals")}>
               {[null, ...mealChoices].map((mp) => (
                 <button key={mp ?? "all"} type="button" role="radio" aria-checked={mealFilter === mp} className={choice} onClick={() => { setMealFilter(mp); setOpen(null) }}>
-                  <Check className={"size-4 text-brand-700 " + (mealFilter === mp ? "" : "invisible")} aria-hidden />{mp === null ? t("All rates") : mealLabel(mp)}
+                  <Check className={"size-4 text-brand-ink " + (mealFilter === mp ? "" : "invisible")} aria-hidden />{mp === null ? t("All rates") : mealLabel(mp)}
                 </button>
               ))}
             </div>
@@ -1367,14 +1371,14 @@ export default function PublicBooking() {
           <div role="radiogroup" aria-label={t("Sort by")}>
             {([["low", t("Price: low to high")], ["high", t("Price: high to low")]] as const).map(([k, label]) => (
               <button key={k} type="button" role="radio" aria-checked={sort === k} className={choice} onClick={() => { setSort(k); setOpen(null) }}>
-                <Check className={"size-4 text-brand-700 " + (sort === k ? "" : "invisible")} aria-hidden />{label}
+                <Check className={"size-4 text-brand-ink " + (sort === k ? "" : "invisible")} aria-hidden />{label}
               </button>
             ))}
           </div>
         </Dropdown>
         <p className="text-sm text-zinc-600 max-lg:hidden" aria-live="polite">{t("Showing {n} of {total} offers", { n: shownOffers, total: allOffers })}</p>
         {filtered && (
-          <button type="button" onClick={() => { setMealFilter(null); setRoomFilter([]) }} className="h-11 rounded-full px-3 text-sm font-semibold text-brand-700 hover:underline">{t("Clear all")}</button>
+          <button type="button" onClick={() => { setMealFilter(null); setRoomFilter([]) }} className="h-11 rounded-full px-3 text-sm font-semibold text-brand-ink hover:underline">{t("Clear all")}</button>
         )}
       </div>
     </div>
@@ -1415,7 +1419,7 @@ export default function PublicBooking() {
     </section>
   )
 
-  const textLink = "inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-brand-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+  const textLink = "inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-brand-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
   const openPhotos = (rt: Room) => (photos: Photo[]) => setLightbox({ photos, start: 0, title: localName(rt.room_type_name) })
   const detailsLink = (rt: Room) => (
     <button type="button" className={textLink} onClick={() => setRoomInfo(rt)}>{t("View room details")}<ChevronRight className="size-4 rtl:rotate-180" aria-hidden /></button>
@@ -1436,9 +1440,9 @@ export default function PublicBooking() {
       {roomChooser}
       <div className={"space-y-4 transition-opacity " + (loadingRates && !waiting ? "pointer-events-none opacity-50" : "")}>
         {pick && (
-          <section aria-label={t("Our pick for your dates")} className="overflow-hidden rounded-2xl border border-brand-600 bg-brand-600 shadow-md">
+          <section aria-label={t("Our pick for your dates")} className="overflow-hidden rounded-2xl border border-[#8f79e6] bg-linear-to-r from-[#7a78dc] via-[#a673f2] to-[#ec6293] shadow-md">
             <div className="flex items-center gap-3 px-4 py-3 text-[#fff] md:px-5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-brand-700"><Star className="size-5" aria-hidden /></span>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white text-brand-ink"><Star className="size-5" aria-hidden /></span>
               <div><h2 className="text-lg font-semibold leading-tight">{t("Our pick for your dates")}</h2><p className="text-sm opacity-90">{t("Lowest total price for {guests}", { guests: guestsLabel })}</p></div>
             </div>
             <div className="flex flex-col gap-4 rounded-t-2xl bg-white p-4 md:flex-row md:gap-5 md:p-5">
@@ -1449,7 +1453,7 @@ export default function PublicBooking() {
               </div>
               <div className="flex-1 rounded-2xl border md:self-start border-zinc-200">
                 <div className="space-y-3 p-4 md:p-5">
-                  <h4 className="text-lg font-semibold text-zinc-900">{mealLabel(pick.plan.meal_plan)}</h4>
+                  <h4 className="booking-name text-lg font-semibold text-zinc-900">{pick.plan.rate_plan ? `${localName(pick.rt.room_type_name)} – ${rateName(pick.plan)}` : rateName(pick.plan)}</h4>
                   {data.meal_plans.length > 0 && <MealsLine plan={mealPlanOf(pick.plan.meal_plan)} />}
                   <CancelLine terms={cancelTerms(results[pick.rt.name])} />
                 </div>
@@ -1483,7 +1487,7 @@ export default function PublicBooking() {
                 <h3 className="text-xl font-semibold leading-tight text-zinc-900 md:text-2xl">{localName(rt.room_type_name)}</h3>
                 {siteLine(rt)}
                 <RoomPhoto rt={rt} className="mt-3 h-48 md:h-64" onOpen={openPhotos(rt)} />
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1"><Capacity rt={rt} />{detailsLink(rt)}</div>
+                <div className="mt-4 space-y-4"><Capacity rt={rt} /><RoomSummary rt={rt} />{detailsLink(rt)}</div>
               </div>
               <div className="space-y-3 p-4 max-lg:pt-0 md:p-5">
                 {(left <= 3 || r?.needs_confirmation) && (
@@ -1494,10 +1498,10 @@ export default function PublicBooking() {
                 )}
                 <ul className="space-y-3">
                   {plans.map((plan) => (
-                    <RateBox key={plan.meal_plan} rt={rt} plan={plan} mealPlan={mealPlanOf(plan.meal_plan)} hasMeals={data.meal_plans.length > 0}
-                      mealName={mealLabel(plan.meal_plan)} guests={partyLabel(isMulti ? activeParty : search)}
+                    <RateBox key={planKey(plan)} rt={rt} plan={plan} mealPlan={mealPlanOf(plan.meal_plan)} hasMeals={data.meal_plans.length > 0}
+                      mealName={rateName(plan)} guests={partyLabel(isMulti ? activeParty : search)}
                       nights={nights} terms={cancelTerms(r)} on={isOn(rt, plan)} disabled={agesMissing} stay={stayQuery}
-                      best={allOffers > 1 && cheapest?.rt.name === rt.name && cheapest.plan.meal_plan === plan.meal_plan}
+                      best={allOffers > 1 && cheapest?.rt.name === rt.name && samePlan(cheapest.plan, plan)}
                       onSelect={() => choose(rt, plan)} onDetails={() => setRateInfo({ rt, plan })} onPickDates={setDates} />
                   ))}
                 </ul>
@@ -1563,7 +1567,7 @@ export default function PublicBooking() {
               )}
               <div className="mt-4 flex items-end justify-between gap-2 border-t border-zinc-200 pt-4">
                 <p className="text-sm text-zinc-600"><span className="text-lg font-semibold text-zinc-900">{money(site.from_rate)}</span> / {t("night")}</p>
-                <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700">{tn(site.listing_count ?? site.room_types.length, "{n} listing", "{n} listings")}<ChevronRight className="size-4 rtl:rotate-180" aria-hidden /></span>
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-ink">{tn(site.listing_count ?? site.room_types.length, "{n} listing", "{n} listings")}<ChevronRight className="size-4 rtl:rotate-180" aria-hidden /></span>
               </div>
             </div>
           </Link>
@@ -1597,7 +1601,7 @@ export default function PublicBooking() {
           <p className="mb-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
             {place && <span>{place}</span>}
             {p.phone && <a href={`tel:${formatPhoneTel(p.phone, p.country)}`} className="hover:underline"><bdi dir="ltr">{formatPhoneDisplay(p.phone, p.country)}</bdi></a>}
-            <button type="button" className="font-semibold text-brand-700 hover:underline" onClick={() => setAbout(true)}>{t("Policies and location")}</button>
+            <button type="button" className="font-semibold text-brand-ink hover:underline" onClick={() => setAbout(true)}>{t("Policies and location")}</button>
           </p>
           {t("Wifada PMS by Gulfotel")}
         </footer>
@@ -1613,7 +1617,7 @@ export default function PublicBooking() {
           footer={<button type="button" disabled={!complete || loadingRates} onClick={() => { setSummaryOpen(false); startBooking() }} className={pill.solid + " w-full"}>{t("Continue")}</button>}>
           <p className="mb-4 text-sm text-zinc-600">{fmtDay(search.check_in_date)} {t("to")} {fmtDay(checkOut)} · {nightsLabel}</p>
           <ul className="mb-5 space-y-3">
-            {chosen.map((r) => <li key={r.key} className="text-sm"><b className="block text-base font-semibold text-zinc-900">{r.title}</b><span className="text-zinc-600">{r.meal} · {r.guests}</span><CancelLine terms={r.terms} /></li>)}
+            {chosen.map((r) => <li key={r.key} className="text-sm"><b className="block text-base font-semibold text-zinc-900">{r.title}</b><span className="booking-name text-zinc-600">{r.meal} · {r.guests}</span><CancelLine terms={r.terms} /></li>)}
           </ul>
           <PriceLines plans={chosen.map((r) => r.plan)} total={t("Total")} />
         </Popup>
@@ -1633,7 +1637,7 @@ export default function PublicBooking() {
         const terms = cancelTerms(results[rateInfo.rt.name])
         return (
           <RateDetails rt={rateInfo.rt} plan={rateInfo.plan} result={results[rateInfo.rt.name]} mealPlan={mealPlanOf(rateInfo.plan.meal_plan)} hasMeals={data.meal_plans.length > 0}
-            mealName={mealLabel(rateInfo.plan.meal_plan)} nights={nights} pets={search.pets} terms={terms}
+            mealName={rateName(rateInfo.plan)} nights={nights} pets={search.pets} terms={terms}
             bookedDay={fmtDay(todayPlus(0))} arrivalDay={fmtDay(search.check_in_date)} untilDay={terms?.until ? fmtDay(terms.until) : null}
             onClose={() => setRateInfo(null)} />
         )

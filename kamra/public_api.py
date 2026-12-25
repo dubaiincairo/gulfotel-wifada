@@ -42,6 +42,8 @@ def _room_type_payload(rt) -> dict:
 		"children_capacity": rt.children_capacity,
 		"max_total_occupants": int(rt.get("max_total_occupants") or 0),
 		"bed_type": rt.bed_type,
+		"bed_configuration": rt.get("bed_configuration"),
+		"room_size": flt(rt.get("room_size")),
 		"room_view": rt.room_view,
 		"room_category": rt.get("room_category"),
 		"amenities": [a.strip() for a in re.split(r"[,\n]", rt.amenities or "") if a.strip()],
@@ -388,7 +390,7 @@ def showcase(property: str, listing_slug: str | None = None,
 def _arabic_names(property: str) -> dict:
 	from kamra.data_names import names_for_properties
 
-	return names_for_properties([property])
+	return names_for_properties([property], public=True)
 
 
 # --- search rate limits (#932) ---------------------------------------------------
@@ -509,12 +511,44 @@ def _guest_meal_plans(property: str) -> list[str]:
 	return [free[0] if free else ""] + [m.name for m in mps if m.name not in free]
 
 
+def _guest_offers(property: str) -> list[dict]:
+	"""The ways a guest can buy a room: each rate plan the hotel shows on its
+	booking page, with the meals it includes; a hotel that shows none sells
+	its meal plans on the standard rate."""
+	meal_plans = _guest_meal_plans(property)
+	plans = [p for p in frappe.get_all(
+		"Rate Plan", filters={"property": property, "disabled": 0,
+		                      "show_on_booking_page": 1},
+		fields=["name", "rate_plan_name", "included_meal_plan", "billing_basis"],
+		order_by="is_default desc, creation asc")
+		if (p.billing_basis or "Nightly") == "Nightly"]
+	if not plans:
+		return [{"rate_plan": "", "meal_plan": mp} for mp in meal_plans]
+	return [{"rate_plan": p.name, "rate_plan_name": p.rate_plan_name,
+	         "meal_plan": p.included_meal_plan
+	         if p.included_meal_plan in meal_plans else meal_plans[0]}
+	        for p in plans]
+
+
+def _guest_offer(property: str, rate_plan: str | None, meal_plan: str | None) -> dict:
+	"""The offer a guest chose, as the hotel sells it now. A rate plan brings
+	its own meals, whatever meal plan came with the request."""
+	if not rate_plan:
+		return {"rate_plan": "", "meal_plan": meal_plan or ""}
+	for offer in _guest_offers(property):
+		if offer["rate_plan"] == rate_plan:
+			return offer
+	frappe.throw(_("This rate is not available."))
+
+
 def _stay_row(prop, room_type: str, left: int, check_in_date, check_out_date,
-              adults, children, ages, meal_plans, pets: int = 0,
+              adults, children, ages, offers, pets: int = 0,
               voucher: str | None = None, voucher_cap: float = 0,
               list_prices: bool = False) -> dict:
 	"""One room type for one party and stay: can it be booked, and at what
-	total with each of `meal_plans`. Every price a guest sees comes from here."""
+	total with each of `offers` (_guest_offers). Every price a guest sees comes
+	from here. `list_prices` adds what a discounted offer costs without its
+	early-bird or last-minute discount and voucher."""
 	from kamra.pricing import capacity_overflow, quote, stay_restriction_error
 
 	property = prop.name
@@ -530,25 +564,35 @@ def _stay_row(prop, room_type: str, left: int, check_in_date, check_out_date,
 	if above:
 		row.update(needs_confirmation=True,
 		           confirmation_reason=_over_capacity_note(above))
-	blocked = left and stay_restriction_error(
-		property, room_type, None, check_in_date, check_out_date)
+	# a restriction can close one rate plan and leave the others on sale
+	closed = [stay_restriction_error(
+		property, room_type, offer["rate_plan"] or None, check_in_date, check_out_date)
+		for offer in offers] if left else []
+	blocked = closed[0] if closed and all(closed) else None
 	if blocked:
 		row.update(available=False, reason=blocked)
 	elif left:
 		try:
 			plans = []
-			for mp in meal_plans:
+			for offer, shut in zip(offers, closed, strict=True):
+				if shut:
+					continue
+				mp, rp = offer["meal_plan"], offer["rate_plan"]
 				pq = quote(property, room_type, check_in_date, check_out_date,
-				           a, c, mp or None, voucher_code=voucher,
+				           a, c, mp or None, rate_plan=rp or None, voucher_code=voucher,
 				           voucher_cap=voucher_cap, pets=pets)
-				plan = {"meal_plan": mp, "amount_after_tax": pq["amount_after_tax"],
+				plan = {**offer, "amount_after_tax": pq["amount_after_tax"],
 				        **_price_parts(pq),
 				        **_payment_split(prop, pq["amount_after_tax"],
 				                         pq.get("stay_rules"))}
-				if list_prices:
-					plan["list_amount"] = quote(
+				if list_prices and (voucher or pq.get("booking_window")):
+					full = quote(
 						property, room_type, check_in_date, check_out_date, a, c,
-						mp or None, pets=pets)["amount_after_tax"]
+						mp or None, rate_plan=rp or None, pets=pets,
+						booking_window=False)["amount_after_tax"]
+					plan["list_amount"] = full
+					plan["percent_off"] = round(
+						(full - pq["amount_after_tax"]) / full * 100) if full else 0
 				if not plans:
 					q = pq
 				plans.append(plan)
@@ -577,11 +621,13 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
                 rooms=None):
 	"""Availability + real quoted price per room type for the stay.
 
-	Each available row also carries `plans`: the stay quoted room only
-	(first) and with each meal plan, so the page lists real totals per plan. A valid
-	`voucher_code` discounts every quote, and each plan then keeps its
-	undiscounted `list_amount` for the strike-through; an invalid one is
-	ignored here (check_voucher tells the guest why).
+	Each available row also carries `plans`, real totals for every way to buy
+	the room: the rate plans the hotel shows on its booking page, or, when it
+	shows none, room only (first) and each meal plan. A valid `voucher_code`
+	discounts every quote; an invalid one is ignored here (check_voucher tells
+	the guest why). A plan with a voucher, early-bird or last-minute discount
+	keeps its undiscounted `list_amount` for the strike-through, and
+	`percent_off`, how much lower the total is.
 
 	`child_ages` (e.g. [3, 8, 13]) lets each room type's age bands decide who
 	is free, a child or an adult; without it `children` are all children.
@@ -599,7 +645,7 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 	_party(None, adults, children, None)  # at least one adult, before any work
 
 	voucher = _usable_voucher(property, voucher_code, nights)
-	meal_plans = _guest_meal_plans(property)
+	offers = _guest_offers(property)
 
 	parsed_rooms = None
 	if rooms:
@@ -646,9 +692,9 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 	                p_voucher=voucher, p_cap=0):
 		return [
 			_stay_row(prop, rt, left, check_in_date, check_out_date,
-			          p_adults, p_children, p_ages, meal_plans,
+			          p_adults, p_children, p_ages, offers,
 			          pets=p_pets, voucher=p_voucher, voucher_cap=p_cap,
-			          list_prices=bool(voucher))
+			          list_prices=True)
 			for rt, left in available_map.items()
 		]
 
@@ -685,8 +731,9 @@ NEARBY_DAYS = 3  # each side of the guest's check-in
 @_search_rate_limit("kamra_nearby_prices_rate_limit", NEARBY_PRICES_PER_HOUR)
 def nearby_prices(property: str, room_type: str, check_in_date: str, check_out_date: str,
                   meal_plan: str = "", adults: int = 2, children: int = 0,
-                  child_ages=None, pets: int = 0, voucher_code: str | None = None):
-	"""The same room, meal plan and number of nights, starting up to three days
+                  child_ages=None, pets: int = 0, voucher_code: str | None = None,
+                  rate_plan: str = ""):
+	"""The same room, rate plan or meal plan, and number of nights, starting up to three days
 	earlier or later: one row per check-in date with the total to pay, or
 	`amount_after_tax` None when that stay cannot be booked. Each total is the
 	one search_stay gives for those dates."""
@@ -698,8 +745,9 @@ def nearby_prices(property: str, room_type: str, check_in_date: str, check_out_d
 	prop = _public_property(frappe.get_cached_doc("Property", property))
 	if not frappe.db.exists("Room Type", {**_room_type_filters(property), "name": room_type}):
 		frappe.throw(_("This room is not available for online booking."))
-	if (meal_plan or "") not in _guest_meal_plans(property):
+	if not rate_plan and (meal_plan or "") not in _guest_meal_plans(property):
 		frappe.throw(_("This meal plan is not available."))
+	offer = _guest_offer(property, rate_plan, meal_plan)
 	ages = _child_ages(child_ages)
 	voucher = _usable_voucher(property, voucher_code, nights)
 	days = []
@@ -709,7 +757,7 @@ def nearby_prices(property: str, room_type: str, check_in_date: str, check_out_d
 			continue
 		end = add_days(start, nights)
 		row = _stay_row(prop, room_type, _rooms_left(property, room_type, start, end),
-		                start, end, adults, children, ages, [meal_plan or ""],
+		                start, end, adults, children, ages, [offer],
 		                pets=cint(pets), voucher=voucher)
 		plans = row.get("plans") if row["available"] else None
 		days.append({"check_in_date": str(start), "check_out_date": str(end),
@@ -1628,10 +1676,12 @@ def _book_single_stay(property: str, room_type: str, check_in_date: str,
                       idempotency_key: str = "", pets: int = 0,
                       child_ages=None, marketing_consent: int = 0,
                       source_tag: str = "", prop=None, commit: bool = True,
-                      voucher_cap: float = 0):
+                      voucher_cap: float = 0, rate_plan: str = ""):
 	from kamra.pricing import capacity_overflow
 	if not prop:
 		prop = _public_property(frappe.get_cached_doc("Property", property))
+	offer = _guest_offer(property, rate_plan, meal_plan)
+	rate_plan, meal_plan = offer["rate_plan"], offer["meal_plan"]
 	rtd = frappe.get_cached_doc("Room Type", room_type)
 	adults, children, infants = _party(rtd, adults, children, _child_ages(child_ages))
 	above, beds = capacity_overflow(rtd, adults, children)
@@ -1651,6 +1701,7 @@ def _book_single_stay(property: str, room_type: str, check_in_date: str,
 	q = price_quote(
 		property, room_type, check_in_date, check_out_date,
 		int(adults), int(children), meal_plan or None,
+		rate_plan=rate_plan or None,
 		voucher_code=voucher_code or None, voucher_cap=voucher_cap,
 		pets=int(pets or 0),
 	)
@@ -1693,6 +1744,7 @@ def _book_single_stay(property: str, room_type: str, check_in_date: str,
 					"confirms the sleeping arrangement and price") if above else None,
 				pets=int(pets or 0),
 				meal_plan=meal_plan or None,
+				rate_plan=rate_plan or None,
 				voucher_code=voucher_code or None,
 				source="Website",
 				addons=safe_addons or None,
@@ -1893,7 +1945,7 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
          meal_plan: str = "", special_requests: str = "", addons=None,
          voucher_code: str = "", idempotency_key: str = "", pets: int = 0,
          child_ages=None, marketing_consent: int = 0, source_tag: str = "",
-         rooms=None):
+         rooms=None, rate_plan: str = ""):
 	"""Create a Website booking. `source_tag` is the src / utm_source tag of
 	the booking link the guest came in on, kept on the reservation when the
 	property has booking links on (#560). An existing guest profile is reused when
@@ -1907,7 +1959,10 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 	within the extra guests it allows, is also Requested: the host confirms
 	the sleeping arrangement and agrees the price for them.
 
-	`rooms` ([{room_type, adults, children, meal_plan, child_ages}, ...])
+	`rate_plan` is one of the plans search_stay offered; its included meals
+	replace `meal_plan`.
+
+	`rooms` ([{room_type, adults, children, meal_plan, rate_plan, child_ages}, ...])
 	supports booking multiple rooms in a single checkout transaction."""
 	if not guest_name.strip() or not phone.strip():
 		frappe.throw("Name and phone are required.")
@@ -1967,6 +2022,7 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 			adults = cint(parsed_rooms[0].get("adults", 1))
 			children = cint(parsed_rooms[0].get("children", 0))
 			meal_plan = parsed_rooms[0].get("meal_plan") or meal_plan
+			rate_plan = parsed_rooms[0].get("rate_plan") or rate_plan
 			child_ages = parsed_rooms[0].get("child_ages")
 			parsed_rooms = None
 
@@ -2034,9 +2090,11 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 						frappe.get_cached_doc("Room Type", rm["room_type"]),
 						cint(rm.get("adults", 1)), cint(rm.get("children", 0)),
 						_child_ages(rm.get("child_ages")))
+					offer = _guest_offer(property, rm.get("rate_plan"), rm.get("meal_plan"))
 					caps.append(quote(
 						property, rm["room_type"], check_in_date, check_out_date,
-						a, c, rm.get("meal_plan") or None,
+						a, c, offer["meal_plan"] or None,
+						rate_plan=offer["rate_plan"] or None,
 						voucher_code=voucher_code,
 						pets=int(pets or 0) if idx == 0 else 0)["discount"])
 				shares = _split_flat_voucher(v.value, caps)
@@ -2063,6 +2121,7 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 						idempotency_key=rm_key, pets=pets if idx == 0 else 0,
 						child_ages=rm_ages, marketing_consent=marketing_consent if idx == 0 else 0,
 						source_tag=source_tag, prop=prop, commit=False,
+						rate_plan=rm.get("rate_plan") or "",
 					)
 				except frappe.ValidationError:
 					_annotate_last_message(room_index=idx)
@@ -2151,7 +2210,7 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 		safe_addons=safe_addons, voucher_code=voucher_code,
 		idempotency_key=idempotency_key, pets=pets,
 		child_ages=child_ages, marketing_consent=marketing_consent,
-		source_tag=source_tag, prop=prop,
+		source_tag=source_tag, prop=prop, rate_plan=rate_plan,
 	)
 
 

@@ -51,6 +51,16 @@ export function accentRamp(value: string | null | undefined) {
   }
 }
 
+/** The accent as text on white: itself when it is readable (4.5:1), else the
+ *  darker shade. */
+function accentInk(hex: string): string {
+  const [r, g, b] = toRgb(hex).map((c) => {
+    const s = c / 255
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  })
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5 ? hex : mix(hex, 0, 0.16)
+}
+
 /** Inline style that re-points the brand CSS variables for a subtree. */
 export function accentVars(value: string | null | undefined) {
   const a = accentRamp(value)
@@ -60,5 +70,6 @@ export function accentVars(value: string | null | undefined) {
     "--color-brand-600": a[600],
     "--color-brand-700": a[700],
     "--color-brand-900": a[900],
+    "--color-brand-ink": accentInk(a[600]),
   } as React.CSSProperties
 }
