@@ -58,6 +58,9 @@ export async function ensureDictionary(language: string): Promise<Dict> {
 	return task
 }
 
+/** How many dictionaries are in memory: goes up when one arrives. */
+export const dictionariesLoaded = () => Object.keys(cache).length
+
 /** Sync lookup used by t()/tn(). Returns {} until ensureDictionary finishes. */
 export const dictionaryFor = (language: string): Dict =>
 	cache[language] ?? cache.en
