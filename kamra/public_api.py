@@ -125,9 +125,7 @@ def _property_payload(prop) -> dict:
 		"free_cancel_days": int(prop.get("free_cancel_days") or 0),
 		"cancellation_fee": prop.get("cancellation_fee") or "None",
 		"has_cancellation_tiers": bool(prop.get("cancellation_tiers")),
-		"has_non_refundable_rates": bool(frappe.db.exists("Rate Plan", {
-			"property": prop.name, "disabled": 0, "show_on_booking_page": 1,
-			"non_refundable": 1})),
+		"non_refundable_rates": _non_refundable_rates(prop.name),
 		"booking_mode": prop.get("booking_mode") or "Instant",
 		"property_kind": prop.get("property_kind") or "Hotel",
 	}
@@ -513,6 +511,13 @@ def _guest_meal_plans(property: str) -> list[str]:
 		order_by="price_per_adult asc")
 	free = [m.name for m in mps if not (m.price_per_adult or m.price_per_child)]
 	return [free[0] if free else ""] + [m.name for m in mps if m.name not in free]
+
+
+def _non_refundable_rates(property: str) -> str:
+	"""How many of the rates on the booking page keep the full stay: "" (none),
+	"some" or "all", so the page never promises free cancellation it lacks."""
+	kept = [offer.get("non_refundable") for offer in _guest_offers(property)]
+	return "all" if kept and all(kept) else "some" if any(kept) else ""
 
 
 def _guest_offers(property: str) -> list[dict]:

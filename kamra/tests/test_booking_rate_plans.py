@@ -5,7 +5,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 
-from kamra.public_api import book, nearby_prices, search_stay
+from kamra.public_api import _non_refundable_rates, book, nearby_prices, search_stay
 
 
 class BookingRatePlansTestCase(IntegrationTestCase):
@@ -145,6 +145,7 @@ class BookingRatePlansTestCase(IntegrationTestCase):
 		plans = self.plans()
 		self.assertTrue(plans[self.saver]["non_refundable"])
 		self.assertFalse(plans[self.plain]["non_refundable"])
+		self.assertEqual(_non_refundable_rates(self.property), "some")
 		saver = frappe.get_doc("Reservation", self.reserve(rate_plan=self.saver)["reservation"])
 		plain = frappe.get_doc("Reservation", self.reserve(rate_plan=self.plain)["reservation"])
 		terms = api.cancellation_preview(saver.name)

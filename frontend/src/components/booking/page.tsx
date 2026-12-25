@@ -233,7 +233,7 @@ export function TrustStrip({ property: p }: { property: Property }) {
   const { t, tn } = useT()
   const lines: { icon: typeof Check; text: string }[] = [
     ...(p.payment_mode === "Pay at hotel" ? [{ icon: Wallet, text: t("No payment today, pay at the property") }] : []),
-    ...(p.has_cancellation_tiers ? [] : p.has_non_refundable_rates ? [{ icon: ShieldCheck, text: t("Free cancellation on selected rates") }] : p.cancellation_fee === "None" || !p.free_cancel_days
+    ...(p.has_cancellation_tiers || p.non_refundable_rates === "all" ? [] : p.non_refundable_rates ? [{ icon: ShieldCheck, text: t("Free cancellation on selected rates") }] : p.cancellation_fee === "None" || !p.free_cancel_days
       ? [{ icon: ShieldCheck, text: t("Free cancellation") }]
       : [{ icon: ShieldCheck, text: tn(p.free_cancel_days,
           "Free cancellation up to {n} day before arrival", "Free cancellation up to {n} days before arrival") }]),

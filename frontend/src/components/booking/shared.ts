@@ -29,8 +29,8 @@ export interface Showcase {
     free_cancel_days: number
     cancellation_fee: string
     has_cancellation_tiers?: boolean
-    /** a rate on the page charges the full stay on cancellation */
-    has_non_refundable_rates?: boolean
+    /** which rates on the page charge the full stay on cancellation */
+    non_refundable_rates?: "" | "some" | "all"
     booking_mode: string
     property_kind: string
     star_category: string | null
