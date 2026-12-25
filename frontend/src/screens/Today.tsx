@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import {
   BedDouble,
   Check,
@@ -50,6 +50,7 @@ import CheckOutDialog from "../components/CheckOutDialog"
 import RoomDrawer, { type RoomTab } from "../components/RoomDrawer"
 import RoomChangeDialog from "../components/RoomChangeDialog"
 import CustomizeToday from "../components/CustomizeToday"
+import NextDaysCard from "../components/NextDaysCard"
 import OpenTasksCard from "../components/OpenTasksCard"
 import {
   cachedLayout,
@@ -533,7 +534,7 @@ function InHouseTable({
           <tr className="whitespace-nowrap text-[11px] font-medium uppercase tracking-wider text-zinc-400">
             <th className="px-2 pb-2 text-start font-medium">{t("Room")}</th>
             <th className="w-full px-2 pb-2 text-start font-medium">{t("Guest")}</th>
-            <th className="px-2 pb-2 text-start font-medium">{t("Source")}</th>
+            <th className="px-2 pb-2 text-start font-medium"><span className="inline-block min-w-20">{t("Source")}</span></th>
             <th className="px-2 pb-2 text-start font-medium">{t("Check-out")}</th>
             <th className="px-2 pb-2 text-end font-medium">{t("Balance")}</th>
           </tr>
@@ -624,6 +625,21 @@ export default function Today() {
         /* keep the cached / built-in layout */
       })
   }, [])
+
+  // In the built-in layout "Next 7 days" closes the shorter column, so a quiet
+  // or a busy day never leaves a hole; a saved layout is kept as it was saved.
+  const floats = layoutInfo?.source === "default"
+  const leftCol = useRef<HTMLDivElement>(null)
+  const rightCol = useRef<HTMLDivElement>(null)
+  const [fillSide, setFillSide] = useState<"left" | "right">("left")
+  useLayoutEffect(() => {
+    if (!floats || !snap || !leftCol.current || !rightCol.current) return
+    const height = (col: HTMLDivElement) => Array.from(col.children).reduce((sum, el) =>
+      sum + ((el as HTMLElement).dataset.widget === "next_days" ? 0 : (el as HTMLElement).offsetHeight), 0)
+    const l = height(leftCol.current), r = height(rightCol.current)
+    // a clear difference only, so it does not jump between refreshes
+    setFillSide((side) => (side === "left" ? (l > r + 120 ? "right" : "left") : (r > l + 120 ? "left" : "right")))
+  }, [floats, snap, kpi])
 
   const refresh = useCallback(async () => {
     try {
@@ -1216,12 +1232,19 @@ export default function Today() {
       </Card>
     ),
     open_tasks: <OpenTasksCard refreshKey={refreshKey} />,
+    next_days: <NextDaysCard days={snap?.coming_days} nights={kpi?.forecast} />,
   }
   const activeLayout = layout ?? DEFAULT_TODAY_LAYOUT
   const visible = (ids?: WidgetId[]) => (ids ?? []).filter((id) => !activeLayout.hidden?.includes(id))
   const top = visible(activeLayout.top)
-  const left = visible(activeLayout.left)
-  const right = visible(activeLayout.right)
+  const inOrder = (col: "left" | "right") => {
+    const ids = visible(activeLayout[col])
+    if (!floats || !visible(["next_days"]).length) return ids
+    const rest = ids.filter((id) => id !== "next_days")
+    return col === fillSide ? [...rest, "next_days" as const] : rest
+  }
+  const left = inOrder("left")
+  const right = inOrder("right")
 
   return (
     <div>
@@ -1262,18 +1285,18 @@ export default function Today() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         {left.length > 0 && (
-          <div className={cn("min-w-0 space-y-4", right.length ? "lg:col-span-2" : "lg:col-span-5")}>
+          <div ref={leftCol} className={cn("min-w-0 space-y-4", right.length ? "lg:col-span-2" : "lg:col-span-5")}>
             {left.map((id) => (
-              <div key={id} className="min-w-0">
+              <div key={id} data-widget={id} className="min-w-0 empty:hidden">
                 {widgets[id]}
               </div>
             ))}
           </div>
         )}
         {right.length > 0 && (
-          <div className={cn("min-w-0 space-y-4", left.length ? "lg:col-span-3" : "lg:col-span-5")}>
+          <div ref={rightCol} className={cn("min-w-0 space-y-4", left.length ? "lg:col-span-3" : "lg:col-span-5")}>
             {right.map((id) => (
-              <div key={id} className="min-w-0">
+              <div key={id} data-widget={id} className="min-w-0 empty:hidden">
                 {widgets[id]}
               </div>
             ))}

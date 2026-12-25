@@ -29,6 +29,7 @@ WIDGETS = {
 	"booking_requests": "left",
 	"arrivals": "left",
 	"departures": "left",
+	"next_days": "left",
 	"room_board": "right",
 	"in_house": "right",
 	"housekeeping": "right",
@@ -40,7 +41,7 @@ COLUMNS = ("top", "left", "right")
 # Open tasks is new, so it starts hidden.
 DEFAULT_LAYOUT = {
 	"top": ["kpis"],
-	"left": ["booking_requests", "arrivals", "departures"],
+	"left": ["booking_requests", "arrivals", "departures", "next_days"],
 	"right": ["room_board", "in_house", "housekeeping", "open_tasks"],
 	"hidden": ["open_tasks"],
 }

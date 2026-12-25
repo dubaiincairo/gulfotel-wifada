@@ -280,6 +280,7 @@ export type WidgetId =
   | "booking_requests"
   | "arrivals"
   | "departures"
+  | "next_days"
   | "room_board"
   | "in_house"
   | "housekeeping"
@@ -303,7 +304,7 @@ export interface TodayLayoutInfo {
 /** The classic Today, used until the server answers (and if it can't). */
 export const DEFAULT_TODAY_LAYOUT: TodayLayout = {
   top: ["kpis"],
-  left: ["booking_requests", "arrivals", "departures"],
+  left: ["booking_requests", "arrivals", "departures", "next_days"],
   right: ["room_board", "in_house", "housekeeping", "open_tasks"],
   hidden: ["open_tasks"],
 }

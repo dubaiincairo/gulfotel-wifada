@@ -25,6 +25,7 @@ export const WIDGET_LABEL: Record<WidgetId, string> = {
   booking_requests: "Booking requests",
   arrivals: "Arrivals",
   departures: "Departures",
+  next_days: "Next 7 days",
   room_board: "Room board",
   in_house: "In-house guests",
   housekeeping: "Housekeeping",

@@ -1,4 +1,4 @@
-import { Children, isValidElement, useEffect, useState, type ReactNode } from "react"
+import { Children, isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "../../lib/utils"
@@ -24,6 +24,73 @@ export function pageNumbers(page: number, pages: number): (number | null)[] {
 
 const step = "inline-flex size-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 disabled:cursor-default disabled:opacity-40"
 
+/** Turning a page must not move the screen: a shorter last page keeps the height
+ *  of the page before it (the buttons stay under the pointer, the cards below and
+ *  beside stay put) and a table keeps its column widths. Nothing is measured until
+ *  a page is turned; a new search, another page size or a resize starts afresh. */
+function useSteadySize(page: number, pages: number, key: string) {
+  const nav = useRef<HTMLElement>(null)
+  const kept = useRef({ key, height: 0, widths: null as number[] | null, turnedAt: 0 })
+  const [fill, setFill] = useState(0)
+
+  const parts = () => {
+    const el = nav.current
+    // inside a list the buttons are its last row; elsewhere they follow it
+    const list = el?.closest<HTMLElement>("[data-pager]")?.parentElement ?? el?.parentElement
+    if (!el || !list) return null
+    const table = el.closest("table") ?? list.querySelector("table")
+    return { list, heads: Array.from(table?.tHead?.rows[0]?.cells ?? []),
+      height: el.getBoundingClientRect().top - list.getBoundingClientRect().top }
+  }
+  const release = () => {
+    if (kept.current.widths) parts()?.heads.forEach((th) => { th.style.width = "" })
+    kept.current.height = 0
+    kept.current.widths = null
+  }
+
+  useLayoutEffect(() => {
+    const k = kept.current
+    if (pages <= 1 || (k.key !== key && page === 0)) release()
+    k.key = key
+    const p = parts()
+    if (!p || !k.height) return setFill(0)
+    if (k.widths?.length === p.heads.length) p.heads.forEach((th, i) => { th.style.width = `${k.widths![i]}px` })
+    // one column (a phone): nothing sits beside the list, so at most one screen of space
+    const most = window.innerWidth >= 1024 ? k.height : Math.min(k.height, window.innerHeight * 0.7)
+    const short = most - p.height
+    setFill(short > 8 ? short : 0)
+    // the few rows of a short page may start above the screen: bring them back
+    if (short > 8 && Date.now() - k.turnedAt < 3000 && p.list.getBoundingClientRect().top < 72) {
+      k.turnedAt = 0
+      p.list.style.scrollMarginTop = "8rem"
+      p.list.scrollIntoView({ block: "start" })
+    }
+  })
+
+  useEffect(() => {
+    let width = window.innerWidth
+    const on = () => {
+      if (window.innerWidth === width) return // a phone hiding its address bar
+      width = window.innerWidth
+      release()
+      setFill(0)
+    }
+    window.addEventListener("resize", on)
+    return () => window.removeEventListener("resize", on)
+  }, [])
+
+  /** Call just before the page changes. */
+  const keep = () => {
+    const p = parts()
+    if (!p) return
+    const k = kept.current
+    k.height = Math.max(k.height, p.height)
+    k.turnedAt = Date.now()
+    if (!k.widths && p.heads.length) k.widths = p.heads.map((th) => th.getBoundingClientRect().width)
+  }
+  return { nav, fill, keep }
+}
+
 /** "1-15 of 74" and the page buttons. Nothing when everything fits on one page.
  *  A list the server pages passes `more` (is there a next page?) in place of `total`. */
 export function Pager({ page, size, shown, total, more, onPage, className, children }: {
@@ -34,11 +101,14 @@ export function Pager({ page, size, shown, total, more, onPage, className, child
 }) {
   const { t } = useT()
   const pages = total == null ? page + (more ? 2 : 1) : Math.ceil(total / size)
+  const { nav, fill, keep } = useSteadySize(page, pages, `${size}|${total ?? ""}`)
   if (pages <= 1 && !children) return null
+  const go = (n: number) => { keep(); onPage(n) }
   const a = page * size + 1
   return (
-    <nav aria-label={t("Pages")}
+    <nav ref={nav} aria-label={t("Pages")}
       className={cn("flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 print:hidden", className)}>
+      {fill > 0 && <span aria-hidden className="basis-full" style={{ height: fill - 8 /* the gap below it */ }} />}
       <span className="flex items-center gap-3 whitespace-nowrap tabular-nums">
         <span aria-live="polite">
           {total == null ? <bdi dir="ltr">{a}-{a + (shown ?? size) - 1}</bdi>
@@ -48,21 +118,21 @@ export function Pager({ page, size, shown, total, more, onPage, className, child
       </span>
       {pages > 1 && (
         <div className="flex items-center gap-1">
-          <button type="button" className={step} disabled={page === 0} onClick={() => onPage(page - 1)}
+          <button type="button" className={step} disabled={page === 0} onClick={() => go(page - 1)}
             aria-label={t("Previous page")}><ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden /></button>
           {total == null
             ? <span className="px-1.5 tabular-nums">{t("Page {n}", { n: page + 1 })}</span>
             : pageNumbers(page, pages).map((n, i) => n === null
               ? <span key={`gap${i}`} className="px-0.5" aria-hidden>…</span>
               : (
-                <button key={n} type="button" onClick={() => onPage(n)} aria-label={t("Page {n}", { n: n + 1 })}
+                <button key={n} type="button" onClick={() => go(n)} aria-label={t("Page {n}", { n: n + 1 })}
                   aria-current={n === page ? "page" : undefined}
                   className={cn("h-8 min-w-8 rounded-md px-1.5 font-medium tabular-nums",
                     n === page ? "bg-brand-600 text-white" : "text-zinc-600 hover:bg-zinc-100")}>
                   {n + 1}
                 </button>
               ))}
-          <button type="button" className={step} disabled={page >= pages - 1} onClick={() => onPage(page + 1)}
+          <button type="button" className={step} disabled={page >= pages - 1} onClick={() => go(page + 1)}
             aria-label={t("Next page")}><ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden /></button>
         </div>
       )}
@@ -113,9 +183,9 @@ export function PagedRows<R>({ rows, size = LIST_PAGE, as = "tr", children }: {
     <>
       {view.map((r, i) => children(r, from + i))}
       {rows.length <= size ? null
-        : as === "tr" ? <tr className="print:hidden"><td colSpan={columnsOf(head)} className="px-3 py-2.5"><div className="sticky start-3 max-w-[calc(100vw-4rem)]">{pager}</div></td></tr>
-          : as === "li" ? <li className="col-span-full py-2.5 print:hidden">{pager}</li>
-            : <div className="col-span-full py-2.5 print:hidden">{pager}</div>}
+        : as === "tr" ? <tr data-pager className="print:hidden"><td colSpan={columnsOf(head)} className="px-3 py-2.5"><div className="sticky start-3 max-w-[calc(100vw-4rem)]">{pager}</div></td></tr>
+          : as === "li" ? <li data-pager className="col-span-full py-2.5 print:hidden">{pager}</li>
+            : <div data-pager className="col-span-full py-2.5 print:hidden">{pager}</div>}
     </>
   )
 }

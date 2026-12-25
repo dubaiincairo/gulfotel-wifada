@@ -6,6 +6,7 @@ surface serves the React console today and the MCP layer next.
 
 import json
 import math
+from collections import Counter
 from contextlib import contextmanager
 
 import frappe
@@ -5910,8 +5911,26 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 		"departures": departures,
 		"in_house": in_house,
 		"rooms": rooms,
+		"coming_days": _coming_days(scope, date),
 		"minutes_saved_30d": float(minutes or 0),
 	}
+
+
+def _coming_days(scope: str | None, date: str, days: int = 7) -> list[dict]:
+	"""Guests due in and due out on each of the days after `date`. A booking
+	still to arrive counts on the day it leaves too, so the desk can plan."""
+	first, last = add_days(date, 1), add_days(date, days)
+
+	def per_day(field: str, statuses: tuple[str, ...]) -> dict[str, int]:
+		filters = {"status": ("in", statuses), field: ("between", [first, last])}
+		if scope:
+			filters["property"] = scope
+		return Counter(str(d) for d in frappe.get_all("Reservation", filters=filters, pluck=field))
+
+	due_in = per_day("check_in_date", ("Confirmed",))
+	due_out = per_day("check_out_date", ("Confirmed", "Checked In"))
+	return [{"date": d, "arrivals": due_in.get(d, 0), "departures": due_out.get(d, 0)}
+	        for d in (str(add_days(date, i + 1)) for i in range(days))]
 
 
 @frappe.whitelist()

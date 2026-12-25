@@ -495,6 +495,8 @@ export interface Snapshot {
   departures: ReservationRow[]
   in_house: ReservationRow[]
   rooms: RoomRow[]
+  /** The seven days after `date`: guests due in and due out. */
+  coming_days?: { date: string; arrivals: number; departures: number }[]
   minutes_saved_30d: number
 }
 

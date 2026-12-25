@@ -47,10 +47,12 @@ function SignInsTable({ property }: { property: string }) {
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(0)
   const [more, setMore] = useState(false)
+  useEffect(() => setRows(null), [property])
   useEffect(() => {
-    setRows(null)
     call<SignInRow[]>("kamra.agents_api.staff_sign_ins", { property, limit: LIST_PAGE + 1, start: page * LIST_PAGE })
       .then((r) => {
+        // Next pressed again before the last page answered: back to it
+        if (!r.length && page > 0) return setPage(page - 1)
         setMore(r.length > LIST_PAGE)
         setRows(r.slice(0, LIST_PAGE))
         setError(null)
@@ -274,6 +276,8 @@ export function ActivityTab({ property }: { property: string }) {
       start: page * LIST_PAGE,
     })
       .then((r) => {
+        // Next pressed again before the last page answered: back to it
+        if (!r.length && page > 0) return setPage(page - 1)
         setMore(r.length > LIST_PAGE)
         setRows(r.slice(0, LIST_PAGE))
         setError(null)
@@ -322,7 +326,8 @@ export function ActivityTab({ property }: { property: string }) {
           {translate(error)}
         </div>
       )}
-      {loading ? (
+      {/* turning a page keeps the old rows up until the new ones are here */}
+      {loading && !rows.length ? (
         <LoadingRow />
       ) : rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-zinc-400">{translate("Nothing logged yet.")}</p>
