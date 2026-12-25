@@ -7,6 +7,7 @@ no LLM ever computes money. Resolution order per night:
   -> rate-plan modifier -> meal plan -> voucher discount -> tax.
 """
 
+import copy
 import functools
 import re
 import unicodedata
@@ -17,6 +18,48 @@ from frappe import _
 from frappe.utils import add_days, cint, date_diff, flt, getdate, nowdate
 
 from kamra.localization import default_currency, pack_for
+
+
+def one_search(fn):
+	"""A guest search prices every room type with every meal plan for the same
+	dates. Wrapped in this, the settings each of those quotes reads (read_once)
+	are read once for the whole search. Only for functions that write nothing."""
+	@functools.wraps(fn)
+	def wrapper(*args, **kwargs):
+		before = getattr(frappe.local, "kamra_price_cache", None)
+		frappe.local.kamra_price_cache = {"reads": {}}
+		try:
+			return fn(*args, **kwargs)
+		finally:
+			frappe.local.kamra_price_cache = before
+	return wrapper
+
+
+def read_once(fn):
+	"""Inside one_search, `fn`'s answer to the same arguments is kept until the
+	search ends (or forget_prices); anywhere else `fn` runs every time."""
+	@functools.wraps(fn)
+	def wrapper(*args, **kwargs):
+		reads = (getattr(frappe.local, "kamra_price_cache", None) or {}).get("reads")
+		if reads is None:
+			return fn(*args, **kwargs)
+		key = (fn.__name__, repr(args), repr(sorted(kwargs.items())))
+		if key not in reads:
+			reads[key] = fn(*args, **kwargs)
+		# the caller gets its own copy, so changing it cannot change the next quote
+		return copy.deepcopy(reads[key])
+	return wrapper
+
+
+def _price_doc(doctype: str, name: str):
+	"""frappe.get_doc for the records a quote only reads."""
+	reads = (getattr(frappe.local, "kamra_price_cache", None) or {}).get("reads")
+	if reads is None:
+		return frappe.get_doc(doctype, name)
+	key = ("doc", doctype, name)
+	if key not in reads:
+		reads[key] = frappe.get_doc(doctype, name)
+	return reads[key]
 
 
 def _dec(v) -> Decimal:
@@ -202,6 +245,7 @@ def capacity_overflow(cap, adults: int, children: int,
 	return max(int(extra_guests or 0), overflow), int(cap.get("max_extra_beds") or 0)
 
 
+@read_once
 def forecast_occupancy(property: str, date,
                        exclude: str | None = None) -> float:
 	"""Property occupancy for a future date: live reservations covering that
@@ -224,6 +268,7 @@ def forecast_occupancy(property: str, date,
 	return round(sold / total * 100, 1)
 
 
+@read_once
 def demand_tier(property: str, room_type: str, date,
                 occupancy: float | None = None) -> dict | None:
 	"""The active hurdle tier for a date: the highest occupancy threshold the
@@ -395,6 +440,7 @@ def rail_for_day(guardrails, room_type: str | None, day_abbr: str):
 	return max(ranked, key=lambda x: x[0])[1] if ranked else None
 
 
+@read_once
 def long_stay_rule(property: str, room_type: str, nights: int):
 	"""The Long Stay Discount a stay of `nights` earns, or None.
 
@@ -419,6 +465,7 @@ def long_stay_rule(property: str, room_type: str, nights: int):
 EARLY_BIRD, LAST_MINUTE = "Early bird", "Last minute"
 
 
+@read_once
 def booking_window_rules(property: str, room_type: str, check_in, booked_on=None) -> list:
 	"""The early-bird and last-minute discounts a booking made on `booked_on`
 	(today when None) for an arrival on `check_in` earns. Early bird: booked
@@ -618,7 +665,7 @@ def seasoned_rate(season, rt, adults: int, children: int, date=None,
 		cache = _price_cache()
 		prt = cache.get(("room type", parent)) if cache is not None else None
 		if prt is None:
-			prt = frappe.get_doc("Room Type", parent)
+			prt = _price_doc("Room Type", parent)
 			if cache is not None:
 				cache[("room type", parent)] = prt
 		return derived_price(rt, seasoned_rate(
@@ -739,6 +786,7 @@ def apply_season(s, base: Decimal) -> Decimal:
 	return v  # Absolute
 
 
+@read_once
 def active_holiday_package(property: str, check_in, check_out,
                            room_type: str | None = None):
 	"""The active Holiday Package that prices this stay, or None.
@@ -1072,6 +1120,7 @@ def room_displayed_rate(property: str, net, gst, *,
 	return net * (tax + levy)
 
 
+@read_once
 def stay_season_rules(property: str, check_in, check_out,
                       room_type: str | None = None,
                       skip_package_minimum: bool = False) -> dict:
@@ -1149,6 +1198,7 @@ def stay_season_rules(property: str, check_in, check_out,
 # and closed to arrival read the arrival date (Channex min_stay_arrival),
 # closed to departure the departure date, stop-sell every night stayed.
 
+@read_once
 def restriction_rules(property: str, room_type: str | None, rate_plan: str | None,
                       start, end, any_plan: bool = False) -> list:
 	"""The enabled Rate Restrictions touching [start, end] for this room type
@@ -1521,6 +1571,12 @@ def normalize_night_prices(night_prices, check_in_date, check_out_date) -> dict:
 	return out
 
 
+@read_once
+def _meal_tax_rate(property: str):
+	from kamra.folio import _fnb_gst
+	return _fnb_gst(property)
+
+
 @price_cache
 def quote(
 	property: str,
@@ -1574,7 +1630,7 @@ def quote(
 		assert_stay_restrictions(property, room_type, rate_plan,
 		                         check_in_date, check_out_date)
 
-	rt = frappe.get_doc("Room Type", room_type)
+	rt = _price_doc("Room Type", room_type)
 	inclusive = rates_include_tax(property)
 	levy_inside = rates_include_levy(property)
 	# how extras (extra beds, meals, fees) are priced, kept on the quote
@@ -1849,13 +1905,12 @@ def quote(
 			los_saved *= room_total / old_room_total
 			window_saved *= room_total / old_room_total
 
-	from kamra.folio import _fnb_gst
-	FNB_GST = _fnb_gst(property)
+	FNB_GST = _meal_tax_rate(property)
 
 	billable_nights = max(nights, 1)
 	meal_total = Decimal(0)
 	if meal_plan:
-		mp = frappe.get_doc("Meal Plan", meal_plan)
+		mp = _price_doc("Meal Plan", meal_plan)
 		meal_total = billable_nights * meal_night_net(property, mp, adults, children,
 		                                              reading)
 	meal_tax = meal_total * _dec(FNB_GST) / Decimal(100)

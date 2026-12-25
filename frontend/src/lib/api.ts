@@ -5,6 +5,7 @@
 // The served boot page injects the session's CSRF token as window.csrf_token
 // (see kamra/www/kamra.py). Frappe enforces it on POSTs from a logged-in
 // session; guests and the dev server (ignore_csrf) don't need it.
+import { takeEarly } from "./early"
 import { htmlToText } from "./utils"
 import { serverLang, t as translate } from "./i18n"
 import type { NightPrice } from "./nightPrices"
@@ -410,6 +411,8 @@ export async function callGuest<T = unknown>(
   method: string,
   params: Record<string, unknown> = {},
 ): Promise<T> {
+  const early = takeEarly(method, params)
+  if (early) return early as Promise<T>
   const path = `/api/method/${method}`
   let res: Response
   try {

@@ -746,7 +746,7 @@ export default function PublicBooking() {
     qs.delete("adults")
     qs.delete("children")
     qs.delete("rooms")
-    if (propertySlug && !slugInPath) qs.set("property", propertySlug)
+    if (propertySlug) qs.set("property", propertySlug)
     const query = qs.toString()
     const roomsPart = (search.rooms || 1) > 1 ? `/${search.rooms}` : ""
     const target = `/book/${search.check_in_date}/${checkOut}/${search.adults}/${search.children}${roomsPart}${query ? `?${query}` : ""}`
@@ -836,12 +836,16 @@ export default function PublicBooking() {
   useEffect(() => {
     if (!property || catalogMode === "sites") return
     setLoadingRates(true)
-    const t = setTimeout(fetchResults, 300)
+    // the first search goes out at once; later ones wait for the guest to stop changing
+    const t = setTimeout(fetchResults, asked.current ? 300 : 0)
     return () => clearTimeout(t)
   }, [property, search, checkOut, catalogMode, childAgesState, appliedVoucher, customParties])
 
+  // only the newest search may fill the page: a slower, older answer is dropped
+  const asked = useRef(0)
   function fetchResults() {
     if (!property) return
+    const mine = ++asked.current
     setLoadingRates(true)
     setRatesFailed(false)
     const curRooms = search.rooms || 1
@@ -871,6 +875,7 @@ export default function PublicBooking() {
         pets: search.pets,
         voucher_code: appliedVoucher || undefined,
       }).then((resp) => {
+        if (mine !== asked.current) return
         if (resp && resp.multi_room && Array.isArray(resp.rooms)) {
           setMultiRoomResults(resp)
           trackSearch()
@@ -892,6 +897,7 @@ export default function PublicBooking() {
           })
         }
       }).catch((e) => {
+        if (mine !== asked.current) return
         setResults({})
         setMultiRoomResults(null)
         setRatesFailed(true)
@@ -900,7 +906,9 @@ export default function PublicBooking() {
           setError(serverError(e))
           setErrorRoomIndex(idx)
         }
-      }).finally(() => setLoadingRates(false))
+      }).finally(() => {
+        if (mine === asked.current) setLoadingRates(false)
+      })
       return
     }
 
@@ -914,6 +922,7 @@ export default function PublicBooking() {
       pets: search.pets,
       voucher_code: appliedVoucher || undefined,
     }).then((rows) => {
+      if (mine !== asked.current) return
       setMultiRoomResults(null)
       const map: Record<string, StayResult> = {}
       rows.forEach((r) => (map[r.room_type] = r))
@@ -938,10 +947,13 @@ export default function PublicBooking() {
         return canReserve(r) && plansOf(r).some((p) => p.meal_plan === s.meal_plan) ? s : null
       })
     }).catch(() => {
+      if (mine !== asked.current) return
       setResults({})
       setMultiRoomResults(null)
       setRatesFailed(true)
-    }).finally(() => setLoadingRates(false))
+    }).finally(() => {
+        if (mine === asked.current) setLoadingRates(false)
+      })
   }
 
   useEffect(() => {

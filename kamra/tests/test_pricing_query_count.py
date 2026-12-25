@@ -14,7 +14,7 @@ from unittest.mock import patch
 import frappe
 
 from kamra import pricing, rates
-from kamra.tests.audit_fixtures import TODAY, AuditTestCase, d, make_property, make_room_type
+from kamra.tests.audit_fixtures import TODAY, AuditTestCase, d, make_property, make_room, make_room_type
 
 P = "UT Pricing Queries"
 
@@ -112,6 +112,42 @@ class PricingQueryCountTestCase(AuditTestCase):
 		self.assertLessEqual(after.on("Night Occupancy Price"), 3)
 		self.assertLessEqual(after.on("Season"), 1)
 		self.assertLess(len(after.sql), len(before.sql))
+
+	def test_a_guest_search_costs_the_same_with_far_fewer_queries(self):
+		from kamra.public_api import search_stay
+		bare = unwrap(search_stay)
+		for i, rt in enumerate((self.std, self.dlx, self.vil)):
+			make_room(P, rt, f"UT-Q-{i}")
+		for name, price in (("MAP", 120), ("AP", 200)):
+			frappe.get_doc({"doctype": "Meal Plan", "property": P, "code": name,
+			                "label": name, "price_per_adult": price}).insert()
+		stay = {"property": P, "check_in_date": d(9), "check_out_date": d(13), "adults": 2}
+		bare(**stay)  # warm Frappe's own caches
+		with counting() as before:
+			old = bare(**stay)
+		with counting() as after:
+			new = pricing.one_search(bare)(**stay)
+		print(f"\nguest search: {len(before.sql)} -> {len(after.sql)} queries")
+		for row in (*old, *new):
+			row["quote"].pop("quoted_at")  # the clock, not a price
+		self.assertEqual(new, old)
+		self.assertTrue(all(r["quote"] for r in new))
+		self.assertLess(len(after.sql), len(before.sql) / 2)
+		self.assertIsNone(getattr(frappe.local, "kamra_price_cache", None))
+
+	def test_a_price_saved_inside_a_search_is_read_by_the_next_quote(self):
+		seen = []
+
+		@pricing.one_search
+		def run():
+			seen.append(pricing.quote(P, self.std, d(20), d(21), 2, 0)["room_total"])
+			frappe.get_doc({"doctype": "Season", "property": P, "season_name": "UT mid search",
+			                "room_type": self.std, "start_date": d(20), "end_date": d(20),
+			                "adjustment_type": "Percent", "adjustment_value": 50,
+			                "priority": 99}).insert()
+			seen.append(pricing.quote(P, self.std, d(20), d(21), 2, 0)["room_total"])
+		run()
+		self.assertGreater(seen[1], seen[0])
 
 	def test_a_price_saved_after_a_quote_is_read_by_the_next(self):
 		first = pricing.quote(P, self.std, d(5), d(6), 1, 0)["room_total"]
