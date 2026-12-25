@@ -144,19 +144,20 @@ def riyal_font_css() -> str:
 	"""@font-face rules for server-written HTML (statements, reports, their
 	PDFs, emails) that may hold the riyal sign: fonts made before Unicode 17
 	lack it. The fonts are inline, used for that one character only, and add
-	about 8 KB. SIL Open Font License, see fonts/OFL-saudi-riyal.txt."""
+	about 8 KB. Single weights and the two spaces before url(: the PDF writer
+	knows no weight ranges, and Frappe breaks "src:url(". SIL Open Font License, see fonts/OFL-saudi-riyal.txt."""
 	global _RIYAL_CSS
 	if _RIYAL_CSS is None:
 		import base64
 		from pathlib import Path
 		rules = []
-		for weight, name in (("100 599", "regular"), ("600 900", "bold")):
+		for weight, name in ((400, "regular"), (700, "bold")):
 			path = Path(__file__).with_name("fonts") / f"saudi-riyal-{name}.ttf"
 			data = base64.b64encode(path.read_bytes()).decode()
 			rules.append(
 				'@font-face{font-family:"Saudi Riyal";font-style:normal;'
 				f"font-weight:{weight};unicode-range:U+20C1;"
-				f'src:url(data:font/ttf;base64,{data}) format("truetype")}}')
+				f'src:  url(data:font/ttf;base64,{data}) format("truetype")}}')
 		_RIYAL_CSS = "\n".join(rules) + "\n"
 	return _RIYAL_CSS
 

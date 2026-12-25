@@ -17,6 +17,7 @@ import ImageField from "../../components/ImageField"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { cur, moneyLocale, useLocale } from "../../lib/money"
 import { downloadCsv } from "../../lib/csv"
+import { PagedRows } from "../../components/ui/paged"
 
 
 /** Self-contained cards the settings hub (./SettingsHub) places on its
@@ -1657,7 +1658,7 @@ export function NightAuditScheduleCard({ property }: { property: string }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {data.runs.map((r, i) => (
+                <PagedRows rows={data.runs}>{(r, i) => (
                   <tr key={i} className="align-top">
                     <td className="py-1.5 pe-3 whitespace-nowrap tabular-nums">{r.started_at?.slice(0, 16)}</td>
                     <td className="py-1.5 pe-3 whitespace-nowrap tabular-nums">{r.business_date}</td>
@@ -1669,7 +1670,7 @@ export function NightAuditScheduleCard({ property }: { property: string }) {
                     </td>
                     <td className="py-1.5 text-xs text-zinc-600">{r.message}</td>
                   </tr>
-                ))}
+                )}</PagedRows>
               </tbody>
             </table>
           </div>

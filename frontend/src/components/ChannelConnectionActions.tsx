@@ -5,6 +5,7 @@ import { serverError, type Row } from "../lib/resource"
 import { Button } from "./ui/button"
 import { t, useUILanguage } from "../lib/i18n"
 import { momentParts } from "../lib/localDates"
+import { PagedRows } from "./ui/paged"
 
 export type OutboxStatus = {
   outbox: boolean
@@ -241,13 +242,13 @@ function ParityAndContent({ connection }: { connection: string }) {
                 <tr><th>{t("Date")}</th><th>{t("Room type")}</th><th>{t("Rate plan")}</th><th className="text-end">{t("Wifada sent")}</th><th className="text-end">{t("Channel manager has")}</th></tr>
               </thead>
               <tbody>
-                {parity.breaks.map((b) => (
+                <PagedRows rows={parity.breaks}>{(b) => (
                   <tr key={`${b.external_rate_id}|${b.date}`} className="border-t border-zinc-100">
                     <td>{b.date}</td><td>{b.room_type}</td><td>{b.rate_plan || t("Base price")}</td>
                     <td className="text-end">{b.kamra_rate}</td>
                     <td className="text-end text-rose-600">{b.channel_rate ?? t("Missing")}</td>
                   </tr>
-                ))}
+                )}</PagedRows>
               </tbody>
             </table>
           )}

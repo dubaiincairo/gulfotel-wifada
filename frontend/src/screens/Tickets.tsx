@@ -15,6 +15,7 @@ import {
 } from "../components/ui/card"
 import { cn } from "../lib/utils"
 import { useT, t as translate } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 
 type View = "open" | "mine" | "unassigned" | "overdue" | "resolved" | "all"
@@ -510,7 +511,7 @@ export default function Tickets() {
         </div>
 
         <ul className="divide-y divide-zinc-100">
-          {rows.map((row) => {
+          <PagedRows rows={rows} as="li">{(row) => {
             const isOpen = row.status === "Open" || row.status === "In Progress"
             return (
               <li key={row.name} className="flex flex-wrap items-center gap-3 py-3">
@@ -561,7 +562,7 @@ export default function Tickets() {
                 </div>
               </li>
             )
-          })}
+          }}</PagedRows>
           {rows.length === 0 && (
             <li className="py-10 text-center text-sm text-zinc-500">
               {view === "open" ? t("No open tickets - a quiet day at the desk.") : t("No tickets match.")}

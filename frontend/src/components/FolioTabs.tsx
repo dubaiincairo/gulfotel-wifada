@@ -11,6 +11,7 @@ import { useT } from "../lib/i18n"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
+import { PagedRows } from "./ui/paged"
 
 interface Tabs {
   notes: { name: string; note: string; by: string; at: string }[]
@@ -112,12 +113,12 @@ export default function FolioTabs({ folio, canEdit }: { folio: string; canEdit: 
               <p className="text-sm text-zinc-400">{t("No notes yet.")}</p>
             ) : (
               <ul className="divide-y divide-zinc-100">
-                {data.notes.map((n) => (
+                <PagedRows rows={data.notes} as="li" size={6}>{(n) => (
                   <li key={n.name} className="py-2 text-sm">
                     <p className="whitespace-pre-wrap text-zinc-800">{n.note}</p>
                     <p className="mt-0.5 text-xs text-zinc-400">{n.by} · {when(n.at)}</p>
                   </li>
-                ))}
+                )}</PagedRows>
               </ul>
             )}
           </>
@@ -142,7 +143,7 @@ export default function FolioTabs({ folio, canEdit }: { folio: string; canEdit: 
               <p className="text-sm text-zinc-400">{t("No documents yet.")}</p>
             ) : (
               <ul className="divide-y divide-zinc-100">
-                {data.documents.map((d) => (
+                <PagedRows rows={data.documents} as="li" size={6}>{(d) => (
                   <li key={d.name} className="flex items-center justify-between gap-2 py-2 text-sm">
                     <span>
                       <a href={d.file_url} target="_blank" rel="noreferrer"
@@ -160,7 +161,7 @@ export default function FolioTabs({ folio, canEdit }: { folio: string; canEdit: 
                       </button>
                     )}
                   </li>
-                ))}
+                )}</PagedRows>
               </ul>
             )}
           </>
@@ -168,7 +169,7 @@ export default function FolioTabs({ folio, canEdit }: { folio: string; canEdit: 
           <p className="text-sm text-zinc-400">{t("No history yet.")}</p>
         ) : (
           <ul className="divide-y divide-zinc-100">
-            {data.audit.map((a, i) => (
+            <PagedRows rows={data.audit} as="li">{(a, i) => (
               <li key={i} className="flex flex-wrap items-baseline gap-2 py-2 text-sm">
                 <Badge tone="zinc">{kinds[kind(a.what)]}</Badge>
                 <span className="flex-1 text-zinc-800">{a.detail}</span>
@@ -177,7 +178,7 @@ export default function FolioTabs({ folio, canEdit }: { folio: string; canEdit: 
                   {a.approver ? ` · ${t("approved by {name}", { name: a.approver })}` : ""}
                 </span>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         )}
       </CardContent>

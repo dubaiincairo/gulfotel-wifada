@@ -55,7 +55,7 @@ const CSS = `${FONT_FACE}
   .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px }
   /* the label may wrap; the amount (.num) never does, and has no fixed width of its own */
   .row > span:first-child { min-width: 0; overflow-wrap: anywhere }
-  .num { text-align: right; white-space: nowrap }
+  .num { text-align: end; white-space: nowrap }
   .cut { text-align: center; font-size: 11px; margin-top: 10px; letter-spacing: 0.2em }
   /* the bill: solid rules, thin and thick, and a rounded box for the total */
   .logo img { display: block; margin: 0 auto; filter: grayscale(1) contrast(1.4);
@@ -83,7 +83,7 @@ const CSS = `${FONT_FACE}
   .tbl tr.h td { padding: 2px 0 3px; font-weight: 800; border-bottom: 3px solid #000 }
   .tbl tr.h + tr td { border-top: 0 }
   .tbl td.nm { font-weight: 700; overflow-wrap: anywhere }
-  .tbl td.q, .tbl td.r, .tbl td.a { width: 1%; white-space: nowrap; text-align: right; padding-left: 1.4ch }
+  .tbl td.q, .tbl td.r, .tbl td.a { width: 1%; white-space: nowrap; text-align: end; padding-inline-start: 1.4ch }
   .tbl td.a { font-weight: 700 }
   .tbl tr.h td.q, .tbl tr.h td.r, .tbl tr.h td.a { font-weight: 800 }
   .count { text-align: center; font-size: 12px }
@@ -93,8 +93,8 @@ const CSS = `${FONT_FACE}
   .kt tr + tr td { border-top: 1px solid #000 }
   .kt tr.h td { padding: 2px 0 3px; font-weight: 800; font-size: 14.5px; border-bottom: 3px solid #000 }
   .kt tr.h + tr td { border-top: 0 }
-  .kt td.q { width: 1%; white-space: nowrap; padding-right: 1.2ch; font-weight: 800; text-align: right }
-  .kt tr.h td.q { text-align: right; padding-right: 1.2ch }
+  .kt td.q { width: 1%; white-space: nowrap; padding-inline-end: 1.2ch; font-weight: 800; text-align: end }
+  .kt tr.h td.q { text-align: end; padding-inline-end: 1.2ch }
   .kt td.n { font-weight: 700; overflow-wrap: anywhere }
   .kt .ins { font-size: 13.5px; font-weight: 700 }
   .kt .mod { font-size: 14px; font-weight: 800 }
@@ -103,18 +103,25 @@ const CSS = `${FONT_FACE}
   .flag { border: 2px solid #000; border-radius: 8px; padding: 2px 6px; text-align: center; font-weight: 800; letter-spacing: .04em; margin: 6px 0 }
   /* totals: the label hugs the value column, regular weight; the value is bold */
   .sum { display: grid; grid-template-columns: 1fr auto; column-gap: 14px; row-gap: 2px; margin: 4px 0 }
-  .sum .l { text-align: right; text-transform: uppercase; overflow-wrap: anywhere }
-  .sum .v { text-align: right; font-weight: 700; white-space: nowrap }
+  .sum .l { text-align: end; text-transform: uppercase; overflow-wrap: anywhere }
+  .sum .v { text-align: end; font-weight: 700; white-space: nowrap }
   .nc { border: 2px double #000; border-radius: 8px; padding: 3px 6px; text-align: center; font-weight: 800; letter-spacing: .04em; margin: 6px 0 }
   .thanks { text-align: center; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-top: 6px }
   .bc { margin: 7px 0 5px }
   .bc svg { display: block; margin: 0 auto }
   .foot { text-align: center; font-size: 12px; line-height: 1.35 }
+  /* Arabic: a joined script, letter-spacing pulls the letters of a word apart */
+  .to { display: inline-block }
+  [dir="rtl"] .to { transform: scaleX(-1) }
+  [dir="rtl"] * { letter-spacing: 0 !important }
 `
 
 const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"]/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string))
+
+/** A figure on an Arabic ticket still reads left to right: "-5.00", "2 x 18.00". */
+const ltr = (html: string) => `<bdi dir="ltr">${html}</bdi>`
 
 /** Only an uploaded file or an https link may print as the logo: a javascript: or data: URL, a plain
  *  http one or a path with .. in it is ignored, and the outlet name prints instead. */
@@ -151,7 +158,10 @@ export function fitLogos(doc: Document) {
 
 /** The whole HTML document for a ticket body (print and the settings preview share it). */
 export function thermalDocument(title: string, body: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(translate(title))}</title>` +
+  // the ticket reads the way the screen that prints it does
+  const page = typeof document === "undefined" ? null : document.documentElement
+  return `<!doctype html><html lang="${esc(page?.lang || "en")}" dir="${page?.dir === "rtl" ? "rtl" : "ltr"}">` +
+    `<head><meta charset="utf-8"><title>${esc(translate(title))}</title>` +
     `<style>${arabicFontCss(500)}${CSS}</style></head><body>${body}</body></html>`
 }
 
@@ -237,7 +247,7 @@ export function kotHtml(o: {
     day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
   })
   const rows = o.items.map((it) =>
-    `<tr><td class="q">${Math.round(it.qty)}×</td>` +
+    `<tr><td class="q">${ltr(`${Math.round(it.qty)}×`)}</td>` +
     `<td class="n">${esc(it.item_name)}` + modLines(it.modifiers) +
     (it.instructions ? `<div class="ins">» ${esc(it.instructions)}</div>` : "") +
     `</td></tr>`).join("")
@@ -256,7 +266,7 @@ export function kotHtml(o: {
     <div class="row"><span class="where">${esc(translate(o.label))}</span><span>${esc(translate(o.order_type || ""))}</span></div>
     <div class="row sm"><span>${esc(o.order)}</span><span>${when}</span></div>
     ${o.customer ? `<div class="sm">${esc(translate("For:"))} ${esc(o.customer)}</div>` : ""}
-    ${o.address ? `<div class="sm">→ ${esc(o.address)}</div>` : ""}
+    ${o.address ? `<div class="sm"><span class="to">→</span> ${esc(o.address)}</div>` : ""}
     <div class="hr"></div>
     <table class="kt"><tr class="h"><td class="q">${esc(translate("Qty"))}</td><td>${esc(translate("Item"))}</td></tr>${rows}</table>
     <div class="hr"></div>
@@ -285,7 +295,7 @@ export function laundryDocketHtml(o: {
     day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
   })
   const rows = o.items.map((it) =>
-    `<tr><td class="q">${Math.round(it.qty)}×</td>` +
+    `<tr><td class="q">${ltr(`${Math.round(it.qty)}×`)}</td>` +
     `<td class="n">${esc(it.item_name)}<div class="sv">${esc(translate(it.service_type))}</div></td></tr>`).join("")
   return `
     <div class="c oname">${esc(o.property_name || translate("Laundry"))}</div>
@@ -300,7 +310,7 @@ export function laundryDocketHtml(o: {
     <div class="hr"></div>
     <table class="kt"><tr class="h"><td class="q">${esc(translate("Qty"))}</td><td>${esc(translate("Item"))}</td></tr>${rows}</table>
     <div class="hr"></div>
-    <div class="sum"><span class="l">${esc(translate("Total"))}</span><span class="v">${cur()}${fmtAmount(o.total)}</span></div>
+    <div class="sum"><span class="l">${esc(translate("Total"))}</span><span class="v">${ltr(`${cur()}${fmtAmount(o.total)}`)}</span></div>
     <div class="hr thick"></div>
     <div class="c sm">${esc(translate("Counted with the guest. Billed to the room."))}</div>`
 }
@@ -393,11 +403,11 @@ export function billHtml(b: BillData, opts: BillOptions = {}) {
       `<td class="r">${esc(translate("Rate"))}</td><td class="a">${esc(translate("Amt"))}</td></tr>` +
       b.items.map((it, i) =>
         `<tr><td class="nm">${esc(it.item_name)}${modLines(it.modifiers)}</td><td class="q">${Math.round(it.qty)}</td>` +
-        `<td class="r">${f(it.rate)}</td><td class="a">${f(fig.lines[i])}</td></tr>`).join("") + `</table>`
+        `<td class="r">${ltr(f(it.rate))}</td><td class="a">${ltr(f(fig.lines[i]))}</td></tr>`).join("") + `</table>`
     : b.items.map((it, i) =>
-      `<div class="it"><div class="n">${esc(it.item_name)}</div>${modLines(it.modifiers)}<div class="row"><span>${Math.round(it.qty)} x ${f(it.rate)}</span>` +
-      `<span class="a num">${f(fig.lines[i])}</span></div></div>`).join("")
-  const sum = (l: string, v: number) => `<span class="l">${l}</span><span class="v">${f(v)}</span>`
+      `<div class="it"><div class="n">${esc(it.item_name)}</div>${modLines(it.modifiers)}<div class="row"><span>${ltr(`${Math.round(it.qty)} x ${f(it.rate)}`)}</span>` +
+      `<span class="a num">${ltr(f(fig.lines[i]))}</span></div></div>`).join("")
+  const sum = (l: string, v: number) => `<span class="l">${l}</span><span class="v">${ltr(f(v))}</span>`
   const n = b.items.length
   const customer = [b.customer_name, b.customer_phone].filter(Boolean).join(" · ")
   const barcode = b.barcode === 0 || b.barcode === false ? "" : code128Svg(b.order)
@@ -408,13 +418,13 @@ export function billHtml(b: BillData, opts: BillOptions = {}) {
   const box = `<div class="box">` +
     (b.statutory ? `<div class="legal">${esc(b.statutory.title)}</div><div class="legal" dir="rtl">${esc(b.statutory.title_ar)}</div>` : "") +
     `<div class="cap">${caption}</div>` +
-    `<div class="big">${esc(sym)}${/\w$/.test(sym) ? " " : ""}${f(fig.total)}</div></div>`
+    `<div class="big">${ltr(`${esc(sym)}${/\w$/.test(sym) ? " " : ""}${f(fig.total)}`)}</div></div>`
   return `
     ${head}
     ${box}
     <div class="row"><span class="where">${esc(label)}</span><span>${esc(translate(b.order_type || ""))}</span></div>
     <div class="row sm"><span>${esc(customer)}</span><span>${esc(translate("KOT #{number}", { number: String(b.kot_no ?? "-") }))}</span></div>
-    ${b.delivery_address ? `<div class="sm">→ ${esc(b.delivery_address)}</div>` : ""}
+    ${b.delivery_address ? `<div class="sm"><span class="to">→</span> ${esc(b.delivery_address)}</div>` : ""}
     <div class="hr"></div>
     ${itemHead}
     ${items}

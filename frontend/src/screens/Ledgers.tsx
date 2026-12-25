@@ -9,6 +9,7 @@ import { fmtMoney } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { CheckCircle2, Info, TriangleAlert } from "lucide-react"
 import { fmtDay } from "../components/financeDates"
+import { PagedRows } from "../components/ui/paged"
 
 const inr = fmtMoney
 /** "Guest ledger", "AR ledger"…: one whole key each, so Arabic gets the right word order. */
@@ -183,14 +184,14 @@ export default function Ledgers() {
             </p>
             <p className="mt-0.5 text-xs">{translate("Open a folio to find the posting that reached one side and not the other.")}</p>
             <ul className="mt-2 flex flex-wrap gap-1.5 text-xs">
-              {(recon?.folios ?? []).map((f) => (
+              <PagedRows rows={recon?.folios ?? []} as="li">{(f) => (
                 <li key={f.folio}>
                   <Link className="inline-block rounded-md border border-amber-300 bg-white px-2 py-1 hover:bg-amber-100"
                     to={`/billing/${encodeURIComponent(f.folio)}`}>
                     {f.folio} · {inr(f.difference)}
                   </Link>
                 </li>
-              ))}
+              )}</PagedRows>
             </ul>
           </div>
         </div>

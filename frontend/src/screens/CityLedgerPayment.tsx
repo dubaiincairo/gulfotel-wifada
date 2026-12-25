@@ -6,6 +6,7 @@ import { Sheet } from "../components/ui/sheet"
 import { fmtMoney, locale, moneyEps, moneyStep, toMoney } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { fmtDay } from "../components/financeDates"
+import { PagedRows } from "../components/ui/paged"
 
 // Record a company's payment against its city ledger (AR) balance. The
 // server (kamra.ledger.city_ledger_settle) decides what it clears; this
@@ -498,12 +499,12 @@ export default function CityLedgerPayment(props: {
             <div>
               <p className="mb-1 text-xs uppercase text-zinc-400">{translate("Recent payments")}</p>
               <ul className="space-y-0.5 text-sm text-zinc-600">
-                {acc.payments.map((p) => (
+                <PagedRows rows={acc.payments} as="li" size={6}>{(p) => (
                   <li key={p.name} className="flex justify-between">
                     <span>{fmtDay(p.posting_date)} · {p.reference ? <bdi>{p.reference}</bdi> : "-"}</span>
                     <span className={`tabular-nums ${p.reverses ? "text-rose-700" : ""}`}>{fmtMoney(p.reverses ? -(p.debit ?? 0) : p.credit)}</span>
                   </li>
-                ))}
+                )}</PagedRows>
               </ul>
             </div>
           ) : null}

@@ -9,6 +9,7 @@ import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
+import { PagedRows } from "../components/ui/paged"
 
 /*  The built-in engines (kamra.engines, #555): how far each may act at this
     property, and what they recommend. Approving runs the action under your
@@ -253,7 +254,7 @@ export default function AgentDecisions({ property }: { property: string }) {
         <p className="py-8 text-center text-sm text-zinc-400">{t("Nothing to review.")}</p>
       ) : (
         <ul className="space-y-2">
-          {rows.map((d) => (
+          <PagedRows rows={rows} as="li">{(d) => (
             <li key={d.name} className="rounded-xl border border-zinc-200 bg-white p-3">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-medium">{t(d.engine_label)}</span>
@@ -306,7 +307,7 @@ export default function AgentDecisions({ property }: { property: string }) {
                 </div>
               )}
             </li>
-          ))}
+          )}</PagedRows>
         </ul>
       )}
     </div>

@@ -6,6 +6,7 @@ import { Button } from "../components/ui/button"
 import { cn } from "../lib/utils"
 import { cur } from "../lib/money"
 import { t as translate, useUILanguage, localName } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 /* Choices: the groups a captain is asked about when a dish goes on the bill -
    milk, ice, extras. A group belongs to one outlet and lists the dishes that
@@ -197,7 +198,7 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
                     <div className="px-2 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wide text-zinc-400">{outletLabel(outlet)}</div>
                   )}
                   <ul className="space-y-1">
-                    {list.map((g) => (
+                    <PagedRows rows={list} as="li">{(g) => (
                       <li key={g.name}>
                         <button onClick={() => edit(g)}
                           className={cn("flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start hover:bg-zinc-50",
@@ -215,7 +216,7 @@ export default function ModifierManager({ onClose, onChanged }: { onClose: () =>
                           <ChevronRight className="size-4 shrink-0 text-zinc-300 rtl:rotate-180" aria-hidden />
                         </button>
                       </li>
-                    ))}
+                    )}</PagedRows>
                   </ul>
                 </div>
               ))}

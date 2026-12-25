@@ -24,6 +24,7 @@ import { frappeFetch } from "../lib/api"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader } from "./ui/card"
+import { LIST_PAGE, Pager } from "./ui/paged"
 import { Switch } from "./ui/switch"
 import ImageField from "./ImageField"
 import ChoiceGroupsField from "./ChoiceGroupsField"
@@ -201,7 +202,7 @@ export interface ScreenConfig {
   searchFields?: string[]
   /** Dropdown filters shown in the toolbar (e.g. status). */
   filters?: FilterSpec[]
-  /** Rows per page (adds pagination when set). */
+  /** Rows per page, when fewer than LIST_PAGE suit the list. */
   pageSize?: number
   /** Date-range filter on this date field (adds From/To pickers). */
   dateFilter?: { field: string; label: string }
@@ -720,7 +721,8 @@ export function ResourceScreen({
   const [dateTo, setDateTo] = useState(() => urlQ.get("to") ?? "")
   const [page, setPage] = useState(0)
 
-  const pageSize = config.pageSize ?? 0
+  const pageSize = Math.min(config.pageSize ?? LIST_PAGE, LIST_PAGE)
+  const [more, setMore] = useState(false)
 
   const fields = Array.from(
     new Set(["name", ...config.columns.map((c) => c.field)]),
@@ -755,11 +757,14 @@ export function ResourceScreen({
       filters: filters.length ? filters : undefined,
       orFilters,
       orderBy: config.orderBy,
-      limit: pageSize || 100,
-      start: pageSize ? page * pageSize : 0,
+      limit: pageSize + 1, // one extra row says whether there is a next page
+      start: page * pageSize,
     })
       .then((r) => {
-        setRows(r)
+        // the last row of the last page was deleted: step back to a page with rows
+        if (!r.length && page > 0) return setPage(page - 1)
+        setMore(r.length > pageSize)
+        setRows(r.slice(0, pageSize))
         setError(null)
       })
       .catch((e) => setError(serverError(e)))
@@ -1200,26 +1205,8 @@ export function ResourceScreen({
             </tbody>
           </table>
         </div>
-        {pageSize > 0 && (page > 0 || rows.length >= pageSize) && (
-          <div className="mt-3 flex items-center justify-between text-sm text-zinc-500">
-            <span>{t("Page {n}", { n: page + 1 })}</span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                disabled={page === 0}
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-              >
-                {t("Prev")}
-              </Button>
-              <Button
-                variant="outline"
-                disabled={rows.length < pageSize}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                {t("Next")}
-              </Button>
-            </div>
-          </div>
+        {(page > 0 || more) && (
+          <Pager className="mt-3" page={page} size={pageSize} shown={rows.length} more={more} onPage={setPage} />
         )}
       </CardContent>
 

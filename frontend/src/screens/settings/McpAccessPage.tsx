@@ -10,6 +10,7 @@ import { useT, uiDateLocale } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
 import { inputCls, Switch } from "./ModulePage"
+import { PagedRows } from "../../components/ui/paged"
 
 
 /** Settings, AI access (MCP): who may connect Claude or another MCP client,
@@ -192,7 +193,7 @@ export function McpAccessPage() {
               value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("Search staff")} />
           </div>
           <ul className="divide-y divide-zinc-100">
-            {shownStaff.map((s) => (
+            <PagedRows rows={shownStaff} as="li">{(s) => (
               <li key={s.user} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-zinc-800">{s.full_name || s.email}</p>
@@ -214,7 +215,7 @@ export function McpAccessPage() {
                   </select>
                 )}
               </li>
-            ))}
+            )}</PagedRows>
             {shownStaff.length === 0 && <li className="py-6 text-center text-sm text-zinc-400">{t("No one matches.")}</li>}
           </ul>
         </CardContent>
@@ -232,7 +233,7 @@ export function McpAccessPage() {
             <p className="py-4 text-sm text-zinc-400">{t("No AI client is connected to this property.")}</p>
           ) : (
             <ul className="divide-y divide-zinc-100">
-              {data.connections.map((c) => (
+              <PagedRows rows={data.connections} as="li">{(c) => (
                 <li key={c.name} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium text-zinc-800">{c.client_name} · {c.full_name}</p>
@@ -247,7 +248,7 @@ export function McpAccessPage() {
                     <Unplug className="size-4" aria-hidden />{t("Disconnect")}
                   </Button>
                 </li>
-              ))}
+              )}</PagedRows>
             </ul>
           )}
           <p className="mt-3 text-xs text-zinc-500">
@@ -270,7 +271,7 @@ export function McpAccessPage() {
           <input className={inputCls} placeholder={t("Find a tool")} value={toolQ}
             onChange={(e) => setToolQ(e.target.value)} aria-label={t("Find a tool")} />
           <ul className="grid max-h-80 gap-1 overflow-y-auto sm:grid-cols-2">
-            {shownTools.map((tool) => (
+            <PagedRows rows={shownTools} as="li">{(tool) => (
               <li key={tool.name} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-zinc-50">
                 <span className="min-w-0 truncate text-sm">
                   <code dir="ltr" className="text-xs">{tool.name}</code>
@@ -280,7 +281,7 @@ export function McpAccessPage() {
                 <Switch on={!blocked.has(tool.name)} label={tool.name} disabled={busy === "policy"}
                   onToggle={() => toggleTool(tool.name)} />
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         </CardContent>
       </Card>

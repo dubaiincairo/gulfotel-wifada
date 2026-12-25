@@ -131,6 +131,12 @@ for (const bad of ["", "http://example.com/logo.png", "javascript:alert(1)", "da
 }
 // a large logo cannot print at full size even before it has loaded
 const css = thermalDocument("t", "")
+assert.match(css, /<html lang="en" dir="ltr">/, "an English ticket reads left to right")
+globalThis.document = { documentElement: { lang: "ar", dir: "rtl" } }
+assert.match(thermalDocument("t", ""), /<html lang="ar" dir="rtl">/, "an Arabic ticket reads right to left")
+delete globalThis.document
+assert.ok(!/(text-align|padding|margin)[^;:]*(-left|-right|: (left|right))\b/.test(css), "no fixed side in the ticket layout")
+assert.match(billHtml(bill({ discount_amount: 5 })), /<bdi dir="ltr">-5\.00<\/bdi>/, "figures keep their own direction")
 // Gulfotel: Arabic on receipts and screens keeps its own font after a merge of Kamra
 assert.match(css, /@font-face\{font-family:"IBM Plex Sans Arabic"[^}]*U\+0600-06FF/, "receipts carry the Arabic font")
 assert.match(css, /Inconsolata, "Saudi Riyal", "IBM Plex Sans Arabic", "Courier New"/, "receipts use the riyal and Arabic fonts")

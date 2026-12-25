@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cur, fmtAmount } from "../lib/money"
 import { t as translate, tn, useUILanguage, uiDateLocale } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 const inr = (n: number) =>
   fmtAmount(n || 0)
@@ -162,7 +163,7 @@ function BudgetVsActual() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {data.rows.map((r) => (
+              <PagedRows rows={data.rows}>{(r) => (
                 <tr key={r.key}>
                   <td className="py-2.5 pe-3 font-medium">{translate(METRIC_LABELS[r.key] ?? r.metric)}</td>
                   <td className="py-2.5 pe-3 text-end tabular-nums">
@@ -210,7 +211,7 @@ function BudgetVsActual() {
                     )}
                   </td>
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
           </table>
           </div>
@@ -350,7 +351,7 @@ function Contribution() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {data.rows.map((r) => (
+              <PagedRows rows={data.rows}>{(r) => (
                 <tr key={r.label}>
                   <td className="py-2.5 pe-3 font-medium">{by === "source" || r.label === "Direct" ? sourceLabel(r.label) : <bdi>{r.label}</bdi>}</td>
                   <td className="py-2.5 pe-3 text-end tabular-nums">{r.bookings}</td>
@@ -369,7 +370,7 @@ function Contribution() {
                     </div>
                   </td>
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
             <tfoot>
               <tr className="border-t border-zinc-200 font-semibold">

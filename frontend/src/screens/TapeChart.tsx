@@ -20,6 +20,7 @@ import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
 import RoomChangeDialog from "../components/RoomChangeDialog"
 import HoldCountdown, { holdLeftText } from "../components/HoldCountdown"
+import { PagedRows } from "../components/ui/paged"
 
 
 /** The tape chart: rooms × dates, bookings as bars. Click a bar to open the
@@ -882,7 +883,7 @@ export default function TapeChart() {
             <p className="text-sm text-zinc-400">{t("Nothing is waiting in these dates.")}</p>
           )}
           <ul className="space-y-2">
-            {waiting.map((w) => (
+            <PagedRows rows={waiting} as="li" size={6}>{(w) => (
               <li key={w.name}
                 onPointerDown={(ev) => canBook && beginListDrag(ev, w)}
                 className={cn("rounded-lg border px-2.5 py-2 text-sm select-none",
@@ -912,7 +913,7 @@ export default function TapeChart() {
                   </Link>
                 </div>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         </aside>
       )}

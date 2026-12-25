@@ -283,8 +283,10 @@ def _quote_pdf(doc, html: str) -> dict | None:
 	PDFs (no wkhtmltopdf): the email still goes, with the quote in its body."""
 	try:
 		from frappe.utils.pdf import get_pdf
+
+		from kamra.document_fonts import with_fonts
 		name = f"{doc.quote_number or doc.name}-v{int(doc.quote_version or 0)}.pdf"
-		return {"fname": name.replace("/", "-"), "fcontent": get_pdf(html)}
+		return {"fname": name.replace("/", "-"), "fcontent": get_pdf(with_fonts(html, pdf=True))}
 	except Exception:
 		frappe.log_error(title="Banquet: quotation PDF not rendered")
 		return None

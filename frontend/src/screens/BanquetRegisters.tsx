@@ -26,6 +26,7 @@ import {
 } from "./banquet/shared"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { downloadCsv, type Cell } from "../lib/csv"
+import { PagedRows } from "../components/ui/paged"
 
 const REGISTERS = [
   ["functions", "Functions", "Everything booked in the period"],
@@ -217,7 +218,7 @@ function FunctionList({
           </tr>
         </thead>
         <tbody>
-          {data.rows.map((r) => (
+          <PagedRows rows={data.rows}>{(r) => (
             <tr
               key={r.name}
               onClick={() => onOpen(r.name)}
@@ -263,7 +264,7 @@ function FunctionList({
                 <StatusPill status={r.status} />
               </td>
             </tr>
-          ))}
+          )}</PagedRows>
         </tbody>
       </table>
     </div>
@@ -288,7 +289,7 @@ function CashBook({ data }: { data: BanquetRegister }) {
             </tr>
           </thead>
           <tbody>
-            {data.rows.map((r, i) => (
+            <PagedRows rows={data.rows}>{(r, i) => (
               <tr key={i} className="border-b border-zinc-100">
                 <td className="py-1.5 pe-3 whitespace-nowrap tabular-nums text-zinc-500">
                   {r.receipt_date}
@@ -307,7 +308,7 @@ function CashBook({ data }: { data: BanquetRegister }) {
                   {inr(r.signed_amount ?? r.amount)}
                 </td>
               </tr>
-            ))}
+            )}</PagedRows>
           </tbody>
         </table>
       </div>

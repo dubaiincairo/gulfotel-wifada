@@ -23,6 +23,7 @@ import {
   type Rate,
   type Room,
 } from "./laundry/shared"
+import { CARD_PAGE, PagedRows } from "../components/ui/paged"
 
 
 /** Desktop home for the full laundry module: the operational board (pickup →
@@ -340,9 +341,9 @@ export default function Laundry() {
         {translate(title)} ({orders.length})
       </p>
       <ul className="space-y-3">
-        {orders.map((o) => (
+        <PagedRows rows={orders} as="li" size={CARD_PAGE}>{(o) => (
           <OrderCard key={o.name} o={o} />
-        ))}
+        )}</PagedRows>
         {orders.length === 0 && (
           <li className="rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-400">
             {translate(empty)}
@@ -1008,7 +1009,7 @@ function PriceMenu({
               </tr>
             </thead>
             <tbody>
-              {rates.map((r) => (
+              <PagedRows rows={rates}>{(r) => (
                 <tr key={r.name} className="border-t border-zinc-100">
                   <td className="py-1.5 font-medium">{r.item_name}</td>
                   <td className="text-zinc-500">{translate(r.service_type)}</td>
@@ -1048,7 +1049,7 @@ function PriceMenu({
                     </td>
                   )}
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
           </table>
         )}
@@ -1155,7 +1156,7 @@ function Billing({
               </tr>
             </thead>
             <tbody>
-              {recent.map((o) => (
+              <PagedRows rows={recent}>{(o) => (
                 <tr key={o.name} className="border-t border-zinc-100">
                   <td className="py-1.5 font-medium tabular-nums">
                     {o.room_no}
@@ -1193,7 +1194,7 @@ function Billing({
                     )}
                   </td>
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
           </table>
         )}

@@ -11,6 +11,7 @@ import { useT, t as translate, localName } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { StatCard } from "./ui/stat-card"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
+import { PagedRows } from "./ui/paged"
 
 
 type SortKey = "nights" | "occupancy_pct" | "revenue" | "out_of_service_nights" | "avg_clean_minutes"
@@ -176,7 +177,7 @@ export default function RoomInsights(props: { onOpenRoom: (room: string) => void
               </div>
               {/* phones: one card per room */}
               <ul className="divide-y divide-zinc-100 md:hidden">
-                {sorted.map((r) => (
+                <PagedRows rows={sorted} as="li">{(r) => (
                   <li key={r.room}>
                     <button
                       className="flex w-full items-center gap-3 py-2.5 text-start"
@@ -199,7 +200,7 @@ export default function RoomInsights(props: { onOpenRoom: (room: string) => void
                       )}
                     </button>
                   </li>
-                ))}
+                )}</PagedRows>
               </ul>
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full text-sm">
@@ -217,7 +218,7 @@ export default function RoomInsights(props: { onOpenRoom: (room: string) => void
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
-                    {sorted.map((r) => (
+                    <PagedRows rows={sorted}>{(r) => (
                       <tr
                         key={r.room}
                         className="cursor-pointer hover:bg-zinc-50"
@@ -239,7 +240,7 @@ export default function RoomInsights(props: { onOpenRoom: (room: string) => void
                             : t("{n} min", { n: Math.round(r.avg_clean_minutes) })}
                         </td>
                       </tr>
-                    ))}
+                    )}</PagedRows>
                   </tbody>
                 </table>
               </div>
@@ -277,7 +278,7 @@ function TopList(props: { title: string; rows: InsightRoom[]; onOpen: (room: str
           <p className="text-sm text-zinc-400">{t("No rooms yet.")}</p>
         ) : (
           <ul className="divide-y divide-zinc-100">
-            {props.rows.map((r) => (
+            <PagedRows rows={props.rows} as="li">{(r) => (
               <li key={r.room}>
                 <button
                   onClick={() => props.onOpen(r.room)}
@@ -292,7 +293,7 @@ function TopList(props: { title: string; rows: InsightRoom[]; onOpen: (room: str
                   </span>
                 </button>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         )}
       </CardContent>

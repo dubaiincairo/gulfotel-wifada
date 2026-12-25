@@ -11,6 +11,7 @@ import { fmtMoney } from "../lib/money"
 import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
+import { PagedRows } from "./ui/paged"
 
 export interface DeskFeatures {
   turnaways: boolean
@@ -152,7 +153,7 @@ export function HouseAccountsCard() {
         {error && <p className="text-xs text-rose-600">{error}</p>}
         {rows.length ? (
           <ul className="divide-y divide-zinc-100 text-sm">
-            {rows.map((r) => (
+            <PagedRows rows={rows} as="li">{(r) => (
               <li key={r.name}>
                 <button type="button" className="flex w-full items-center justify-between gap-3 py-1.5 text-start hover:bg-zinc-50"
                   onClick={() => navigate(`/billing/${encodeURIComponent(r.name)}`)}>
@@ -160,7 +161,7 @@ export function HouseAccountsCard() {
                   <span className="text-xs text-zinc-500">{t("Owed: {amt}", { amt: fmtMoney(r.balance) })}</span>
                 </button>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         ) : (
           <p className="text-xs text-zinc-400">{t("No open house accounts.")}</p>
@@ -274,7 +275,7 @@ export function LoyaltyPoints(props: {
       )}
       {showHistory && acc && (
         <ul className="mt-1 divide-y divide-zinc-100 text-xs">
-          {acc.history.map((h) => (
+          <PagedRows rows={acc.history} as="li" size={6}>{(h) => (
             <li key={h.name} className="flex flex-wrap justify-between gap-2 py-1">
               <span className="text-zinc-500">{String(h.creation).slice(0, 10)}</span>
               <span className="flex-1">
@@ -286,7 +287,7 @@ export function LoyaltyPoints(props: {
                 {h.points > 0 ? `+${h.points}` : h.points}
               </span>
             </li>
-          ))}
+          )}</PagedRows>
         </ul>
       )}
     </div>

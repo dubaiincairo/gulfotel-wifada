@@ -577,6 +577,9 @@ page_renderer = [
 	"kamra.gulfotel_sso.PortalLoginRenderer",
 ]
 
+# Gulfotel: Arabic emails carry the Arabic font (kamra/document_fonts.py)
+make_email_body_message = ["kamra.document_fonts.email_fonts"]
+
 # Request Events
 # ----------------
 # Preserve AioSell's Basic-auth header for the channel webhook before Frappe's

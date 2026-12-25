@@ -14,6 +14,7 @@ import { useAuth } from "../lib/auth"
 import { useT, localName } from "../lib/i18n"
 import RecreationReports from "./RecreationReports"
 import { MemberActions, TherapistDay, TherapistSetup, type MemberInfo, type Therapist, type Treatment } from "./RecreationSpa"
+import { PagedRows } from "../components/ui/paged"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
 const CATEGORIES = ["Gym", "Pool", "Spa", "Sauna", "Steam", "Yoga", "Court", "Other"]
@@ -234,12 +235,12 @@ function ExpiringList({ rows, onPick }: { rows: Expiring[]; onPick?: (customer: 
     <div className={card + " text-sm"}>
       <h2 className="font-semibold">{t("Ending in the next 7 days")}</h2>
       <ul className="divide-y divide-zinc-100">
-        {rows.map((m) => (
+        <PagedRows rows={rows} as="li" size={6}>{(m) => (
           <li key={m.name} className="flex items-center justify-between gap-2 py-1.5">
             <span>{m.customer_name} · {m.plan_name} · {m.ends_on}</span>
             {onPick && <button type="button" className="underline" onClick={() => onPick(m.customer)}>{t("Open")}</button>}
           </li>
-        ))}
+        )}</PagedRows>
       </ul>
     </div>
   )
@@ -384,7 +385,7 @@ function FacilityDesk({ property, desk, admin, reload, onError, onReceipt }: {
       <div className="space-y-2">
         <h2 className="text-sm font-semibold">{t("Inside now")}</h2>
         <ul className="space-y-2">
-          {desk.visits.map((v) => (
+          <PagedRows rows={desk.visits} as="li">{(v) => (
             <li key={v.name} className="flex items-center justify-between rounded-2xl border border-zinc-200 bg-white p-3 text-sm">
               <div>
                 <div className="font-medium">{v.who}</div>
@@ -395,7 +396,7 @@ function FacilityDesk({ property, desk, admin, reload, onError, onReceipt }: {
                 {t("Check out")}
               </button>
             </li>
-          ))}
+          )}</PagedRows>
           {!desk.visits.length && <li className="text-sm text-zinc-400">{t("Nobody is inside.")}</li>}
         </ul>
       </div>
@@ -703,7 +704,7 @@ function Schedule({ property, facilities, stays, customers, onError, onReceipt }
           </select>
         </div>
         <ul className="divide-y divide-zinc-100">
-          {rows.map((b) => (
+          <PagedRows rows={rows} as="li" size={6}>{(b) => (
             <li key={b.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div>
                 <div className="font-medium">
@@ -729,7 +730,7 @@ function Schedule({ property, facilities, stays, customers, onError, onReceipt }
                 </span>
               )}
             </li>
-          ))}
+          )}</PagedRows>
           {!rows.length && <li className="py-2 text-zinc-400">{t("No bookings.")}</li>}
         </ul>
       </div>
@@ -891,7 +892,7 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
             )}
           </div>
           <ul className="space-y-2">
-            {ledger.memberships.map((m) => (
+            <PagedRows rows={ledger.memberships} as="li">{(m) => (
               <li key={m.name} className="rounded-lg border border-zinc-200 p-2">
                 <MembershipLine m={m} />
                 {m.frozen_on && <p className="text-xs text-zinc-500">{t("Frozen since {v0}", { v0: m.frozen_on })}</p>}
@@ -911,14 +912,14 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
                 </div>
                 <MemberActions m={m} customers={customers.filter((c) => c.name !== customer)} admin={admin} busy={busy} act={act} note={note} />
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
           <table className="w-full text-start">
             <thead className="text-xs uppercase text-zinc-400">
               <tr><th className="py-1">{t("Date")}</th><th>{t("What")}</th><th className="text-end">{t("Charged")}</th><th className="text-end">{t("Paid")}</th><th /></tr>
             </thead>
             <tbody>
-              {ledger.entries.map((e) => (
+              <PagedRows rows={ledger.entries}>{(e) => (
                 <tr key={e.ref} className="border-t border-zinc-100">
                   <td className="py-1.5">{e.at.slice(0, 10)}</td>
                   <td>
@@ -932,7 +933,7 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
                     {e.paid > 0 && <button type="button" className="underline" onClick={() => onReceipt(e.ref)}>{t("Receipt")}</button>}
                   </td>
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
           </table>
           <p className="text-zinc-600">
@@ -964,7 +965,7 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
   return (
     <div className="space-y-4">
       <ul className="grid gap-2 sm:grid-cols-2">
-        {plans.map((p) => (
+        <PagedRows rows={plans} as="li">{(p) => (
           <li key={p.name} className="rounded-2xl border border-zinc-200 bg-white p-3 text-sm">
             <div className="font-medium">{p.plan_name}</div>
             <div className="text-zinc-500">
@@ -973,7 +974,7 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
             <div className="text-zinc-500">{p.facilities.length ? p.facilities.map(facName).join(", ") : t("Every facility")}</div>
             {(p.members_allowed ?? 0) > 1 && <div className="text-zinc-500">{t("Family: covers {n} people", { n: p.members_allowed ?? 0 })}</div>}
           </li>
-        ))}
+        )}</PagedRows>
         {!plans.length && <li className="text-sm text-zinc-400">{t("No plans yet.")}</li>}
       </ul>
       {admin && (

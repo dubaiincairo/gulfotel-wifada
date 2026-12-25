@@ -37,6 +37,7 @@ import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
 import { HkMediaView } from "./HkMedia"
 import { GuestRequests, StayBilling } from "./RoomStayPanels"
+import { PagedRows } from "./ui/paged"
 
 
 export type RoomTab =
@@ -714,7 +715,7 @@ function AvailabilityTab({ room }: { room: string }) {
           {stays.length > 0 && (
             <Section title={t("Bookings in this period")}>
               <ul className="divide-y divide-zinc-100">
-                {stays.map((c) => {
+                <PagedRows rows={stays} as="li" size={6}>{(c) => {
                   const nights = a.cells.filter((x) => x.reservation === c.reservation).length
                   return (
                     <li key={c.reservation} className="flex items-center justify-between gap-2 py-2 text-sm">
@@ -725,7 +726,7 @@ function AvailabilityTab({ room }: { room: string }) {
                       </span>
                     </li>
                   )
-                })}
+                }}</PagedRows>
               </ul>
             </Section>
           )}
@@ -756,7 +757,7 @@ function HistoryTab({ room }: { room: string }) {
           <Empty>{t("No stays recorded in this room yet.")}</Empty>
         ) : (
           <ul className="divide-y divide-zinc-100">
-            {h.stays.map((s) => (
+            <PagedRows rows={h.stays} as="li" size={6}>{(s) => (
               <li key={s.name} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-2.5">
                 <div className="min-w-0">
                   <div className="truncate font-medium text-zinc-800 rtl:text-right" dir="auto">{s.guest_name}</div>
@@ -783,7 +784,7 @@ function HistoryTab({ room }: { room: string }) {
                   </div>
                 )}
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         )}
       </Section>
@@ -793,7 +794,7 @@ function HistoryTab({ room }: { room: string }) {
           <Empty>{t("No housekeeping work recorded yet.")}</Empty>
         ) : (
           <ul className="divide-y divide-zinc-100">
-            {h.housekeeping.map((x) => (
+            <PagedRows rows={h.housekeeping} as="li" size={6}>{(x) => (
               <li key={x.task} className="py-2.5 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-zinc-800">{t(x.type)}</span>
@@ -820,7 +821,7 @@ function HistoryTab({ room }: { room: string }) {
                     ` · ${t("Inspected by {who}, {when}", { who: x.inspected_by, when: when(x.inspected_at) })}`}
                 </div>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         )}
         {h.status_changes.length > 0 && (
@@ -829,11 +830,11 @@ function HistoryTab({ room }: { room: string }) {
               {t("Status changes ({n})", { n: h.status_changes.length })}
             </summary>
             <ul className="mt-1 space-y-1 text-xs text-zinc-600">
-              {h.status_changes.map((x, i) => (
+              <PagedRows rows={h.status_changes} as="li" size={6}>{(x, i) => (
                 <li key={i}>
                   <span dir="ltr">{x.change}</span> · {x.by} · {when(x.at)}
                 </li>
-              ))}
+              )}</PagedRows>
             </ul>
           </details>
         )}
@@ -844,7 +845,7 @@ function HistoryTab({ room }: { room: string }) {
           <Empty>{t("No tickets for this room.")}</Empty>
         ) : (
           <ul className="divide-y divide-zinc-100">
-            {h.tickets.map((x) => (
+            <PagedRows rows={h.tickets} as="li" size={6}>{(x) => (
               <li key={x.name} className="py-2.5 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium text-zinc-800">{x.subject}</span>
@@ -866,7 +867,7 @@ function HistoryTab({ room }: { room: string }) {
                   {x.resolved_on && ` · ${t("resolved {when}", { when: when(x.resolved_on) })}`}
                 </div>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         )}
       </Section>
@@ -876,7 +877,7 @@ function HistoryTab({ room }: { room: string }) {
           <Empty>{t("No guest was moved into or out of this room.")}</Empty>
         ) : (
           <ul className="divide-y divide-zinc-100">
-            {h.moves.map((m, i) => (
+            <PagedRows rows={h.moves} as="li" size={6}>{(m, i) => (
               <li key={i} className="py-2.5 text-sm">
                 <div className="font-medium text-zinc-800">
                   {m.direction === "in"
@@ -894,7 +895,7 @@ function HistoryTab({ room }: { room: string }) {
                   {m.note && ` · ${m.note}`}
                 </div>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         )}
       </Section>

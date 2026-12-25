@@ -11,6 +11,7 @@ import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
+import { PagedRows } from "./ui/paged"
 
 const inputCls = "rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm"
 
@@ -68,7 +69,7 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
           </div>
         ) : null}
         <ul className="divide-y divide-zinc-100">
-          {data.detected.map((d) => (
+          <PagedRows rows={data.detected} as="li" size={6}>{(d) => (
             <li key={d.room_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
                 <b>{d.room}</b> · {translate(d.issue)}
@@ -81,8 +82,8 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
                 {t("Open case")}
               </Button>
             </li>
-          ))}
-          {data.cases.map((c) => (
+          )}</PagedRows>
+          <PagedRows rows={data.cases} as="li" size={6}>{(c) => (
             <li key={c.name} className="py-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>
@@ -108,7 +109,7 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
                 </div>
               ) : null}
             </li>
-          ))}
+          )}</PagedRows>
         </ul>
       </CardContent>
     </Card>
@@ -153,7 +154,7 @@ export function InspectionQuality() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            <PagedRows rows={rows}>{(r) => (
               <tr key={r.key ?? "-"} className="border-t border-zinc-100">
                 <td className="py-1.5 pe-3">{r.label || t("Unassigned")}</td>
                 <td className="py-1.5 pe-3 text-end tabular-nums">{r.inspected}</td>
@@ -163,7 +164,7 @@ export function InspectionQuality() {
                   {r.avg_turn_minutes == null ? "-" : t("{n} min", { n: Math.round(r.avg_turn_minutes) })}
                 </td>
               </tr>
-            ))}
+            )}</PagedRows>
           </tbody>
         </table>
       </CardContent>

@@ -24,6 +24,7 @@ import {
 import { Button } from "../components/ui/button"
 import { Sheet } from "../components/ui/sheet"
 import { RoomCount } from "../components/RoomCount"
+import { PagedRows } from "../components/ui/paged"
 
 type Row = { name: string; group: string; quantity: string }
 type Editing = {
@@ -354,7 +355,7 @@ export default function RoomAssets() {
               </tr>
             </thead>
             <tbody>
-              {data.rooms.map((r) => {
+              <PagedRows rows={data.rooms}>{(r) => {
                 const last = data.last_count[r.name]
                 const short = last?.short ?? {}
                 return (
@@ -429,7 +430,7 @@ export default function RoomAssets() {
                     })}
                   </tr>
                 )
-              })}
+              }}</PagedRows>
             </tbody>
           </table>
         </div>

@@ -39,6 +39,7 @@ import { useT, t as translate, localName } from "../lib/i18n"
 import { billLabel } from "./pos/billLabel"
 import { docsUrl } from "../components/InfoTip"
 import { cardArgs } from "../lib/cardNetwork"
+import { PagedRows } from "../components/ui/paged"
 
 
 interface MenuItem {
@@ -1423,7 +1424,7 @@ export default function POS() {
                   <div className="mb-2">
                     <p className="mb-1 text-[10px] font-semibold uppercase text-amber-700">{t("Open, not sent to kitchen")}</p>
                     <ul className="space-y-1">
-                      {runningBills.map((o) => (
+                      <PagedRows rows={runningBills} as="li">{(o) => (
                         <li key={o.name}>
                           <button onClick={() => openTab(o.name)}
                             className={cn("flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs",
@@ -1444,7 +1445,7 @@ export default function POS() {
                             </span>
                           </button>
                         </li>
-                      ))}
+                      )}</PagedRows>
                     </ul>
                     {runningBills.some((o) => o.stale) && (
                       <p className="mt-1 text-[11px] text-rose-700">{t("Red bills were never sent. Send them, or cancel with a reason.")}</p>
@@ -1455,7 +1456,7 @@ export default function POS() {
                   <div>
                     <p className="mb-1 text-[10px] font-semibold uppercase text-sky-700">{t("In kitchen / not settled")}</p>
                     <ul className="space-y-1">
-                      {kitchenBills.map((o) => (
+                      <PagedRows rows={kitchenBills} as="li">{(o) => (
                         <li key={o.name}>
                           <button onClick={() => openTab(o.name)}
                             className={"flex w-full items-center justify-between rounded-lg border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs " +
@@ -1469,7 +1470,7 @@ export default function POS() {
                             </span>
                           </button>
                         </li>
-                      ))}
+                      )}</PagedRows>
                     </ul>
                   </div>
                 )}
@@ -1485,7 +1486,7 @@ export default function POS() {
                 </button>
               </div>
               <ul className="space-y-1">
-                {recent.map((r) => (
+                <PagedRows rows={recent} as="li">{(r) => (
                   <li key={r.name}>
                     <button onClick={() => r.open ? openTab(r.name) : (setTablesOpen(false), setPanel("orders"))}
                       className={"flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-start text-xs " +
@@ -1505,7 +1506,7 @@ export default function POS() {
                       </span>
                     </button>
                   </li>
-                ))}
+                )}</PagedRows>
                 {recent.length === 0 && <p className="py-2 text-center text-xs text-zinc-400">{t("No orders yet today.")}</p>}
               </ul>
             </div>

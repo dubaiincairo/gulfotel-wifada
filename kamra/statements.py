@@ -26,7 +26,7 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from kamra.authz import assert_property_access, require_perm, require_roles
-from kamra.localization import RIYAL_SIGN, display_symbol, riyal_font_css
+from kamra.localization import display_symbol
 
 # (stage, days past the due date it starts), latest stage first
 STAGES = (("late", 15), ("due", 0), ("pre", -3))
@@ -130,14 +130,6 @@ def statement_html(st: dict, lang: str = "en") -> str:
 	return _page_html(_tr("Statement of account", lang), meta, body, lang)
 
 
-def _with_riyal_font(html: str) -> str:
-	"""Gulfotel: an email that shows the riyal sign carries a font for it,
-	for mail apps that take one (others use the reader's own fonts)."""
-	if RIYAL_SIGN not in html:
-		return html
-	return f'<style>{riyal_font_css()}</style><div style="font-family:\'Saudi Riyal\',sans-serif">{html}</div>'
-
-
 def _filename(st: dict) -> str:
 	safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in st["company"])[:40]
 	return f"Statement_{safe}_{st['as_of']}.html"
@@ -152,7 +144,7 @@ def _send(st: dict, recipients: list[str], subject: str, lines: list[str],
 		_tr("Your statement of account is attached.", lang), st["property_name"]])
 	frappe.sendmail(
 		recipients=recipients, subject=subject,
-		message=_with_riyal_font(f'<div dir="{"rtl" if lang == "ar" else "ltr"}">{paras}</div>'),
+		message=f'<div dir="{"rtl" if lang == "ar" else "ltr"}">{paras}</div>',
 		attachments=[{"fname": _filename(st),
 		              "fcontent": statement_html(st, lang).encode("utf-8")}])
 
@@ -415,7 +407,7 @@ def email_monthly_bill(account: str, month: str, recipients: str | None = None,
 	frappe.sendmail(
 		recipients=emails,
 		subject=_tr("{0} bill from {1}", lang).format(mb["month"], mb["property_name"]),
-		message=_with_riyal_font(f'<div dir="{"rtl" if lang == "ar" else "ltr"}">{paras}</div>'),
+		message=f'<div dir="{"rtl" if lang == "ar" else "ltr"}">{paras}</div>',
 		attachments=[{"fname": f"{mb['number']}.html",
 		              "fcontent": monthly_bill_html(mb, lang).encode("utf-8")}])
 	from kamra.savings import log_action

@@ -15,6 +15,7 @@ import { useCashierAuth } from "../lib/cashierAuth"
 import { cur, useLocale, fmtAmount, moneyStep } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { PagedRows } from "./ui/paged"
 
 
 export interface SecurityDepositState {
@@ -221,7 +222,7 @@ export default function SecurityDepositPanel(props: {
 
       {d.history.length > 0 && (
         <ul className="mt-2 space-y-1 text-xs text-zinc-600">
-          {d.history.map((h, i) => (
+          <PagedRows rows={d.history} as="li" size={6}>{(h, i) => (
             <li key={i} className="flex justify-between gap-3">
               <span className="min-w-0 truncate">
                 {h.date} · {t(h.kind)}
@@ -230,7 +231,7 @@ export default function SecurityDepositPanel(props: {
               </span>
               <span className="shrink-0 tabular-nums">{fmt(h.amount)}</span>
             </li>
-          ))}
+          )}</PagedRows>
         </ul>
       )}
 

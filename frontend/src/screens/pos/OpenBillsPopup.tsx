@@ -11,6 +11,7 @@ import { cur, fmtAmount } from "../../lib/money"
 import { useT, t as translate } from "../../lib/i18n"
 import { billLabel } from "./billLabel"
 import WaitingBadge from "./WaitingBadge"
+import { PagedRows } from "../../components/ui/paged"
 
 
 export interface OpenBillRow {
@@ -132,7 +133,7 @@ export default function OpenBillsPopup({
           {/* all open bills */}
           <div className="max-h-[38%] shrink-0 overflow-y-auto border-b border-zinc-100 p-3 md:max-h-none md:w-[17rem] md:border-b-0 md:border-e md:p-4 xl:w-[19rem]">
             <ul className="grid grid-cols-2 gap-2 md:grid-cols-1">
-              {open.map((o) => {
+              <PagedRows rows={open} as="li">{(o) => {
                 const tone = !o.kot_fired
                   ? o.stale
                     ? "border-rose-400 bg-rose-50"
@@ -171,7 +172,7 @@ export default function OpenBillsPopup({
                     </button>
                   </li>
                 )
-              })}
+              }}</PagedRows>
             </ul>
             {open.length === 0 && (
               <p className="py-8 text-center text-sm text-zinc-400">{t("No open bills.")}</p>

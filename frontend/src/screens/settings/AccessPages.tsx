@@ -27,6 +27,7 @@ import {
   type StaffRow,
 } from "./api"
 import { inputCls, Switch } from "./ModulePage"
+import { PagedRows } from "../../components/ui/paged"
 
 
 const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
@@ -249,7 +250,7 @@ export function StaffPage() {
           <p className="py-10 text-center text-sm text-zinc-400">{t("No one matches.")}</p>
         ) : (
           <ul className="divide-y divide-zinc-100">
-            {shown.map((r) => {
+            <PagedRows rows={shown} as="li">{(r) => {
               const seen = lastSeen(r.last_active || r.last_login)
               return (
                 <li
@@ -348,7 +349,7 @@ export function StaffPage() {
                   </div>
                 </li>
               )
-            })}
+            }}</PagedRows>
           </ul>
         )}
       </Card>

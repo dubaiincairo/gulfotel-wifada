@@ -17,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
+import { PagedRows } from "../components/ui/paged"
 
 const inr = (n: unknown) =>
   fmtAmount(n ?? 0)
@@ -98,7 +99,7 @@ export default function Billing() {
               </button>
             </div>
             <ul className="divide-y divide-zinc-100 text-sm">
-              {auditRuns.map((r) => (
+              <PagedRows rows={auditRuns} as="li" size={6}>{(r) => (
                 <li
                   key={r.name}
                   className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1.5"
@@ -132,7 +133,7 @@ export default function Billing() {
                     <span className="text-xs text-zinc-300">{t("No pack")}</span>
                   )}
                 </li>
-              ))}
+              )}</PagedRows>
             </ul>
           </CardContent>
         )}
@@ -215,7 +216,7 @@ export default function Billing() {
                     <td colSpan={7} className="py-6 text-center text-zinc-400">{t("Loading…")}</td>
                   </tr>
                 )}
-                {(folios ?? []).map((f) => (
+                <PagedRows rows={folios ?? []}>{(f) => (
                   <tr
                     key={f.name}
                     className="cursor-pointer hover:bg-zinc-50"
@@ -249,7 +250,7 @@ export default function Billing() {
                       )}
                     </td>
                   </tr>
-                ))}
+                )}</PagedRows>
                 {folios !== null && folios.length === 0 && !foliosErr && (
                   <tr>
                     <td colSpan={7} className="py-6 text-center text-zinc-400">

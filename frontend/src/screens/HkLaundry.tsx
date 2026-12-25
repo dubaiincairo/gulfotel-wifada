@@ -13,6 +13,7 @@ import {
   type Room,
 } from "./laundry/shared"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 /** The laundry side of the housekeeping phone app: pickup queue, counting
  * the bag with the guest, tracking what's out, and returning it piece by
@@ -165,7 +166,7 @@ export default function HkLaundry({ rooms }: { rooms: Room[] }) {
         <>
           <p className="px-1 text-sm font-medium text-zinc-500">{translate("Recent")}</p>
           <ul className="space-y-1">
-            {(board?.recent ?? []).map((o) => (
+            <PagedRows rows={board?.recent ?? []} as="li">{(o) => (
               <li key={o.name} className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-sm">
                 <span className="text-zinc-600">
                   {o.room_no} · {o.guest_name || o.name}
@@ -176,7 +177,7 @@ export default function HkLaundry({ rooms }: { rooms: Room[] }) {
                   {o.total > 0 && <span className="tabular-nums font-medium">{cur()}{inr(o.total)}</span>}
                 </span>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         </>
       )}

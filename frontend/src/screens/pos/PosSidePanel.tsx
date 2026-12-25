@@ -26,6 +26,7 @@ import RefundDialog from "./RefundDialog"
 import VoidApproval, { type VoidArgs } from "./VoidApproval"
 import { useCashierAuth } from "../../lib/cashierAuth"
 import WaitingBadge from "./WaitingBadge"
+import { PagedRows } from "../../components/ui/paged"
 
 
 export type ListState = "open" | "sent" | "paid" | "room" | "company" | "nc" | "closed" | "cancelled"
@@ -466,7 +467,7 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
         <>
           {/* compact cards on phone */}
           <ul className="space-y-1.5 md:hidden">
-            {rows.map((r) => (
+            <PagedRows rows={rows} as="li">{(r) => (
               <li key={r.name}>
                 <button type="button"
                   onClick={() => (r.state === "open" || r.state === "sent") ? onOpenBill(r.name) : setViewing(r.name)}
@@ -492,7 +493,7 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
                   </div>
                 </button>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
           {/* wide table on tablet+ */}
           <div className="hidden min-h-0 flex-1 overflow-auto rounded-xl border border-zinc-200 bg-white md:block">
@@ -512,7 +513,7 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                <PagedRows rows={rows}>{(r) => (
                   <tr key={r.name}
                     onClick={() => (r.state === "open" || r.state === "sent") ? onOpenBill(r.name) : setViewing(r.name)}
                     className={cn(
@@ -551,7 +552,7 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
                       {r.cashier && <div className="truncate text-zinc-400">{t("Cashier: {name}", { name: r.cashier })}</div>}
                     </td>
                   </tr>
-                ))}
+                )}</PagedRows>
               </tbody>
             </table>
           </div>
@@ -891,7 +892,7 @@ function GuestTab({ outlet, order, draft, refreshKey, onDraftGuest, onChanged }:
                 })}
               </p>
               <ul className="mt-2 space-y-1.5">
-                {data.history.orders.map((o) => (
+                <PagedRows rows={data.history.orders} as="li" size={6}>{(o) => (
                   <li key={o.name} className="rounded-lg bg-zinc-50 px-2 py-1.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-zinc-700">{shortDay(dayOf(o.time))} · {billLabel(o.label)}</span>
@@ -902,7 +903,7 @@ function GuestTab({ outlet, order, draft, refreshKey, onDraftGuest, onChanged }:
                     </div>
                     {o.items && <p className="mt-0.5 truncate text-zinc-500">{o.items}</p>}
                   </li>
-                ))}
+                )}</PagedRows>
               </ul>
             </>
           )}

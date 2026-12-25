@@ -9,6 +9,7 @@ import { fmtMoney, taxLabel, taxRates, useLocale } from "../lib/money"
 import { fmtDay } from "../components/financeDates"
 import { useAuth } from "../lib/auth"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 // Accounts payable: suppliers and the bills the hotel owes them. Every
 // figure (tax, total, still owed, aging) comes from kamra.payables.
@@ -206,7 +207,7 @@ export default function Payables() {
                 </tr>
               </thead>
               <tbody>
-                {(bills ?? []).map((b) => (
+                <PagedRows rows={bills ?? []}>{(b) => (
                   <tr key={b.name} className="border-t border-zinc-100">
                     <td className="py-2 pe-3 font-medium"><bdi>{b.vendor_name}</bdi></td>
                     <td className="py-2 pe-3">
@@ -238,7 +239,7 @@ export default function Payables() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                )}</PagedRows>
                 {bills && !bills.length ? (
                   <tr><td colSpan={8} className="py-8 text-center text-zinc-400">{translate("No bills here.")}</td></tr>
                 ) : null}
@@ -260,7 +261,7 @@ export default function Payables() {
                 </tr>
               </thead>
               <tbody>
-                {vendors.map((v) => (
+                <PagedRows rows={vendors}>{(v) => (
                   <tr
                     key={v.name}
                     className={`border-t border-zinc-100 ${canEnter ? "cursor-pointer hover:bg-zinc-50" : ""} ${v.disabled ? "text-zinc-400" : ""}`}
@@ -283,7 +284,7 @@ export default function Payables() {
                     <td className={`py-2 pe-3 text-end tabular-nums ${v.overdue ? "font-medium text-rose-700" : ""}`}>{v.overdue ? fmtMoney(v.overdue) : "-"}</td>
                     <td className="py-2 text-end font-medium tabular-nums">{fmtMoney(v.balance)}</td>
                   </tr>
-                ))}
+                )}</PagedRows>
                 {!vendors.length ? (
                   <tr><td colSpan={6} className="py-8 text-center text-zinc-400">{translate("No vendors yet. Add the suppliers you buy from on credit.")}</td></tr>
                 ) : null}

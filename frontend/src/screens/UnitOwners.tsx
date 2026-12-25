@@ -11,6 +11,7 @@ import { cur, displaySymbol, fmtAmount } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { tn, useT, localName, uiDateLocale } from "../lib/i18n"
 import { downloadCsv } from "../lib/csv"
+import { PagedRows } from "../components/ui/paged"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
 
@@ -304,7 +305,7 @@ function DeskPanel() {
         </p>
       )}
       <ul className="space-y-2">
-        {(desk?.owners ?? []).map((row) => (
+        <PagedRows rows={desk?.owners ?? []} as="li">{(row) => (
           <li key={row.name} className="flex flex-wrap items-center justify-between rounded-2xl border border-zinc-200 bg-white p-3 text-sm">
             <div>
               <div className="font-medium"><bdi>{row.owner_name}</bdi></div>
@@ -389,7 +390,7 @@ function DeskPanel() {
               </div>
             )}
           </li>
-        ))}
+        )}</PagedRows>
       </ul>
     </div>
   )
@@ -649,7 +650,7 @@ function PortalPanel() {
             </section>
           ))}
           <ul className="space-y-2">
-            {data.bookings.map((b) => (
+            <PagedRows rows={data.bookings} as="li">{(b) => (
               <li key={b.reservation} className="rounded-2xl border border-zinc-200 bg-white p-3 text-sm">
                 <div className="font-medium"><bdi>{b.room_number}</bdi> · <bdi>{b.guest}</bdi></div>
                 <div className="text-zinc-500">
@@ -657,7 +658,7 @@ function PortalPanel() {
                   {b.phone ? <> · <bdi dir="ltr">{b.phone}</bdi></> : ""}
                 </div>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
           {manage && (
             <div className="space-y-2 rounded-2xl border border-zinc-200 bg-white p-4">

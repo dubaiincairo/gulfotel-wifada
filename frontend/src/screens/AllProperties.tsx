@@ -11,6 +11,7 @@ import { toFullPath } from "../lib/routing"
 import { serverError } from "../lib/resource"
 import { useT, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
+import { PagedRows } from "../components/ui/paged"
 
 interface Row {
   name: string
@@ -125,7 +126,7 @@ function Rows({ rows }: { rows: Row[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          <PagedRows rows={rows}>{(r) => (
             <tr key={r.name} className="border-t border-zinc-100">
               <td className="px-3 py-2">{r.property_name}</td>
               <td className="px-3 py-2">
@@ -138,7 +139,7 @@ function Rows({ rows }: { rows: Row[] }) {
               <td className="whitespace-nowrap px-3 py-2">{short(r.check_in_date)} - {short(r.check_out_date)}</td>
               <td className="whitespace-nowrap px-3 py-2">{t(r.status)}</td>
             </tr>
-          ))}
+          )}</PagedRows>
         </tbody>
       </table>
     </div>
@@ -304,7 +305,7 @@ export default function AllProperties() {
                   </tr>
                 </thead>
                 <tbody>
-                  {roomRows.map((r) => (
+                  <PagedRows rows={roomRows}>{(r) => (
                     <tr key={r.name} className="border-t border-zinc-100">
                       <td className="px-3 py-2">{r.property_name}</td>
                       <td className="px-3 py-2 font-medium">{r.room_number || r.name}</td>
@@ -312,7 +313,7 @@ export default function AllProperties() {
                       <td className="px-3 py-2">{r.occupancy_status ? t(r.occupancy_status) : "-"}</td>
                       <td className="px-3 py-2 text-zinc-500">{r.owners.join(", ") || "-"}</td>
                     </tr>
-                  ))}
+                  )}</PagedRows>
                 </tbody>
               </table>
             </div>

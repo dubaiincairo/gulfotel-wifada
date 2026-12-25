@@ -9,6 +9,7 @@ import { useT, t as translate } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
 import { Switch } from "./ModulePage"
+import { PagedRows } from "../../components/ui/paged"
 
 
 /** Outbound webhooks: per-property endpoints that receive signed event
@@ -383,7 +384,7 @@ export function WebhooksPage({ property }: { property: string }) {
             <p className="text-sm text-zinc-500">{t("No deliveries yet.")}</p>
           ) : (
             <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-100">
-              {log.map((d) => (
+              <PagedRows rows={log} as="div">{(d) => (
                 <div key={d.name} className="px-3 py-2 text-sm">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Badge tone={STATUS_TONE[d.status]}>{t(d.status)}</Badge>
@@ -438,7 +439,7 @@ export function WebhooksPage({ property }: { property: string }) {
                     </pre>
                   )}
                 </div>
-              ))}
+              )}</PagedRows>
             </div>
           )}
         </CardContent>

@@ -21,6 +21,7 @@ import {
   OrderView, RefundBadge, STATES, StateBadge, hhmm, localDay, money, shortDay, useStateLabel,
   type ListState,
 } from "./PosSidePanel"
+import { PagedRows } from "../../components/ui/paged"
 
 
 interface Row {
@@ -306,7 +307,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
-                      {rows.map((r) => (
+                      <PagedRows rows={rows}>{(r) => (
                         <tr key={r.name} onClick={() => open(r)}
                           className={cn("cursor-pointer hover:bg-brand-50/40", r.stale ? "bg-rose-50/50" : "")}>
                           <td className="px-3 py-2 font-medium text-zinc-900">
@@ -343,14 +344,14 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
                             </Button>
                           </td>
                         </tr>
-                      ))}
+                      )}</PagedRows>
                     </tbody>
                   </table>
                 </div>
 
                 {/* phones: cards */}
                 <ul className="space-y-2 md:hidden">
-                  {rows.map((r) => (
+                  <PagedRows rows={rows} as="li">{(r) => (
                     <li key={r.name}>
                       <button onClick={() => open(r)}
                         className={cn("w-full rounded-xl border bg-white p-3 text-start",
@@ -380,7 +381,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
                         </span>
                       </button>
                     </li>
-                  ))}
+                  )}</PagedRows>
                 </ul>
 
                 <div className="flex flex-col items-center gap-1 pb-6 pt-2">

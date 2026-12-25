@@ -25,6 +25,7 @@ import { serverError } from "../lib/resource"
 import { moneyLocale } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { useT, t as translate, useUILanguage, uiDateLocale } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 
 interface SignInRow {
@@ -76,7 +77,7 @@ function SignInsTable({ property }: { property: string }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {rows.map((r) => (
+              <PagedRows rows={rows}>{(r) => (
                 <tr key={r.name}>
                   <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-500">{fmtWhen(r.creation)}</td>
                   <td className="whitespace-nowrap px-3 py-2">
@@ -93,7 +94,7 @@ function SignInsTable({ property }: { property: string }) {
                     </Badge>
                   </td>
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
           </table>
         </div>

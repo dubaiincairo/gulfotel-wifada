@@ -19,6 +19,7 @@ import {
   CALL_TONE, ErrorNote, Field, Notice, SwitchRow, WAKEUP_TONE, WakeupForm, inputCls, isOpenWakeup, mmss, phones, say,
   useCancelWakeup, useLive, useMoment, usePhoneLabels,
 } from "./shared"
+import { PagedRows } from "../../components/ui/paged"
 
 interface RoomPhone {
   extension: {
@@ -282,7 +283,7 @@ export default function RoomPhonePanel(props: { room: string; onClose: () => voi
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
-                      {d.calls.map((c) => (
+                      <PagedRows rows={d.calls}>{(c) => (
                         <tr key={c.name} title={c.status_note ?? undefined}>
                           <td className="px-3 py-2 tabular-nums">{moment(c.started_at)}</td>
                           <td className="px-3 py-2 tabular-nums">{c.number}</td>
@@ -292,7 +293,7 @@ export default function RoomPhonePanel(props: { room: string; onClose: () => voi
                             <Badge tone={CALL_TONE[c.status] ?? "zinc"}>{say(L.call, c.status)}</Badge>
                           </td>
                         </tr>
-                      ))}
+                      )}</PagedRows>
                     </tbody>
                   </table>
                 </div>

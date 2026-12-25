@@ -1550,5 +1550,7 @@
   "Read the check-out bill": "قرأ فاتورة المغادرة",
   "Check the status of this Wifada site.": "تحقّق من حالة موقع وِفادة.",
   "Wifada updates": "تحديثات وِفادة",
-  "Gulfotel updates Wifada for you, with a full backup before every update.": "تتولى جلفوتيل تحديث وِفادة نيابةً عنك، مع أخذ نسخة احتياطية كاملة قبل كل تحديث."
+  "Gulfotel updates Wifada for you, with a full backup before every update.": "تتولى جلفوتيل تحديث وِفادة نيابةً عنك، مع أخذ نسخة احتياطية كاملة قبل كل تحديث.",
+  "Pages": "الصفحات",
+  "{time} late": "متأخر {time}"
 }

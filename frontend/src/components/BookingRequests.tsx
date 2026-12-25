@@ -13,6 +13,7 @@ import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate, localName } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
+import { PagedRows } from "./ui/paged"
 
 
 // kamra.booking_requests.booking_requests: Front Desk, plus the admins
@@ -129,7 +130,7 @@ export default function BookingRequests({
           </p>
         )}
         <ul className="divide-y divide-zinc-100">
-          {data.requests.map((r) => (
+          <PagedRows rows={data.requests} as="li" size={6}>{(r) => (
             <li key={r.name} className="py-2.5">
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
@@ -223,7 +224,7 @@ export default function BookingRequests({
                 </form>
               )}
             </li>
-          ))}
+          )}</PagedRows>
         </ul>
       </CardContent>
     </Card>

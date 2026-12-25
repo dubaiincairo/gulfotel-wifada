@@ -1586,13 +1586,41 @@ def _tr(text: str, lang: str | None) -> str:
 	return _(text, lang=lang) if lang and lang != "en" else text
 
 
+# Gulfotel: columns that hold fixed words, printed in the reader's language
+# (WORD_COLUMNS in frontend/src/screens/Reports.tsx is the same list)
+WORD_COLUMNS = {"status", "source", "charge_type", "mode", "housekeeping_status",
+                "occupancy_status", "priority", "task_type", "order_type", "service_type",
+                "condition", "department", "action", "category", "metric"}
+
+
+def _cell_text(column: str, value, lang: str) -> str:
+	if value is None:
+		return ""
+	if isinstance(value, str) and lang != "en":
+		if column in WORD_COLUMNS:
+			return _tr(value, lang)
+		if column == "room_type":
+			return _room_type_name(value, lang)
+	return str(value)
+
+
+def _room_type_name(name: str, lang: str) -> str:
+	r = frappe.get_cached_value("Room Type", name, ["room_type_name", "room_type_name_ar"])
+	return (r and ((lang == "ar" and r[1]) or r[0])) or name
+
+
+def _figure(text: str, lang: str) -> str:
+	"""A signed figure keeps its sign on the left inside Arabic text."""
+	return f'<bdi dir="ltr">{text}</bdi>' if lang == "ar" and text[:1] in "+-" and text[1:2].isdigit() else text
+
+
 def _table_html(payload: dict, lang: str = "en") -> str:
 	esc = frappe.utils.escape_html
 	cols = payload["columns"]
 	ths = "".join(f"<th>{esc(_tr(c['label'], lang))}</th>" for c in cols)
 	trs = "".join(
 		"<tr>" + "".join(
-			f"<td>{esc(str(row.get(c['id']) if row.get(c['id']) is not None else ''))}</td>"
+			f"<td>{_figure(esc(_cell_text(c['id'], row.get(c['id']), lang)), lang)}</td>"
 			for c in cols) + "</tr>"
 		for row in payload["rows"])
 	return f"<table><thead><tr>{ths}</tr></thead><tbody>{trs}</tbody></table>"
@@ -1604,34 +1632,37 @@ def _page_html(title: str, meta: str, body: str, lang: str = "en") -> str:
 	rtl = lang == "ar"
 	align = "right" if rtl else "left"
 	esc = frappe.utils.escape_html
-	# Gulfotel: Arabic pages may show the riyal sign; bring a font that has it
-	from kamra.localization import RIYAL_SIGN, riyal_font_css
-	riyal = RIYAL_SIGN in f"{title}{meta}{body}"
+	# Gulfotel: Arabic letters and the riyal sign bring their own fonts
+	from kamra.document_fonts import font_css
+	fonts, families = font_css(f"{title}{meta}{body}")
+	# a joined script: letter-spacing pulls the letters of a word apart
+	spacing = "0" if rtl else ".04em"
+	meta = esc(meta)
+	if rtl:  # "2026-12-12 → 2026-12-18" stays in order inside Arabic text
+		meta = re.sub(r"\d{4}-\d\d-\d\d(?: → \d{4}-\d\d-\d\d)?", r'<bdi dir="ltr">\g<0></bdi>', meta)
 	return (
 		f'<!DOCTYPE html>\n<html lang="{lang}" dir="{"rtl" if rtl else "ltr"}">\n'
 		f'<head><meta charset="utf-8"><title>{esc(title)}</title>\n'
 		"<style>\n"
-		+ (riyal_font_css() if riyal else "")
-		+ ("body{font-family:" + ('"Saudi Riyal",' if riyal else "")
-		   + "system-ui,sans-serif;font-size:12px;color:#18181b;margin:24px}\n")
-		+
+		+ fonts +
+		f"body{{font-family:{families}system-ui,sans-serif;font-size:12px;color:#18181b;margin:24px}}\n"
 		"h1{font-size:18px;margin:0 0 4px}\n"
 		"h2{font-size:14px;margin:24px 0 6px}\n"
 		"h3{font-size:12px;margin:12px 0 4px;color:#52525b}\n"
 		".meta{color:#71717a;margin-bottom:16px}\n"
 		".kpis{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}\n"
 		".kpi{border:1px solid #e4e4e7;padding:10px 14px;min-width:110px}\n"
-		".kpi .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.04em;"
+		f".kpi .lbl{{font-size:10px;text-transform:uppercase;letter-spacing:{spacing};"
 		"color:#71717a}\n"
 		".kpi .val{font-size:18px;font-weight:600;margin-top:2px}\n"
 		".kpi .delta{font-size:11px;margin-top:2px;color:#71717a}\n"
 		".kpi .up{color:#15803d}.kpi .down{color:#b91c1c}\n"
 		"table{border-collapse:collapse;width:100%}\n"
 		f"th,td{{border:1px solid #e4e4e7;padding:6px 8px;text-align:{align}}}\n"
-		"th{background:#f4f4f5;font-size:10px;text-transform:uppercase;letter-spacing:.04em}\n"
+		f"th{{background:#f4f4f5;font-size:10px;text-transform:uppercase;letter-spacing:{spacing}}}\n"
 		"</style></head>\n<body>\n"
 		f"<h1>{esc(title)}</h1>\n"
-		f'<div class="meta">{esc(meta)}</div>\n'
+		f'<div class="meta">{meta}</div>\n'
 		f"{body}\n</body></html>"
 	)
 
@@ -1665,9 +1696,8 @@ def _kpi_html(kpis: list[dict], lang: str = "en") -> str:
 			cls = "up" if var > 0 else ("down" if var < 0 else "")
 			sign = "+" if var > 0 else ""
 			pct = k.get("variance_pct")
-			delta = (f'<div class="delta {cls}">{esc(sign)}{esc(str(var))}'
-			         + (f" ({sign}{esc(str(pct))}%)" if pct is not None else "")
-			         + "</div>")
+			delta = f"{esc(sign)}{esc(str(var))}" + (f" ({sign}{esc(str(pct))}%)" if pct is not None else "")
+			delta = f'<div class="delta {cls}">{_figure(delta, lang)}</div>'
 		tiles.append(
 			f'<div class="kpi"><div class="lbl">{esc(_tr(k["label"], lang))}</div>'
 			f'<div class="val">{esc(str(k["value"]))}</div>{delta}</div>')

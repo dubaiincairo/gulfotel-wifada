@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { fmtAmount } from "../lib/money"
 import { fmtDay } from "../components/financeDates"
 import { useT, t as translate } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 
 const inr = (n: unknown) =>
@@ -274,7 +275,7 @@ export default function CurrencyDesk() {
             {loaded && !rates.length ? (
               <tr><td colSpan={6} className="px-3 py-6 text-center text-zinc-400">{t("No exchange rates set yet. Set today's rate above.")}</td></tr>
             ) : null}
-            {rates.map((r) => (
+            <PagedRows rows={rates}>{(r) => (
               <tr key={r.currency} className="border-t">
                 <td className="px-3 py-2 font-medium">{r.currency}</td>
                 <td className="px-3 py-2 tabular-nums">{r.buy_rate}</td>
@@ -288,7 +289,7 @@ export default function CurrencyDesk() {
                   {r.set_by ? ` · ${r.set_by}` : ""}
                 </td>
               </tr>
-            ))}
+            )}</PagedRows>
           </tbody>
         </table>
         {rates.some((r) => r.source === "Online") ? (
@@ -316,7 +317,7 @@ export default function CurrencyDesk() {
               {loaded && !history.length ? (
                 <tr><td colSpan={4} className="px-3 py-6 text-center text-zinc-400">{t("No exchanges today.")}</td></tr>
               ) : null}
-              {history.map((h) => (
+              <PagedRows rows={history}>{(h) => (
                 <tr key={String(h.name)} className="border-t">
                   <td className="px-3 py-2">{translate(String(h.direction))}</td>
                   <td className="px-3 py-2">
@@ -327,7 +328,7 @@ export default function CurrencyDesk() {
                     {inr(h.local_amount)}
                   </td>
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
           </table>
         </div>

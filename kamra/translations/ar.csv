@@ -2127,3 +2127,113 @@ A role called {0} already exists.,يوجد بالفعل دور باسم {0}.
 Tax exempt: {0},معفى من الضريبة: {0}
 Tax charged again: {0},أُعيد احتساب الضريبة: {0}
 "Bill {0} is invoiced. Cancel the invoice first, or issue a credit note.",صدرت فاتورة ضريبية للفاتورة {0}. ألغِ الفاتورة الضريبية أولًا، أو أصدِر إشعارًا دائنًا.
+Confirmed and checked-in arrivals by check-in date.,الوصول المؤكد ومن سجّلوا وصولهم حسب تاريخ الوصول.
+Checked-in and checked-out departures by check-out date.,المغادرات، المقيمون ومن غادروا، حسب تاريخ المغادرة.
+Guests currently checked in (as of to-date).,الضيوف المقيمون حاليًا (حتى تاريخ النهاية).
+No-shows and cancelled stays by check-in date.,عدم الحضور والإقامات الملغاة حسب تاريخ الوصول.
+"Rooms sold, occupancy, ADR, RevPAR and revenue per day.",الغرف المباعة والإشغال ومتوسط سعر الغرفة والإيراد لكل غرفة متاحة والإيراد لكل يوم.
+Posted folio charge lines by posting date.,بنود الرسوم المرحّلة على الفواتير حسب تاريخ الترحيل.
+Folio payments by payment date.,مدفوعات الفواتير حسب تاريخ الدفع.
+"Voids, allowances and cancelled invoices.",الرسوم الملغاة والخصومات والفواتير الملغاة.
+"Bookings, room nights and revenue by booking source.",الحجوزات وليالي الغرف والإيراد حسب مصدر الحجز.
+Housekeeping tasks created in the date range.,مهام التدبير المنزلي المنشأة خلال الفترة.
+Every room's housekeeping and occupancy status right now.,حالة النظافة والإشغال لكل غرفة الآن.
+"Items logged as found, missing or damaged, by date found.",الأغراض المسجلة كمعثور عليها أو مفقودة أو تالفة، حسب تاريخ العثور.
+Restaurant / outlet orders by creation date.,طلبات المطعم ونقاط البيع حسب تاريخ الإنشاء.
+"Money given back on paid outlet bills, by refund date.",المبالغ المستردة من فواتير نقاط البيع المدفوعة، حسب تاريخ الاسترداد.
+Sold menu items by order date (voids excluded).,أصناف القائمة المباعة حسب تاريخ الطلب (دون الملغاة).
+"Each kitchen line: minutes from order to start, start to plated, and plated to pickup.",كل صنف في المطبخ: الدقائق من الطلب إلى البدء، ومن البدء إلى التجهيز، ومن التجهيز إلى الاستلام.
+Guest and maintenance tickets created in the date range.,طلبات الضيوف وبلاغات الصيانة المنشأة خلال الفترة.
+"Laundry line items by order date, with turnaround.",أصناف الغسيل حسب تاريخ الطلب، مع مدة الإنجاز.
+Cashier shift handovers by shift date.,تسليم مناوبات الصندوق حسب تاريخ المناوبة.
+Guests who checked out before their scheduled departure.,الضيوف الذين غادروا قبل موعد مغادرتهم المحدد.
+Turnaways,ضيوف اعتذر الفندق عن استقبالهم
+"Guests the hotel could not take, by arrival date, with the reason and source.",الضيوف الذين لم يتمكن الفندق من استقبالهم، حسب تاريخ الوصول، مع السبب والمصدر.
+"Companies with city ledger bills past their due date, aged by days overdue.",الشركات التي لديها فواتير ذمم مدينة تجاوزت تاريخ استحقاقها، مصنفة حسب أيام التأخير.
+"Per company: city ledger billed and paid in the period, the balance at its end, and DSO = closing balance / billed x days. The last row is all companies.",لكل شركة: المفوتر والمدفوع من الذمم المدينة خلال الفترة، والرصيد في نهايتها، ومتوسط أيام التحصيل = الرصيد الختامي ÷ المفوتر × الأيام. الصف الأخير يجمع كل الشركات.
+"Occupancy by day, arrivals by source, in-house by room type, no-shows, early departures and shift handovers.",الإشغال حسب اليوم، والوصول حسب المصدر، والمقيمون حسب نوع الغرفة، وعدم الحضور، والمغادرات المبكرة، وتسليم المناوبات.
+"Room status now, cleans by type and by attendant with average minutes, and lost and found.",حالة الغرف الآن، والتنظيف حسب النوع وحسب العامل مع متوسط الدقائق، والمفقودات.
+"Sales and covers by outlet, orders by status, items sold by menu name, and kitchen turnaround.",المبيعات وعدد الضيوف حسب نقطة البيع، والطلبات حسب الحالة، والأصناف المباعة حسب اسم القائمة، ومدة تجهيز المطبخ.
+"Tickets by category and priority, open work, SLA breaches and average resolution time.",البلاغات حسب الفئة والأولوية، والأعمال المفتوحة، وتجاوزات مدة الخدمة، ومتوسط وقت الحل.
+"Volume by guest vs house, by item and status, with turnaround hours.",الكميات بين غسيل الضيوف وغسيل الفندق، حسب الصنف والحالة، مع ساعات الإنجاز.
+"Occupancy and revenue by day, revenue by source, collections by mode, charges by type, voids.",الإشغال والإيراد حسب اليوم، والإيراد حسب المصدر، والتحصيل حسب طريقة الدفع، والرسوم حسب النوع، والإلغاءات.
+Arrival,الوصول
+Guests,الضيوف
+Notes,ملاحظات
+Logged by,سجّله
+Logged on,تاريخ التسجيل
+Wash & Iron,غسيل وكي
+Dry Clean,تنظيف جاف
+Iron Only,كي فقط
+Clean,نظيفة
+Dirty,متسخة
+Inspected,تم الفحص
+Ready,جاهز
+Out of Order,معطّلة
+Vacant,شاغرة
+Occupied,مشغولة
+Alipay,علي باي
+WeChat Pay,وي تشات باي
+Cheque,شيك
+Other,أخرى
+Room Check,فحص الغرفة
+Low,منخفضة
+Medium,متوسطة
+High,عالية
+Urgent,عاجلة
+Pending,قيد الانتظار
+In Progress,قيد التنفيذ
+Done,تم
+Verified,تم التحقق
+Housekeeping,التدبير المنزلي
+Front Desk,الاستقبال
+Concierge,الكونسيرج
+Complaint,شكوى
+Open,مفتوح
+Resolved,محلول
+Closed,مغلق
+Cancelled,ملغى
+Manual,يدوي
+AI Agent,وكيل الذكاء الاصطناعي
+Voice,الصوت
+WhatsApp,واتساب
+House,استخدام داخلي
+Requested,مطلوب
+Collected,تم الاستلام
+In Process,قيد المعالجة
+Delivered,تم التسليم
+Meal Plan,خطة الوجبات
+Food & Beverage,الطعام والمشروبات
+Minibar,الميني بار
+Room Levy,رسم الغرفة
+Allowance,خصم تسوية
+Rate Adjustment,تعديل السعر
+Opening Balance,الرصيد الافتتاحي
+Placed,مُرسل
+Confirmed,مؤكد
+Preparing,قيد التحضير
+Phone,الهاتف
+Void,إبطال
+Adjust,تعديل
+Rate Change,تغيير السعر
+Paid Out,مدفوع للخارج
+NC,مجاني
+Payment Reversal,عكس دفعة
+POS Refund,استرداد في المطعم
+In Storage,في المخزن
+Disposed,تم التخلص منه
+Walk-in,حجز مباشر
+Website,الموقع
+OTA,منصة حجز إلكترونية
+Waitlist,قائمة الانتظار
+Quoted,تم إرسال عرض السعر
+Held,محجوز مؤقتًا
+Pending Payment,بانتظار الدفع
+Checked In,تم تسجيل الوصول
+Checked Out,تم تسجيل المغادرة
+No Show,لم يحضر
+PMS,مستورد من النظام السابق
+Telephone,الهاتف
+Card Surcharge,رسوم إضافية على البطاقة
+Inquiry,استفسار
+QR,رمز QR

@@ -22,6 +22,7 @@ import { cur, fmtAmount, moneyLocale } from "../lib/money"
 import { useT, t as translate, localName, uiDateLocale } from "../lib/i18n"
 import { fmtDay } from "./AuditPack"
 import { downloadCsv } from "../lib/csv"
+import { PagedRows } from "../components/ui/paged"
 
 
 const amount = (n: unknown) =>
@@ -274,7 +275,7 @@ export default function EndOfDay() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {history.map((r) => (
+                <PagedRows rows={history}>{(r) => (
                   <tr key={r.name}>
                     <td className="whitespace-nowrap py-2 pe-3 font-medium">{fmtDay(r.business_date)}</td>
                     <td className="py-2 pe-3">
@@ -306,7 +307,7 @@ export default function EndOfDay() {
                       )}
                     </td>
                   </tr>
-                ))}
+                )}</PagedRows>
                 {history.length === 0 && !historyErr && (
                   <tr>
                     <td colSpan={8} className="py-6 text-center text-zinc-400">

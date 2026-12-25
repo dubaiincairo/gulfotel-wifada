@@ -7,6 +7,7 @@ import { Badge } from "../components/ui/badge"
 import { fmtAmount } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { fmtDay } from "../components/financeDates"
+import { PagedRows } from "../components/ui/paged"
 
 const BATCH_PRINT = false
 
@@ -160,7 +161,7 @@ export default function FolioHistory() {
             ) : !rows.length && !err ? (
               <tr><td colSpan={8} className="px-3 py-8 text-center text-zinc-400">{translate("No folios found.")}</td></tr>
             ) : null}
-            {(rows ?? []).map((r) => (
+            <PagedRows rows={rows ?? []}>{(r) => (
               <tr key={r.name} className="border-t border-zinc-50">
                 <td className="px-3 py-2">
                   <input
@@ -193,7 +194,7 @@ export default function FolioHistory() {
                 <td className="whitespace-nowrap px-3 py-2 text-end tabular-nums">{inr(r.balance)}</td>
                 <td className="px-3 py-2 text-end tabular-nums">{r.reprints}</td>
               </tr>
-            ))}
+            )}</PagedRows>
           </tbody>
         </table>
       </div>

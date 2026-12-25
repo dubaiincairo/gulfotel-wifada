@@ -15,6 +15,7 @@ import { cur, moneyLocale } from "../lib/money"
 import { cn } from "../lib/utils"
 import { t as translate, tn, useUILanguage, localName } from "../lib/i18n"
 import { billLabel } from "./pos/billLabel"
+import { PagedRows } from "../components/ui/paged"
 
 const inr = (n: unknown) =>
   Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
@@ -94,7 +95,7 @@ function BucketBars({ title, rows }: { title: string; rows: Bucket[] }) {
       <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{translate(title)}</h3>
       {rows.length === 0 && <p className="py-2 text-xs text-zinc-400">{translate("Nothing settled yet.")}</p>}
       <ul className="space-y-2">
-        {rows.map((r) => (
+        <PagedRows rows={rows} as="li" size={6}>{(r) => (
           <li key={r.label}>
             <div className="flex items-baseline justify-between text-sm">
               <span className="font-medium text-zinc-700">{translate(r.label)}</span>
@@ -106,7 +107,7 @@ function BucketBars({ title, rows }: { title: string; rows: Bucket[] }) {
               <div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.round((r.total / max) * 100)}%` }} />
             </div>
           </li>
-        ))}
+        )}</PagedRows>
       </ul>
     </div>
   )
@@ -210,7 +211,7 @@ export default function PosDashboard() {
                 <p className="py-2 text-xs text-zinc-400">{translate("Every bill is settled. Clean floor.")}</p>
               ) : (
                 <ul className="divide-y divide-zinc-50">
-                  {data.open_bills.map((b) => (
+                  <PagedRows rows={data.open_bills} as="li" size={6}>{(b) => (
                     <li key={b.name} className="flex items-center justify-between gap-2 py-1.5 text-sm">
                       <span className="min-w-0">
                         <span className="font-medium text-zinc-700">{billLabel(b.label)}</span>
@@ -227,7 +228,7 @@ export default function PosDashboard() {
                         </span>
                       </span>
                     </li>
-                  ))}
+                  )}</PagedRows>
                 </ul>
               )}
             </div>
@@ -239,7 +240,7 @@ export default function PosDashboard() {
                 <p className="py-2 text-xs text-zinc-400">{translate("Nothing sold yet.")}</p>
               ) : (
                 <ul className="divide-y divide-zinc-50">
-                  {data.top_items.map((t, i) => (
+                  <PagedRows rows={data.top_items} as="li" size={6}>{(t, i) => (
                     <li key={t.item_name} className="flex items-center justify-between gap-2 py-1.5 text-sm">
                       <span className="min-w-0 truncate">
                         <span className="me-1.5 inline-block w-5 text-center text-xs font-bold text-zinc-300">{i + 1}</span>
@@ -249,7 +250,7 @@ export default function PosDashboard() {
                         {Math.round(t.qty)}× <span className="text-xs text-zinc-400">· {cur()}{inr(t.amount)}</span>
                       </span>
                     </li>
-                  ))}
+                  )}</PagedRows>
                 </ul>
               )}
             </div>
@@ -265,7 +266,7 @@ export default function PosDashboard() {
                 <p className="py-2 text-xs text-zinc-400">{translate("No NC bills.")}</p>
               ) : (
                 <ul className="space-y-1.5 text-sm">
-                  {data.nc.bills.map((b) => (
+                  <PagedRows rows={data.nc.bills} as="li" size={6}>{(b) => (
                     <li key={b.name} className="flex items-start justify-between gap-2">
                       <span className="min-w-0">
                         <span className="font-medium text-zinc-700">{billLabel(b.label)}</span>
@@ -274,7 +275,7 @@ export default function PosDashboard() {
                       </span>
                       <span className="shrink-0 tabular-nums text-zinc-600">{cur()}{inr(b.subtotal)}</span>
                     </li>
-                  ))}
+                  )}</PagedRows>
                 </ul>
               )}
             </div>
@@ -287,7 +288,7 @@ export default function PosDashboard() {
                 <p className="py-2 text-xs text-zinc-400">{translate("No voids.")}</p>
               ) : (
                 <ul className="space-y-1.5 text-sm">
-                  {data.voids.map((v, i) => (
+                  <PagedRows rows={data.voids} as="li" size={6}>{(v, i) => (
                     <li key={`${v.order}-${i}`} className="flex items-start justify-between gap-2">
                       <span className="min-w-0">
                         <span className="font-medium text-zinc-700">{Math.round(v.qty)}× {v.item_name}</span>
@@ -295,7 +296,7 @@ export default function PosDashboard() {
                       </span>
                       <span className="shrink-0 tabular-nums text-zinc-600">{cur()}{inr(v.amount)}</span>
                     </li>
-                  ))}
+                  )}</PagedRows>
                 </ul>
               )}
             </div>
@@ -308,7 +309,7 @@ export default function PosDashboard() {
                 <p className="py-2 text-xs text-zinc-400">{translate("No cancellations.")}</p>
               ) : (
                 <ul className="space-y-1.5 text-sm">
-                  {data.cancellations.map((c) => (
+                  <PagedRows rows={data.cancellations} as="li" size={6}>{(c) => (
                     <li key={c.name} className="flex items-start justify-between gap-2">
                       <span className="min-w-0">
                         <span className="font-medium text-zinc-700">{billLabel(c.label)}</span>
@@ -316,7 +317,7 @@ export default function PosDashboard() {
                       </span>
                       <span className="shrink-0 tabular-nums text-zinc-600">{cur()}{inr(c.order_total)}</span>
                     </li>
-                  ))}
+                  )}</PagedRows>
                 </ul>
               )}
             </div>

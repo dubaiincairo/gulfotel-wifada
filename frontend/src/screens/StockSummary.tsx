@@ -11,6 +11,7 @@ import { periodRange, type Period } from "../lib/periods"
 import { useT, t as translate, localName } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "../components/ui/button"
+import { PagedRows } from "../components/ui/paged"
 
 export interface SummaryRow {
   ingredient: string
@@ -132,7 +133,7 @@ export default function StockSummary({ outlets, outlet, onOpen }: {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {rows.map((r) => (
+              <PagedRows rows={rows}>{(r) => (
                 <tr key={`${r.outlet}:${r.ingredient}`} onClick={() => onOpen(r, from, to)}
                   className={cn("cursor-pointer hover:bg-brand-50/40", r.low && "bg-amber-50/60")}>
                   <td className="px-3 py-2 font-semibold text-zinc-800">
@@ -149,7 +150,7 @@ export default function StockSummary({ outlets, outlet, onOpen }: {
                   ))}
                   <td className="px-3 py-2 text-zinc-400">{r.uom}</td>
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
           </table>
         </div>

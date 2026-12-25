@@ -19,6 +19,7 @@ import {
 import { pickDefaultRoomType } from "../lib/bookingDefaults"
 import { freeCounts, saleState, sellableRooms, type RoomSales } from "../lib/roomsToSell"
 import { Button } from "./ui/button"
+import { PickList, type PickOption } from "./ui/pick-list"
 import { TimeSelect } from "./TimeSelect"
 import { cur, useLocale, fmtAmount, moneyStep, toMoney } from "../lib/money"
 import { isPhoneComplete } from "../lib/phone"
@@ -715,14 +716,21 @@ export function BookingDialog(props: {
     )
   }, [walkIn, form.room_type, freeRooms, sales])
 
-  function saleSuffix(roomType: string): string {
-    const sale = sales?.[roomType]
+  // one line per room type: name, price a night, rooms left
+  const roomTypeChoices: PickOption[] = (options?.room_types ?? []).map((rt) => {
+    const sale = sales?.[rt.name]
     const state = saleState(sale)
-    if (!state) return ""
-    if (state === "without_room") return ` · ${t("No room to assign")}`
-    if (state === "sold_out") return ` · ${t("Sold out")}`
-    return ` · ${t("{n} left", { n: String(sale?.free ?? 0) })}`
-  }
+    const free = sale?.free ?? 0
+    return {
+      value: rt.name,
+      name: localName(rt.room_type_name),
+      figure: `${cur()}${inr(rt.base_price)}`,
+      unit: `/ ${t("night")}`,
+      note: !state ? "" : state === "without_room" ? t("No room to assign")
+        : state === "sold_out" ? t("Sold out") : t("{n} left", { n: String(free) }),
+      tone: state === "left" ? (free <= 2 ? "low" : "ok") : "off",
+    }
+  })
 
   function shortErr(e: unknown): string {
     const body = (e as { body?: string }).body
@@ -1574,19 +1582,21 @@ export function BookingDialog(props: {
                 )}
 
                 <div className={walkIn ? "grid gap-3 sm:grid-cols-2" : ""}>
-                <Field label={t("Room type")}>
-                  <select
+                {/* not a <label>: a click on a line of the list would reach the button again */}
+                <div className="min-w-0">
+                  <span id="room-type-label" className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Room type")}</span>
+                  <PickList
                     className={inputCls}
+                    labelledBy="room-type-label"
+                    options={roomTypeChoices}
                     value={form.room_type}
-                    onChange={(e) => {
+                    onChange={(value) => {
                       // a smaller room type leaves a party it cannot sleep
                       autoRoomType.current = false
-                      const rt = options?.room_types.find(
-                        (x) => x.name === e.target.value,
-                      )
+                      const rt = options?.room_types.find((x) => x.name === value)
                       setForm((f) => ({
                         ...f,
-                        room_type: e.target.value,
+                        room_type: value,
                         adults: clampGuests(f.adults, 1, sleeps(rt, "adults")),
                         children: clampGuests(
                           f.children,
@@ -1599,15 +1609,7 @@ export function BookingDialog(props: {
                         ),
                       }))
                     }}
-                  >
-                    {options?.room_types.map((rt) => (
-                      <option key={rt.name} value={rt.name}>
-                        {localName(rt.room_type_name)} · {cur()}
-                        {inr(rt.base_price)}/{t("night")}
-                        {saleSuffix(rt.name)}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   {selectedRt &&
                     (selectedRt.adults_capacity > 0 ||
                       selectedRt.children_capacity > 0) && (
@@ -1624,7 +1626,7 @@ export function BookingDialog(props: {
                         })}
                       </p>
                     )}
-                </Field>
+                </div>
                 {walkIn && (
                   <Field label={t("Room")}>
                     <select
@@ -2156,25 +2158,19 @@ export function BookingDialog(props: {
                   >
                     <span className="w-full text-xs font-medium uppercase tracking-wider text-zinc-400">{translate("Room ")}{i + 2}
                     </span>
-                    <select
-                      className={`${inputCls} !w-auto flex-1`}
-                      aria-label={translate("Room {v0} type", { v0: String(i + 2) })}
+                    <PickList
+                      className={`${inputCls} !w-auto min-w-0 flex-1 basis-60`}
+                      label={translate("Room {v0} type", { v0: String(i + 2) })}
+                      options={roomTypeChoices}
                       value={r.room_type}
-                      onChange={(e) =>
+                      onChange={(value) =>
                         setMoreRooms((rs) =>
                           rs.map((x, j) =>
-                            j === i ? { ...x, room_type: e.target.value } : x,
+                            j === i ? { ...x, room_type: value } : x,
                           ),
                         )
                       }
-                    >
-                      {options?.room_types.map((rt) => (
-                        <option key={rt.name} value={rt.name}>
-                          {localName(rt.room_type_name)}
-                          {saleSuffix(rt.name)}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     <label className="flex items-center gap-1 text-xs text-zinc-500">
                       {t("Qty")}
                       <input

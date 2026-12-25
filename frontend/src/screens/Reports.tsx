@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, serverLang, t as translate, localName, uiDateLocale } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
+import { PagedRows } from "../components/ui/paged"
 
 const VOID_REPORT_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 const EDIT_ROLES = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
@@ -633,7 +634,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
-                  {saved.map((r) => (
+                  <PagedRows rows={saved}>{(r) => (
                     <tr key={r.name}>
                       <td className="px-3 py-2 font-medium"><bdi>{r.title}</bdi></td>
                       <td className="px-3 py-2 text-zinc-600">{translate(r.dataset_label)}</td>
@@ -680,7 +681,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                         </div>
                       </td>
                     </tr>
-                  ))}
+                  )}</PagedRows>
                 </tbody>
               </table>
             </div>
@@ -1044,7 +1045,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
-                    {preview.rows.slice(0, 200).map((row, i) => {
+                    <PagedRows rows={preview.rows}>{(row, i) => {
                       const key = groupBy && !summary ? row[groupBy] : null
                       // ponytail: null group keys aren't drillable; "=" can't match an empty value
                       const drill = key == null || busy ? undefined : () =>
@@ -1062,7 +1063,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                         ))}
                       </tr>
                       )
-                    })}
+                    }}</PagedRows>
                   </tbody>
                 </table>
               )}

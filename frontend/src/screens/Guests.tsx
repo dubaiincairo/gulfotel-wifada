@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "../components/ui/card"
 import { downloadCsv } from "../lib/csv"
+import { PagedRows } from "../components/ui/paged"
 
 interface GuestRow {
   name: string
@@ -205,7 +206,7 @@ export default function Guests() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {visible.map((g) => (
+              <PagedRows rows={visible}>{(g) => (
                 <tr
                   key={g.name}
                   className="cursor-pointer hover:bg-zinc-50"
@@ -247,7 +248,7 @@ export default function Guests() {
                     )}
                   </td>}
                 </tr>
-              ))}
+              )}</PagedRows>
               {rows.length === 0 && (
                 <tr>
                   <td
@@ -350,7 +351,7 @@ function OutreachReview() {
       <CardContent>
         {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
         <ul className="divide-y divide-zinc-100">
-          {drafts.map((d) => (
+          <PagedRows rows={drafts} as="li" size={6}>{(d) => (
             <li key={d.name} className="flex flex-wrap items-start gap-3 py-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -377,7 +378,7 @@ function OutreachReview() {
                 </Button>
               </div>
             </li>
-          ))}
+          )}</PagedRows>
         </ul>
       </CardContent>
     </Card>

@@ -14,6 +14,7 @@ import CityLedgerPayment from "./CityLedgerPayment"
 import { fmtDay } from "../components/financeDates"
 import AllowanceRequests from "../components/AllowanceRequests"
 import { serverLang, t as translate, useUILanguage } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 // Accounts receivable: the company accounts the hotel bills on credit.
 // /receivables lists them; /receivables/:account is one account - its bills,
@@ -602,7 +603,7 @@ function AccountPage({ account }: { account: string }) {
           <CardContent>
             <p className="mb-2 text-xs text-zinc-500">{translate("Recorded by an AI agent. They change nothing on the account until Finance confirms them with a PIN.")}</p>
             <ul className="divide-y divide-zinc-100 text-sm">
-              {acc.pending_payments.map((r) => (
+              <PagedRows rows={acc.pending_payments} as="li">{(r) => (
                 <li key={r.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span>
                     <b className="tabular-nums">{fmtMoney(r.amount)}</b> · {translate(r.mode || "Bank Transfer")}
@@ -619,7 +620,7 @@ function AccountPage({ account }: { account: string }) {
                     </span>
                   ) : null}
                 </li>
-              ))}
+              )}</PagedRows>
             </ul>
           </CardContent>
         </Card>
@@ -632,7 +633,7 @@ function AccountPage({ account }: { account: string }) {
           </CardHeader>
           <CardContent>
             <ul className="divide-y divide-zinc-100 text-sm">
-              {acc.payments.map((p) => (
+              <PagedRows rows={acc.payments} as="li">{(p) => (
                 <li key={p.name} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span>
                     {fmtDay(p.posting_date)} · {p.reference ? <bdi>{p.reference}</bdi> : "-"}
@@ -650,7 +651,7 @@ function AccountPage({ account }: { account: string }) {
                     ) : null}
                   </span>
                 </li>
-              ))}
+              )}</PagedRows>
               {!acc.payments?.length ? <li className="py-6 text-center text-zinc-400">{translate("No payments yet.")}</li> : null}
             </ul>
           </CardContent>
@@ -1516,7 +1517,7 @@ function WithheldTax({ account }: { account?: string }) {
       <CardContent className="space-y-2 text-sm">
         {err ? <p className="text-rose-600">{translate(err)}</p> : null}
         <ul className="divide-y divide-zinc-100">
-          {data.rows.map((r) => (
+          <PagedRows rows={data.rows} as="li">{(r) => (
             <li key={r.name} className="py-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span>
@@ -1545,7 +1546,7 @@ function WithheldTax({ account }: { account?: string }) {
                 </div>
               ) : null}
             </li>
-          ))}
+          )}</PagedRows>
         </ul>
       </CardContent>
     </Card>

@@ -843,7 +843,7 @@ export default function BookingEngine() {
                     <span className="mt-1 block text-xs text-zinc-500">{translate("What guests see first on the booking page and self check-in. They can still switch. Your own screen language does not change.")}</span>
                   </label>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-4 *:min-w-0 sm:grid-cols-2">
                     <ImageField
                       label={translate("OG image (share card)")}
                       hint={translate("Exactly 1200×630px · JPG or PNG. What WhatsApp, Google and social previews show.")}

@@ -14,6 +14,7 @@ import { serverError } from "../lib/resource"
 import { nightsBetween } from "../lib/stay"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
+import { PagedRows } from "../components/ui/paged"
 
 const TABS: (EnquiryStatus | "all")[] = ["Open", "Room given away", "Booked", "Dropped", "Expired", "all"]
 const TONE: Record<EnquiryStatus, "sky" | "amber" | "green" | "zinc"> = {
@@ -113,7 +114,7 @@ export default function Enquiries() {
         </p>
       ) : (
         <ul className="space-y-2">
-          {rows.map((e) => (
+          <PagedRows rows={rows} as="li">{(e) => (
             <li key={e.name} className="rounded-xl border border-zinc-200 bg-white p-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -178,7 +179,7 @@ export default function Enquiries() {
                 </div>
               )}
             </li>
-          ))}
+          )}</PagedRows>
         </ul>
       )}
     </div>

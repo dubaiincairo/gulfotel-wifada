@@ -17,6 +17,7 @@ import { Button } from "./ui/button"
 import type { RoomDetail } from "../lib/rooms"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
+import { PagedRows } from "./ui/paged"
 
 
 const inputCls =
@@ -99,7 +100,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
         <p className="text-sm text-zinc-400">{t("No open requests for this room.")}</p>
       ) : (
         <ul className="space-y-2">
-          {rows.map((x) => (
+          <PagedRows rows={rows} as="li">{(x) => (
             <li key={x.name} className="rounded-xl border border-zinc-200 p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-zinc-800">{x.subject}</span>
@@ -143,7 +144,7 @@ export function GuestRequests({ d, onChanged }: { d: RoomDetail; onChanged: () =
                 </Button>
               </div>
             </li>
-          ))}
+          )}</PagedRows>
         </ul>
       )}
 

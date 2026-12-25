@@ -44,6 +44,7 @@ import {
   SERVICE_STYLES,
 } from "./banquet/shared"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 const EDIT_ROLES = [
   "Front Desk",
@@ -176,7 +177,7 @@ export default function BanquetCatalogue() {
       </CardHeader>
       <CardContent>
         <ErrorNote error={error} />
-        <div className="mb-4 flex gap-1 border-b border-zinc-200">
+        <div className="mb-4 flex flex-wrap gap-1 border-b border-zinc-200">
           {(
             [
               ["menus", translate("Menus ({n})", { n: cat?.menus.length ?? 0 }), UtensilsCrossed],
@@ -225,7 +226,7 @@ export default function BanquetCatalogue() {
                 <Empty>{translate("No packages yet.")}</Empty>
               ) : (
                 <ul className="grid gap-3 lg:grid-cols-2">
-                  {cat.packages.map((p) => (
+                  <PagedRows rows={cat.packages} as="li">{(p) => (
                     <li key={p.name} className="rounded-xl border border-zinc-200 px-4 py-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -250,7 +251,7 @@ export default function BanquetCatalogue() {
                         </div>
                       </div>
                     </li>
-                  ))}
+                  )}</PagedRows>
                 </ul>
               )}
             </section>
@@ -260,7 +261,7 @@ export default function BanquetCatalogue() {
                 <Empty>{translate("No templates yet.")}</Empty>
               ) : (
                 <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200">
-                  {cat.templates.map((x) => (
+                  <PagedRows rows={cat.templates} as="li">{(x) => (
                     <li key={x.name} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
                       <div>
                         <span className="font-medium">{x.template_name}</span>
@@ -283,7 +284,7 @@ export default function BanquetCatalogue() {
                         </Button>
                       )}
                     </li>
-                  ))}
+                  )}</PagedRows>
                 </ul>
               )}
             </section>
@@ -299,7 +300,7 @@ export default function BanquetCatalogue() {
             </Empty>
           ) : (
             <ul className="grid gap-3 lg:grid-cols-2">
-              {menus.map((m) => (
+              <PagedRows rows={menus} as="li">{(m) => (
                 <li
                   key={m.name}
                   className="rounded-xl border border-zinc-200 px-4 py-3"
@@ -362,7 +363,7 @@ export default function BanquetCatalogue() {
                     </div>
                   )}
                 </li>
-              ))}
+              )}</PagedRows>
             </ul>
           ))}
 
@@ -389,7 +390,7 @@ export default function BanquetCatalogue() {
                 </tr>
               </thead>
               <tbody>
-                {services.map((s) => (
+                <PagedRows rows={services}>{(s) => (
                   <tr key={s.name} className="border-b border-zinc-100">
                     <td className="py-2 pe-3">
                       <span className="font-medium">{s.item_name}</span>
@@ -444,7 +445,7 @@ export default function BanquetCatalogue() {
                       </td>
                     )}
                   </tr>
-                ))}
+                )}</PagedRows>
               </tbody>
             </table>
           ))}

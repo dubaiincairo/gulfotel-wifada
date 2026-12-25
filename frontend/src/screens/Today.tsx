@@ -34,6 +34,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
+import { CARD_PAGE, PagedRows, Pager, usePaged } from "../components/ui/paged"
 import { StatCard } from "../components/ui/stat-card"
 import { Avatar } from "../components/ui/avatar"
 import { RoomMediaButton } from "../components/HkMedia"
@@ -251,8 +252,8 @@ function ReservationList(props: {
   }
   return (
     <ul className="divide-y divide-zinc-100">
-      {props.rows.map((row) => (
-        <li key={row.name} className="flex items-center gap-3 py-2.5">
+      <PagedRows rows={props.rows} as="li" size={CARD_PAGE}>{(row) => (
+        <li key={row.name} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
           {props.onToggle && (
             <input type="checkbox" className="size-4 shrink-0 accent-brand-600"
               checked={props.selected?.includes(row.name) ?? false}
@@ -260,8 +261,9 @@ function ReservationList(props: {
               aria-label={t("Select {name}", { name: row.guest_name })} />
           )}
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium">
+            {/* the name keeps the first line; badges that do not fit go under it */}
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span className="max-w-full truncate pe-0.5 text-sm font-medium" title={row.guest_name}>
                 {row.guest_name}
               </span>
               <SourceBadge row={row} />
@@ -294,20 +296,21 @@ function ReservationList(props: {
                   {row.booker_relation ? ` (${translate(row.booker_relation)})` : ""}
                 </span>
               )}
-              {row.status === "Confirmed" && (
-                <Link
-                  to={`/grc/${encodeURIComponent(row.name)}`}
-                  className="ms-2 font-medium text-brand-700 hover:underline"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {t("GRC")}
-                </Link>
-              )}
-              {row.status === "Confirmed" &&
-                row.precheckin_status !== "Submitted" &&
+            </div>
+          </div>
+          {row.status === "Confirmed" ? (
+            <div className={cn("flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 text-xs", props.onToggle && "ps-7")}>
+              <Link
+                to={`/grc/${encodeURIComponent(row.name)}`}
+                className="font-medium text-brand-700 hover:underline"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {t("GRC")}
+              </Link>
+              {row.precheckin_status !== "Submitted" &&
                 row.precheckin_token && (
                   <button
-                    className="ms-2 font-medium text-brand-700 hover:underline"
+                    className="font-medium text-brand-700 hover:underline"
                     onClick={(e) => {
                       e.stopPropagation()
                       navigator.clipboard.writeText(
@@ -327,14 +330,14 @@ function ReservationList(props: {
                           : t("Copy the self check-in link - send to the guest"))
                     }
                   >
-                    {t("copy check-in link")}
+                    {t("Copy link")}
                   </button>
                 )}
+              <div className="ms-auto text-sm">{props.action(row)}</div>
             </div>
-          </div>
-          {props.action(row)}
+          ) : props.action(row)}
         </li>
-      ))}
+      )}</PagedRows>
     </ul>
   )
 }
@@ -386,7 +389,7 @@ function BulkStays(props: Omit<React.ComponentProps<typeof ReservationList>, "se
           <input type="checkbox" className="size-4 accent-brand-600"
             checked={live.length === props.rows.length}
             onChange={() => setPicked(live.length === props.rows.length ? [] : props.rows.map((r) => r.name))} />
-          {t("Select all")}
+          {t("Select all")} ({props.rows.length})
         </label>
       )}
       {live.length > 0 && (
@@ -453,13 +456,16 @@ function ordinalFloor(
 function relDay(
   dateStr: string,
   t: (s: string, vars?: Record<string, string | number>) => string,
+  tn: (n: number, one: string, other: string) => string,
   today?: string,
 ) {
   const base = today ? new Date(today + "T00:00:00") : new Date()
   const d = Math.round(
     (new Date(dateStr + "T00:00:00").getTime() - base.getTime()) / 86_400_000,
   )
-  if (d <= 0) return t("Today")
+  // still in the hotel after the check-out date: say so, it is not "today"
+  if (d < 0) return t("{time} late", { time: tn(-d, "{n} day", "{n} days") })
+  if (d === 0) return t("Today")
   if (d === 1) return t("Tomorrow")
   return t("In {n} days", { n: d })
 }
@@ -473,6 +479,7 @@ function InHouseTable({
 }) {
   const { t, tn } = useT()
   const navigate = useNavigate()
+  const { view, page, setPage } = usePaged(rows, CARD_PAGE, rows[0]?.name)
   if (!rows.length) {
     return (
       <p className="px-1 py-3 text-sm text-zinc-400">
@@ -480,11 +487,13 @@ function InHouseTable({
       </p>
     )
   }
+  const leaves = (row: ReservationRow) => relDay(row.check_out_date, t, tn, today)
+  const late = (row: ReservationRow) => !!today && row.check_out_date < today
   return (
     <>
     {/* phones: one card per guest, nothing to scroll sideways */}
     <ul className="divide-y divide-zinc-100 sm:hidden">
-      {rows.map((row) => {
+      {view.map((row) => {
         const due = Number(row.balance_due ?? 0)
         return (
           <li key={row.name}>
@@ -499,7 +508,7 @@ function InHouseTable({
                 <span className="block text-xs text-zinc-500">
                   {row.room ? t("Room {room}", { room: row.room.split("-").pop() ?? "" }) : t("No room yet")}
                   {" · "}
-                  {t("Leaves {when}", { when: relDay(row.check_out_date, t, today) })}
+                  {late(row) ? <span className="text-rose-600">{leaves(row)}</span> : t("Leaves {when}", { when: leaves(row) })}
                 </span>
               </span>
               {due > 0 ? (
@@ -515,20 +524,20 @@ function InHouseTable({
         )
       })}
     </ul>
+    {/* short facts stay on one line each; only the guest's column gives way */}
     <div className="hidden overflow-x-auto sm:block">
-      <table className="w-full min-w-[560px] text-sm">
+      <table className="w-full text-sm">
         <thead>
-          <tr className="text-start text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-            <th className="pb-2 ps-1 font-medium">{t("Guest")}</th>
-            <th className="pb-2 font-medium">{t("Room")}</th>
-            <th className="pb-2 font-medium">{t("Source")}</th>
-            <th className="pb-2 font-medium">{t("Balance")}</th>
-            <th className="pb-2 font-medium">{t("Stay")}</th>
-            <th className="pb-2 pe-1 text-end font-medium">{t("Check-out")}</th>
+          <tr className="whitespace-nowrap text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+            <th className="px-2 pb-2 text-start font-medium">{t("Room")}</th>
+            <th className="w-full px-2 pb-2 text-start font-medium">{t("Guest")}</th>
+            <th className="px-2 pb-2 text-start font-medium">{t("Source")}</th>
+            <th className="px-2 pb-2 text-start font-medium">{t("Check-out")}</th>
+            <th className="px-2 pb-2 text-end font-medium">{t("Balance")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
-          {rows.map((row) => {
+          {view.map((row) => {
             const due = Number(row.balance_due ?? 0)
             return (
               <tr
@@ -536,44 +545,37 @@ function InHouseTable({
                 onClick={() => navigate(`/grc/${row.name}`)}
                 className="cursor-pointer hover:bg-zinc-50/70"
               >
-                <td className="py-2.5 ps-1">
+                <td className="whitespace-nowrap px-2 py-2.5 font-semibold tabular-nums text-zinc-800">
+                  {row.room ? row.room.split("-").pop()
+                    : <span className="text-xs font-normal text-zinc-400">{t("No room yet")}</span>}
+                </td>
+                <td className="w-full max-w-0 px-2 py-2.5">
                   <div className="flex items-center gap-2.5">
                     <Avatar name={row.guest_name} />
-                    <span className="font-medium text-zinc-800">
-                      {row.guest_name}
-                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate font-medium text-zinc-800" title={row.guest_name}>{row.guest_name}</div>
+                      <div className="truncate text-xs text-zinc-500">
+                        {tn(row.nights, "{n} night", "{n} nights")} · {tn(row.adults, "{n} adult", "{n} adults")}
+                      </div>
+                    </div>
                   </div>
                 </td>
-                <td className="py-2.5 tabular-nums text-zinc-600">
-                  {row.room ? row.room.split("-").pop() : t("No room yet")}
-                </td>
-                <td className="py-2.5">
+                <td className="whitespace-nowrap px-2 py-2.5">
                   <SourceBadge row={row} />
                 </td>
-                <td className="py-2.5">
-                  {due > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 tabular-nums text-zinc-700">
-                      {cur()}
-                      {inr0(due)}
-                      <Badge tone="amber">{t("Due")}</Badge>
-                    </span>
-                  ) : (
-                    <span className="tabular-nums text-zinc-400">{cur()}0</span>
-                  )}
-                </td>
-                <td className="py-2.5 text-zinc-500">
-                  {tn(row.nights, "{n} night", "{n} nights")} ·{" "}
-                  {tn(row.adults, "{n} adult", "{n} adults")}
-                </td>
-                <td className="py-2.5 pe-1 text-end">
-                  <div className="tabular-nums text-zinc-600">
+                <td className="whitespace-nowrap px-2 py-2.5">
+                  <div className="tabular-nums text-zinc-700">
                     {new Date(row.check_out_date + "T00:00:00").toLocaleDateString(uiDateLocale(undefined), {
                       day: "numeric", month: "short",
                     })}
                   </div>
-                  <div className="text-[11px] text-zinc-400">
-                    {relDay(row.check_out_date, t, today)}
+                  <div className={"text-xs " + (late(row) ? "font-medium text-rose-600" : "text-zinc-500")}>
+                    {leaves(row)}
                   </div>
+                </td>
+                <td className="whitespace-nowrap px-2 py-2.5 text-end tabular-nums">
+                  <div className={due > 0 ? "font-medium text-zinc-800" : "text-zinc-400"}>{cur()}{inr0(due > 0 ? due : 0)}</div>
+                  {due > 0 && <div className="text-xs font-medium text-amber-700">{t("Due")}</div>}
                 </td>
               </tr>
             )
@@ -581,6 +583,7 @@ function InHouseTable({
         </tbody>
       </table>
     </div>
+    <Pager className="border-t border-zinc-100 pt-3" page={page} size={CARD_PAGE} total={rows.length} onPage={setPage} />
     </>
   )
 }

@@ -14,6 +14,7 @@ import { shiftDate } from "../lib/stay"
 import { cur, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 /** Everyone at the property on a day, in one place: who is due in, who is
  *  in house and who is due out, each with the desk's actions. */
@@ -217,7 +218,7 @@ export default function InHouse() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {shown.map((row) => (
+                <PagedRows rows={shown}>{(row) => (
                   <tr
                     key={row.name}
                     className="cursor-pointer hover:bg-zinc-50"
@@ -286,7 +287,7 @@ export default function InHouse() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                )}</PagedRows>
               </tbody>
             </table>
           </div>

@@ -17,6 +17,7 @@ import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardProblem, isCard } from "../lib/cardNetwork"
 import { changeGroupMode, groupPaymentDetails, type GroupPayment } from "../lib/groupPayment"
 import { isCash } from "../lib/splitPayment"
+import { PagedRows } from "./ui/paged"
 
 /** One group, in the order the desk works it. A "What to do next" box
  *  follows the group's stage (quotation, before arrival, arrival day, in
@@ -711,7 +712,7 @@ export default function GroupControl({
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {list.map((r) => (
+                <PagedRows rows={list}>{(r) => (
                   <tr key={r.name} className="align-top">
                     <td className="py-2 pe-2">
                       <input
@@ -785,7 +786,7 @@ export default function GroupControl({
                       )}
                     </td>
                   </tr>
-                ))}
+                )}</PagedRows>
               </tbody>
             </table>
           )}
@@ -973,7 +974,7 @@ export default function GroupControl({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
-                  {list.map((r) => (
+                  <PagedRows rows={list}>{(r) => (
                     <tr key={r.name}>
                       <td className="py-1.5 pe-3">
                         {r.guest_name}
@@ -1004,7 +1005,7 @@ export default function GroupControl({
                         )}
                       </td>
                     </tr>
-                  ))}
+                  )}</PagedRows>
                 </tbody>
               </table>
             </div>

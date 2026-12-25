@@ -5,6 +5,7 @@ import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { useLocale, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 
 const inr = (n: unknown) =>
@@ -270,14 +271,14 @@ export default function CashierShiftReport() {
               </tr>
             </thead>
             <tbody>
-              {(report?.journal || []).map((j, i) => (
+              <PagedRows rows={report?.journal || []}>{(j, i) => (
                 <tr key={i} className="border-t">
                   <td className="px-3 py-2">{translate(j.kind)}</td>
                   <td className="px-3 py-2">{translate(j.mode)}</td>
                   <td className="px-3 py-2 text-end tabular-nums">{j.txns}</td>
                   <td className="px-3 py-2 text-end tabular-nums">{inr(j.total)}</td>
                 </tr>
-              ))}
+              )}</PagedRows>
               {report && !report.journal?.length ? (
                 <tr>
                   <td colSpan={4} className="px-3 py-8 text-center text-zinc-400">

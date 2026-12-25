@@ -78,6 +78,61 @@ class RiyalSignTest(UnitTestCase):
 		self.assertNotIn(RIYAL_SIGN, css)
 
 
+class ArabicDocumentTest(UnitTestCase):
+	"""Emails, reports and PDFs carry IBM Plex Sans Arabic (kamra/document_fonts.py)."""
+
+	def test_only_documents_with_arabic_change(self):
+		from kamra.document_fonts import with_fonts
+		english = '<p style="font-family:sans-serif">Bill</p>'
+		self.assertEqual(with_fonts(english), english)
+		arabic = with_fonts('<p style="font-family:sans-serif">فاتورة</p>')
+		self.assertEqual(arabic.count("@font-face"), 2)
+		self.assertIn("font-family:IBM Plex Sans Arabic,sans-serif", arabic)
+		self.assertEqual(with_fonts(arabic), arabic)  # once is enough
+
+	def test_pdf_font_survives_frappe(self):
+		from frappe.utils import scrub_urls
+
+		from kamra.document_fonts import with_fonts
+		html = with_fonts(f"<p>فاتورة {RIYAL_SIGN}</p>", pdf=True)
+		self.assertIn('format("truetype")', html)
+		self.assertNotIn("!important format", scrub_urls(html))
+
+	def test_every_email_goes_through_the_hook(self):
+		from email.mime.multipart import MIMEMultipart
+		from email.mime.text import MIMEText
+
+		from kamra.document_fonts import email_fonts
+		self.assertIn("kamra.document_fonts.email_fonts", frappe.get_hooks("make_email_body_message"))
+		mail = SimpleNamespace(msg_root=MIMEMultipart())
+		mail.msg_root.attach(MIMEText("<html><head></head><body>أهلًا</body></html>", "html", "utf-8"))
+		mail.msg_root.attach(MIMEText("<html><head></head><body>Hello</body></html>", "html", "utf-8"))
+		email_fonts(mail)
+		arabic, english = (p.get_payload(decode=True).decode() for p in mail.msg_root.get_payload())
+		self.assertIn("أهلًا", arabic)
+		self.assertIn("IBM Plex Sans Arabic", arabic)
+		self.assertNotIn("@font-face", english)
+
+	def test_report_words_and_dates(self):
+		from kamra import custom_reports as cr
+		rows = [{"metric": "Rooms sold", "this_period": 4, "previous_period": 9,
+		         "variance": -5, "variance_pct": -55.6}]
+		html = cr._comparison_html({"rows": rows}, "ar")
+		self.assertNotIn("Rooms sold", html)
+		self.assertIn('<bdi dir="ltr">-5</bdi>', html)
+		self.assertIn("Rooms sold", cr._comparison_html({"rows": rows}, "en"))
+		self.assertEqual(rows[0]["metric"], "Rooms sold")  # the data itself stays English
+		page = cr._page_html("تقرير", "الفترة 2026-12-12 → 2026-12-18", "", "ar")
+		self.assertIn('<bdi dir="ltr">2026-12-12 → 2026-12-18</bdi>', page)
+
+	def test_report_labels_have_arabic(self):
+		from kamra import custom_reports as cr
+		texts = {t for ds in cr.DATASETS.values()
+		         for t in (ds["label"], ds.get("description"), *(c["label"] for c in ds["columns"])) if t}
+		self.assertEqual(sorted(t for t in texts if cr._tr(t, "ar") == t and t.isascii()
+		                        and any(c.isalpha() for c in t)), [])
+
+
 class RequestLanguageTest(UnitTestCase):
 	def setUp(self):
 		super().setUp()

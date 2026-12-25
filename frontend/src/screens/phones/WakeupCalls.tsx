@@ -18,6 +18,7 @@ import {
   ErrorNote, Field, PageHeader, Pills, WAKEUP_TONE, WakeupForm, inputCls, isOpenWakeup, phones, say, shortDate,
   useCancelWakeup, useLive, useMoment, usePhoneLabels,
 } from "./shared"
+import { PagedRows } from "../../components/ui/paged"
 
 interface Wakeup {
   name: string
@@ -264,7 +265,7 @@ function AddWakeup(props: { onClose: () => void; onSaved: () => void }) {
               <p className="text-sm text-zinc-500">{t("No guest matches.")}</p>
             ) : (
               <ul className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
-                {stays.map((s) => (
+                <PagedRows rows={stays} as="li">{(s) => (
                   <li key={s.name}>
                     <button
                       type="button"
@@ -284,7 +285,7 @@ function AddWakeup(props: { onClose: () => void; onSaved: () => void }) {
                       </Badge>
                     </button>
                   </li>
-                ))}
+                )}</PagedRows>
               </ul>
             )}
           </>

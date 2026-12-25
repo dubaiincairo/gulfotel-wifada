@@ -5,6 +5,7 @@ import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { fmtAmount } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 const inr = (n: unknown) =>
   fmtAmount(n ?? 0)
@@ -99,7 +100,7 @@ export default function CashierSessions() {
             {rows === null ? (
               <tr><td colSpan={7} className="px-3 py-10 text-center text-zinc-400">{translate("Loading…")}</td></tr>
             ) : null}
-            {(rows ?? []).map((r) => (
+            <PagedRows rows={rows ?? []}>{(r) => (
               <tr key={r.name} className="border-t border-zinc-50">
                 <td className="px-3 py-2">
                   <Link
@@ -124,7 +125,7 @@ export default function CashierSessions() {
                   {r.status === "Open" ? "-" : inr(r.variance)}
                 </td>
               </tr>
-            ))}
+            )}</PagedRows>
             {rows !== null && !rows.length && !err ? (
               <tr>
                 <td colSpan={7} className="px-3 py-10 text-center text-zinc-400">{translate("No sessions for this date.")}{" "}

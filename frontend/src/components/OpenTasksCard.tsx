@@ -9,6 +9,7 @@ import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Badge } from "./ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
+import { PagedRows } from "./ui/paged"
 
 
 export default function OpenTasksCard({ refreshKey }: { refreshKey?: number }) {
@@ -35,7 +36,7 @@ export default function OpenTasksCard({ refreshKey }: { refreshKey?: number }) {
           <p className="px-1 py-3 text-sm text-zinc-400">{t("No open housekeeping tasks.")}</p>
         ) : (
           <ul className="divide-y divide-zinc-100">
-            {rows.map((r) => (
+            <PagedRows rows={rows} as="li" size={6}>{(r) => (
               <li key={r.name}>
                 <Link
                   to={`/room-board?room=${encodeURIComponent(r.name)}`}
@@ -55,7 +56,7 @@ export default function OpenTasksCard({ refreshKey }: { refreshKey?: number }) {
                   </Badge>
                 </Link>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         )}
       </CardContent>

@@ -22,6 +22,7 @@ import {
 import { useLocale, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { fmtDay } from "../components/financeDates"
+import { PagedRows } from "../components/ui/paged"
 
 
 const inr = (n: unknown) =>
@@ -542,7 +543,7 @@ export default function CashierTill() {
                     </tr>
                   </thead>
                   <tbody>
-                    {txns.map((tx) => (
+                    <PagedRows rows={txns}>{(tx) => (
                       <tr key={tx.name} className="border-t border-zinc-100">
                         <td className="py-2 pe-3">{translate(tx.kind)}</td>
                         <td className="py-2 pe-3">{translate(tx.mode)}</td>
@@ -556,7 +557,7 @@ export default function CashierTill() {
                             : ""}
                         </td>
                       </tr>
-                    ))}
+                    )}</PagedRows>
                   </tbody>
                 </table>
               ) : (

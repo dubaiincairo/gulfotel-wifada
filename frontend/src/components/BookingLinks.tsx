@@ -9,6 +9,7 @@ import { serverError } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
 import { t as translate, useUILanguage, localName } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { PagedRows } from "./ui/paged"
 
 const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
@@ -121,14 +122,14 @@ export default function BookingLinks({ property, slug }: { property: string; slu
               </tr>
             </thead>
             <tbody>
-              {sources.rows.map((r) => (
+              <PagedRows rows={sources.rows}>{(r) => (
                 <tr key={r.tag} className="border-t border-zinc-100">
                   <td className="py-1.5 pe-3 font-mono text-xs"><bdi>{r.tag}</bdi></td>
                   <td className="py-1.5 pe-3 text-end tabular-nums">{r.bookings}</td>
                   <td className="py-1.5 pe-3 text-end tabular-nums">{r.room_nights}</td>
                   <td className="py-1.5 text-end tabular-nums">{fmtMoney(r.amount)}</td>
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
           </table>
         ) : (

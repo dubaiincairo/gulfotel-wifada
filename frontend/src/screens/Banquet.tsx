@@ -49,6 +49,7 @@ import {
   banquetWord,
 } from "./banquet/shared"
 import { useT, t as translate } from "../lib/i18n"
+import { PagedRows } from "../components/ui/paged"
 
 
 type Tab = "today" | "pipeline" | "functions" | "equipment"
@@ -332,7 +333,7 @@ export default function Banquet() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visible.map((r) => (
+                    <PagedRows rows={visible}>{(r) => (
                       <tr
                         key={r.name}
                         onClick={() =>
@@ -392,7 +393,7 @@ export default function Banquet() {
                           ) : null}
                         </td>
                       </tr>
-                    ))}
+                    )}</PagedRows>
                   </tbody>
                 </table>
               </div>
@@ -614,7 +615,7 @@ function BreakdownCard({
           <Empty>{t("Nothing yet.")}</Empty>
         ) : (
           <ul className="space-y-2">
-            {rows.map((r) => (
+            <PagedRows rows={rows} as="li" size={6}>{(r) => (
               <li key={r.key}>
                 <div className="flex justify-between text-sm">
                   <span className="truncate text-zinc-600">{banquetWord(r.key)}</span>
@@ -630,7 +631,7 @@ function BreakdownCard({
                   />
                 </div>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         )}
       </CardContent>

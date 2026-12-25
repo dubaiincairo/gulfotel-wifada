@@ -15,6 +15,7 @@ import {
 import { enteredLater, postedAt } from "../lib/stockDates"
 import { batchUse, type BatchLine } from "../lib/produce"
 import StockSummary from "./StockSummary"
+import { PagedRows } from "../components/ui/paged"
 
 /* Kitchen stock. Two things here are deliberate and read as bugs if you don't
    know why:
@@ -323,7 +324,7 @@ export default function Inventory() {
             <TriangleAlert className="size-4" />{translate("Needs attention · ")}{low.length}
           </div>
           <ul className="space-y-2">
-            {low.map((l) => (
+            <PagedRows rows={low} as="li" size={6}>{(l) => (
               <li key={l.ingredient} className="flex flex-wrap items-center gap-2 text-sm">
                 <StatusChip s={l.status} />
                 <span className="font-bold text-zinc-800">{l.ingredient_name}</span>
@@ -351,7 +352,7 @@ export default function Inventory() {
                   </Button>
                 ))}
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
         </div>
       )}
@@ -377,7 +378,7 @@ export default function Inventory() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {shown.map((r) => (
+              <PagedRows rows={shown}>{(r) => (
                 <tr key={r.name} className={cn(r.status === "NEGATIVE" && "bg-rose-50/60")}>
                   <td className="px-4 py-2 font-semibold text-zinc-800">{r.ingredient_name}</td>
                   <td className="px-4 py-2 text-zinc-500">{translate(r.category) || "-"}</td>
@@ -412,7 +413,7 @@ export default function Inventory() {
                       <History className="size-3.5" />{translate("Ledger")}</Button>
                   </td>
                 </tr>
-              ))}
+              )}</PagedRows>
             </tbody>
           </table>
         </div>
@@ -599,7 +600,7 @@ function CountModal({ rows, outlet, busy, error, onClose, onSubmit }: {
               <th className="pb-1">{translate("Counted")}</th><th className="pb-1 text-end">{translate("Variance")}</th></tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
-            {shown.map((r) => {
+            <PagedRows rows={shown}>{(r) => {
               const v = counted[r.ingredient]
               const system = expected(r)
               const delta = v === "" || v === undefined || system === null ? null : Number(v) - system
@@ -625,7 +626,7 @@ function CountModal({ rows, outlet, busy, error, onClose, onSubmit }: {
                   </td>
                 </tr>
               )
-            })}
+            }}</PagedRows>
           </tbody>
         </table>
       )}
@@ -983,7 +984,7 @@ function LedgerModal({ row, outlet, period, canCancel, onChanged, onClose }: His
                 <th className="pb-1 ps-3">{translate("Detail")}</th><th className="pb-1"></th></tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              {entries.map((e) => {
+              <PagedRows rows={entries}>{(e) => {
                 const price = pricedAt(e)
                 return (
                   <tr key={e.name} className={cn(!!e.cancelled && "text-zinc-400 [&_td:not(.keep)]:line-through")}>
@@ -1023,7 +1024,7 @@ function LedgerModal({ row, outlet, period, canCancel, onChanged, onClose }: His
                     </td>
                   </tr>
                 )
-              })}
+              }}</PagedRows>
             </tbody>
           </table>
         </div>
@@ -1095,7 +1096,7 @@ function Purchases({ entries, uom, when }: {
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
-            {entries.map((e) => {
+            <PagedRows rows={entries}>{(e) => {
               const price = pricedAt(e)
               const packed = !!e.price_entry && !!e.purchase_uom && e.purchase_uom !== uom
               return (
@@ -1125,7 +1126,7 @@ function Purchases({ entries, uom, when }: {
                   </td>
                 </tr>
               )
-            })}
+            }}</PagedRows>
           </tbody>
         </table>
       </div>

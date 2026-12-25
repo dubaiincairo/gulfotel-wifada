@@ -40,6 +40,7 @@ import { cn } from "../lib/utils"
 import { cur, fmtAmount } from "../lib/money"
 import { t as translate, tn, useUILanguage, uiDateLocale, localName } from "../lib/i18n"
 import { isoDate } from "../lib/stay"
+import { PagedRows } from "../components/ui/paged"
 
 /** A server date or moment ("2026-12-05", "2026-12-05 14:30:00") in the
  *  screen's language: "5 Dec 2026", with the time when there is one. */
@@ -526,7 +527,7 @@ export default function GuestJourney() {
           <CardContent className="py-4">
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-sky-800">{translate("Upcoming")}</h2>
             <ul className="divide-y divide-zinc-100">
-              {upcoming.map((r) => (
+              <PagedRows rows={upcoming} as="li" size={6}>{(r) => (
                 <li
                   key={r.name}
                   className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm"
@@ -548,7 +549,7 @@ export default function GuestJourney() {
                     >{translate("GRC")}</Link>
                   </span>
                 </li>
-              ))}
+              )}</PagedRows>
             </ul>
           </CardContent>
         </Card>

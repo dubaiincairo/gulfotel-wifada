@@ -8,6 +8,7 @@ import { isoDate } from "../lib/stay"
 import { useT, t as translate } from "../lib/i18n"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { Badge } from "../components/ui/badge"
+import { PagedRows } from "../components/ui/paged"
 
 
 interface Group {
@@ -132,7 +133,7 @@ export default function OpsSLA() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {rows.map((r) => (
+                <PagedRows rows={rows}>{(r) => (
                   <tr key={r.label}>
                     <td className="py-2 pe-3 font-medium">{translate(r.label)}</td>
                     <td className="py-2 pe-3 text-end tabular-nums">{r.count}</td>
@@ -145,7 +146,7 @@ export default function OpsSLA() {
                       {humanMins(r.avg_resolve_mins)}
                     </td>
                   </tr>
-                ))}
+                )}</PagedRows>
               </tbody>
             </table>
           </div>
@@ -234,7 +235,7 @@ export default function OpsSLA() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
-                      {data.overdue.map((o) => (
+                      <PagedRows rows={data.overdue}>{(o) => (
                         <tr key={o.name}>
                           <td className="py-2 pe-3 font-mono text-xs">
                             <Link to={ticketLink(o.name)} className="text-brand-700 hover:underline">{o.name}</Link>
@@ -246,7 +247,7 @@ export default function OpsSLA() {
                           <td className="py-2 text-end tabular-nums text-rose-600">
                             {o.overdue_hours}{translate(" h")}</td>
                         </tr>
-                      ))}
+                      )}</PagedRows>
                     </tbody>
                   </table>
                 </div>
@@ -272,14 +273,14 @@ export default function OpsSLA() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
-                      {data.by_resolver.map((r) => (
+                      <PagedRows rows={data.by_resolver}>{(r) => (
                         <tr key={r.user ?? "none"}>
                           <td className="py-2 pe-3 font-medium">{r.name}</td>
                           <td className="py-2 pe-3 text-end tabular-nums">{r.resolved}</td>
                           <td className="py-2 pe-3 text-end tabular-nums">{r.breached}</td>
                           <td className="py-2 text-end tabular-nums">{humanMins(r.avg_resolve_mins)}</td>
                         </tr>
-                      ))}
+                      )}</PagedRows>
                     </tbody>
                   </table>
                 )}
@@ -327,7 +328,7 @@ export default function OpsSLA() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
-                      {data.oldest_open.map((o) => (
+                      <PagedRows rows={data.oldest_open}>{(o) => (
                         <tr key={o.name}>
                           <td className="py-2 pe-3 font-mono text-xs">
                             <Link to={ticketLink(o.name)} className="text-brand-700 hover:underline">{o.name}</Link>
@@ -337,7 +338,7 @@ export default function OpsSLA() {
                           <td className="py-2 pe-3">{o.assigned_to_name ?? o.assigned_to_user ?? <span className="text-amber-600">{translate("Unassigned")}</span>}</td>
                           <td className="py-2 text-end tabular-nums">{o.age_days}{translate(" d")}</td>
                         </tr>
-                      ))}
+                      )}</PagedRows>
                     </tbody>
                   </table>
                 </div>

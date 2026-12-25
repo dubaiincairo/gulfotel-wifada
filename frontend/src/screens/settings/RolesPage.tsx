@@ -10,6 +10,7 @@ import { useT, t as translate } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
 import { inputCls } from "./ModulePage"
+import { PagedRows } from "../../components/ui/paged"
 
 type RoleRow = { role: string; label: string; description: string; custom: boolean; people: number; locked: boolean }
 type Group = { doctype: string; items: { ptype: string; label: string; on: boolean; default: boolean }[] }
@@ -118,7 +119,7 @@ export function RolesPage() {
       <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
         <Card className="h-fit overflow-hidden">
           <ul className="divide-y divide-zinc-100">
-            {roles.map((r) => (
+            <PagedRows rows={roles} as="li">{(r) => (
               <li key={r.role}>
                 <button
                   type="button"
@@ -135,7 +136,7 @@ export function RolesPage() {
                   <span className="text-xs text-zinc-400">{r.people}</span>
                 </button>
               </li>
-            ))}
+            )}</PagedRows>
           </ul>
           {canEdit && (
             <div className="border-t border-zinc-100 p-3">

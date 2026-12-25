@@ -163,7 +163,6 @@ export default function PhoneExtensions() {
             columns={columns}
             rows={rows}
             rowKey={(r) => r.name}
-            pageSize={50}
             onRowClick={perms.manage ? setEditing : undefined}
             empty={t("No extensions yet.")}
           />

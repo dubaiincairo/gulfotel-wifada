@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Download } from "lucide-react"
+import { ArrowDown, ArrowUp, Columns3, Download } from "lucide-react"
 import { Button } from "./button"
+import { LIST_PAGE, Pager } from "./paged"
 import { t as translate, useUILanguage } from "../../lib/i18n"
 import { downloadCsv } from "../../lib/csv"
 
@@ -34,7 +35,7 @@ type Props<R> = {
   pageSize?: number
 }
 
-const PAGE_SIZES = [10, 25, 50, 100]
+const PAGE_SIZES = [LIST_PAGE, 30, 50, 100]
 
 function load(id: string): string[] | null {
   try {
@@ -63,7 +64,7 @@ function raw<R>(c: Column<R>, row: R): string | number | null | undefined {
  *  column (start for text, end for figures), click a header
  *  to sort, choose the columns, export what is shown to CSV, and page
  *  through long lists. */
-export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, rowClass, exportName, empty, pageSize = 25 }: Props<R>) {
+export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, rowClass, exportName, empty, pageSize = LIST_PAGE }: Props<R>) {
   useUILanguage()
   const [hidden, setHidden] = useState<string[]>(
     () => load(id) ?? columns.filter((c) => c.hidden).map((c) => c.key))
@@ -167,23 +168,15 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, rowClass, 
         </table>
       </div>
       {sorted.length > PAGE_SIZES[0] ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-500">
+        <Pager page={page} size={size} total={sorted.length} onPage={setPage}>
           <label className="flex items-center gap-1.5">
             {translate("Rows per page")}
-            <select className="rounded border border-zinc-300 px-1.5 py-0.5" value={size}
+            <select className="rounded border border-zinc-300 bg-white px-1.5 py-1" value={size}
               onChange={(e) => { setSize(Number(e.target.value)); setPage(0) }}>
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
-          <span>{translate("{a}-{b} of {n}", {
-            a: page * size + 1, b: Math.min(sorted.length, page * size + size), n: sorted.length })}</span>
-          <div className="flex gap-1">
-            <Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}
-              aria-label={translate("Previous page")}><ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden /></Button>
-            <Button variant="outline" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}
-              aria-label={translate("Next page")}><ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden /></Button>
-          </div>
-        </div>
+        </Pager>
       ) : null}
     </div>
   )

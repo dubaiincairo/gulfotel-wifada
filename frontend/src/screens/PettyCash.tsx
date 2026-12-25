@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { fmtAmount } from "../lib/money"
 import { useT, t as translate, localName } from "../lib/i18n"
 import { fmtDay } from "../components/financeDates"
+import { PagedRows } from "../components/ui/paged"
 
 
 const inr = (n: unknown) =>
@@ -262,7 +263,7 @@ export default function PettyCash() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            <PagedRows rows={rows}>{(r) => (
               <tr key={r.name} className="border-t border-zinc-50">
                 <td className="whitespace-nowrap px-3 py-2">{r.voucher_date ? fmtDay(r.voucher_date) : ""}</td>
                 <td className="px-3 py-2">{String(r.payee ?? "")}</td>
@@ -272,7 +273,7 @@ export default function PettyCash() {
                   {String(r.reason ?? "")}
                 </td>
               </tr>
-            ))}
+            )}</PagedRows>
             {!report && !err ? (
               <tr><td colSpan={5} className="px-3 py-10 text-center text-zinc-400">{t("Loading…")}</td></tr>
             ) : null}
