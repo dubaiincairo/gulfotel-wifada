@@ -230,15 +230,6 @@ function SourceBadge({ row }: { row: ReservationRow }) {
   return <Badge tone="zinc">{t(row.source)}</Badge>
 }
 
-// Illustrative micro-trend for the KPI sparklines until a history endpoint
-// lands; the headline value itself is always real.
-const mkTrend = (n: number, up = true) =>
-  Array.from({ length: 8 }, (_, i) => {
-    const b = Math.max(1, Math.abs(n))
-    const t = i / 7
-    return b * (0.78 + (up ? t : 1 - t) * 0.3 + Math.sin(i * 1.6) * 0.05)
-  })
-
 function ReservationList(props: {
   rows: ReservationRow[]
   empty: string
@@ -727,6 +718,19 @@ export default function Today() {
     : snap?.rooms.filter((r) => r.occupancy_status === "Occupied").length
   const sellableN = occNow ? Number(occNow.sellable) : (snap?.rooms.length ?? 0)
   const occupancyPct = sellableN ? Math.round(((occupied ?? 0) / sellableN) * 100) : 0
+  // the line on a number card: the last seven days as they really were
+  const lastDays = (key: "arrivals" | "departures" | "in_house" | "revenue", show = (n: number) => String(n)) => {
+    const values = kpi?.last_days?.[key] as number[] | undefined
+    if (!values || values.length < 2) return {}
+    const day = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(uiDateLocale(undefined),
+      { weekday: "short", day: "numeric", month: "short" })
+    return {
+      // a week of zeros is said in words, not drawn
+      spark: values.some(Boolean) ? values : undefined,
+      sparkLabel: `${t("Last 7 days")}\n${values.map((n, i) => `${day(kpi.last_days.dates[i])}: ${show(n)}`).join("\n")}`,
+      note: t("Yesterday: {n}", { n: show(values[values.length - 2]) }),
+    }
+  }
   const arrivalsN = snap?.arrivals.length ?? 0
   const departuresN = snap?.departures.length ?? 0
   const inhouseN = snap?.in_house.length ?? 0
@@ -742,7 +746,6 @@ export default function Today() {
     a === NO_FLOOR ? 1 : b === NO_FLOOR ? -1 : a.localeCompare(b, undefined, { numeric: true }),
   )
   const currentFloor = floors.includes(floor) ? floor : (floors[0] ?? "")
-  const shownFloors = currentFloor ? [currentFloor] : []
   const renderRoom = (room: RoomRow) => {
     const occupied = room.occupancy_status === "Occupied"
     const stay = occupied
@@ -959,14 +962,14 @@ export default function Today() {
           icon={<LogIn className="size-4" />}
           label={t("Arrivals")}
           value={arrivalsN}
-          spark={mkTrend(arrivalsN)}
+          {...lastDays("arrivals")}
           to="/in-house?tab=arrivals"
         />
         <StatCard
           icon={<LogOut className="size-4" />}
           label={t("Departures")}
           value={departuresN}
-          spark={mkTrend(departuresN, false)}
+          {...lastDays("departures")}
           sparkColor="var(--color-amber-600)"
           to="/in-house?tab=departures"
         />
@@ -974,7 +977,7 @@ export default function Today() {
           icon={<Users className="size-4" />}
           label={t("In-house")}
           value={inhouseN}
-          spark={mkTrend(inhouseN)}
+          {...lastDays("in_house")}
           to="/in-house?tab=in-house"
         />
         <StatCard
@@ -1003,7 +1006,7 @@ export default function Today() {
                   amount: `${cur()}${inr0(revpar)}`,
                 }))
           }
-          spark={mkTrend(revenue)}
+          {...lastDays("revenue", (n) => `${cur()}${inr0(n)}`)}
           to="/dashboard"
         />}
         <StatCard
@@ -1161,9 +1164,11 @@ export default function Today() {
               </button>
             ))}
           </div>
-          <div className="space-y-3">
-            {shownFloors.map((fl) => (
-              <div key={fl} className="flex items-start gap-3">
+          {/* every floor takes the same place, so the card is always as tall as the
+              fullest floor and choosing another one moves nothing */}
+          <div className="grid">
+            {floors.map((fl) => (
+              <div key={fl} className={cn("flex items-start gap-3 [grid-area:1/1]", fl !== currentFloor && "invisible")}>
                 <div className="w-16 shrink-0 pt-2 text-xs font-medium text-zinc-500">
                   {ordinalFloor(fl, t, lang)}
                 </div>

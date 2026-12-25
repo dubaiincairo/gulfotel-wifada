@@ -55,6 +55,7 @@ class DashboardRolesTestCase(AuditTestCase):
 			self.assertNotIn(key, out)
 		self.assertIn("arrivals", out)
 		self.assertIn("in_house", out["front_desk"])
+		self.assertNotIn("revenue", out["last_days"])
 		self.assertIn("room_status", out["housekeeping"])
 		with self.assertRaises(frappe.PermissionError):
 			reports.manager_flash(PROP_A, TODAY)

@@ -24,13 +24,15 @@ export function pageNumbers(page: number, pages: number): (number | null)[] {
 
 const step = "inline-flex size-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 disabled:cursor-default disabled:opacity-40"
 
+let settled = 0
+
 /** Turning a page must not move the screen: a shorter last page keeps the height
  *  of the page before it (the buttons stay under the pointer, the cards below and
  *  beside stay put) and a table keeps its column widths. Nothing is measured until
  *  a page is turned; a new search, another page size or a resize starts afresh. */
 function useSteadySize(page: number, pages: number, key: string) {
   const nav = useRef<HTMLElement>(null)
-  const kept = useRef({ key, height: 0, widths: null as number[] | null, turnedAt: 0 })
+  const kept = useRef({ key, height: 0, page: 0, widths: null as number[] | null })
   const [fill, setFill] = useState(0)
 
   const parts = () => {
@@ -52,19 +54,19 @@ function useSteadySize(page: number, pages: number, key: string) {
     const k = kept.current
     if (pages <= 1 || (k.key !== key && page === 0)) release()
     k.key = key
+    // hold the whole page's height while measuring: were it shorter for an
+    // instant, the browser would pull a reader near the bottom upwards
+    const root = document.documentElement
+    if (k.height) root.style.minHeight = `${k.page}px`
     const p = parts()
-    if (!p || !k.height) return setFill(0)
+    if (!p || !k.height) { root.style.minHeight = ""; return setFill(0) }
     if (k.widths?.length === p.heads.length) p.heads.forEach((th, i) => { th.style.width = `${k.widths![i]}px` })
     // one column (a phone): nothing sits beside the list, so at most one screen of space
     const most = window.innerWidth >= 1024 ? k.height : Math.min(k.height, window.innerHeight * 0.7)
     const short = most - p.height
-    setFill(short > 8 ? short : 0)
-    // the few rows of a short page may start above the screen: bring them back
-    if (short > 8 && Date.now() - k.turnedAt < 3000 && p.list.getBoundingClientRect().top < 72) {
-      k.turnedAt = 0
-      p.list.style.scrollMarginTop = "8rem"
-      p.list.scrollIntoView({ block: "start" })
-    }
+    const want = short > 8 ? Math.round(short) : 0
+    if (want === fill) root.style.minHeight = "" // the space is in place
+    else setFill(want)
   })
 
   useEffect(() => {
@@ -83,9 +85,14 @@ function useSteadySize(page: number, pages: number, key: string) {
   const keep = () => {
     const p = parts()
     if (!p) return
+    // the browser scrolls by itself when what it "anchors" to moves; not while a page turns
+    const root = document.documentElement
+    root.style.overflowAnchor = "none"
+    clearTimeout(settled)
+    settled = window.setTimeout(() => { root.style.overflowAnchor = "" }, 2000)
     const k = kept.current
     k.height = Math.max(k.height, p.height)
-    k.turnedAt = Date.now()
+    k.page = root.scrollHeight
     if (!k.widths && p.heads.length) k.widths = p.heads.map((th) => th.getBoundingClientRect().width)
   }
   return { nav, fill, keep }

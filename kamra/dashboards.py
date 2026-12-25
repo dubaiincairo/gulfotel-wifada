@@ -134,6 +134,43 @@ def _held_by_night(property: str, start, end) -> dict[str, int]:
 	return out
 
 
+def last_days(property: str, date: str, days: int = 7, money: bool = False) -> dict:
+	"""What really happened on each of the days up to and including date, for
+	the small lines on the home page: guests who arrived, who left, stays in
+	house, and (money=True) the revenue posted. The last day also counts the
+	guests still due, so an unfinished day does not look like a fall."""
+	dates = [str(add_days(date, i - days + 1)) for i in range(days)]
+	first, last = dates[0], dates[-1]
+	stays = frappe.db.sql(
+		"""SELECT status, check_in_date AS ci,
+		          COALESCE(check_out_business_date, check_out_date) AS co
+		   FROM `tabReservation`
+		   WHERE property = %(p)s AND check_in_date <= %(last)s
+		     AND (status = 'Checked In'
+		          OR (status = 'Checked Out'
+		              AND COALESCE(check_out_business_date, check_out_date) >= %(first)s)
+		          OR (status = 'Confirmed' AND check_in_date = %(last)s))""",
+		{"p": property, "first": first, "last": last}, as_dict=True)
+	out = {"dates": dates, "arrivals": [], "departures": [], "in_house": []}
+	for d in dates:
+		out["arrivals"].append(sum(1 for r in stays if str(r.ci) == d))
+		out["departures"].append(sum(1 for r in stays if str(r.co) == d and (
+			r.status == "Checked Out" or (r.status == "Checked In" and d == last))))
+		out["in_house"].append(sum(1 for r in stays if str(r.ci) <= d and (
+			r.status == "Checked In" or (r.status == "Checked Out" and str(r.co) > d))))
+	if money:
+		# the same charges as reports._day_stats' total_revenue
+		posted = {str(d): float(amount or 0) for d, amount in frappe.db.sql(
+			"""SELECT fc.posting_date, SUM(fc.amount)
+			   FROM `tabFolio Charge` fc JOIN `tabFolio` f ON fc.parent = f.name
+			   WHERE f.property = %(p)s AND fc.posting_date BETWEEN %(first)s AND %(last)s
+			     AND fc.charge_type NOT IN ('Discount', 'Opening Balance')
+			   GROUP BY fc.posting_date""",
+			{"p": property, "first": first, "last": last})}
+		out["revenue"] = [round(posted.get(d, 0), 0) for d in dates]
+	return out
+
+
 COMPARE_METRICS = ("occupancy_pct", "rooms_sold", "room_revenue", "total_revenue", "adr", "revpar")
 
 
@@ -223,6 +260,7 @@ def property_dashboard(property: str, date: str | None = None, with_comparison: 
 			"housekeeping": hk,
 			"occupancy_now": occupancy_now(property, hk),
 			"forecast": forecast,
+			"last_days": last_days(property, date),
 		}
 	from kamra.reports import manager_flash
 	flash = manager_flash(property, date)
@@ -274,6 +312,7 @@ def property_dashboard(property: str, date: str | None = None, with_comparison: 
 		"outlook": flash.get("outlook", []),
 		"occupancy_now": occupancy_now(property, hk),
 		"forecast": forecast,
+		"last_days": last_days(property, date, money=True),
 		**({"comparison": comparison(property, date, flash.get("total_rooms", 0), forecast)}
 		   if int(with_comparison or 0) else {}),
 	}

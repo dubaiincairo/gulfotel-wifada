@@ -1,7 +1,10 @@
+import { useId } from "react"
+
 /**
  * A tiny inline trend line. Pure SVG, no library. Give it a short series and
  * it draws a smoothed-ish polyline with a soft area fill and an emphasized
- * endpoint - the micro-chart under each headline figure.
+ * endpoint - the micro-chart under each headline figure. The scale starts at
+ * zero, and time runs in the reading direction.
  */
 export function Sparkline({
   data,
@@ -16,8 +19,9 @@ export function Sparkline({
   height?: number
   fill?: boolean
 }) {
+  const id = useId()
   if (!data || data.length < 2) return null
-  const min = Math.min(...data)
+  const min = Math.min(0, ...data)
   const max = Math.max(...data)
   const span = max - min || 1
   const pad = 2
@@ -31,13 +35,12 @@ export function Sparkline({
   const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")
   const area = `${pad},${height - pad} ${line} ${width - pad},${height - pad}`
   const [ex, ey] = pts[pts.length - 1]
-  const id = `sg-${Math.round(pts[0][1])}-${data.length}-${Math.round(max)}`
   return (
     <svg
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
-      className="overflow-visible"
+      className="overflow-visible rtl:-scale-x-100"
       aria-hidden
     >
       {fill && (

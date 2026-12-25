@@ -1,4 +1,5 @@
 {
+  "Yesterday: {n}": "أمس: {n}",
   "Next 7 days": "الأيام السبعة القادمة",
   "% of package daily rate for extra nights (e.g. 50% or 100%). Automatically scales for 2p, 3p, 4p": "نسبة من السعر اليومي للباقة لكل ليلة إضافية (مثلًا 50% أو 100%). تُطبَّق تلقائيًا على شخصين و3 و4 أشخاص",
   "0 = every night. E.g. 21 where the city taxes only the first 21 nights.": "0 = كل ليلة. مثلًا 21 حيث تفرض المدينة الضريبة على أول 21 ليلة فقط.",

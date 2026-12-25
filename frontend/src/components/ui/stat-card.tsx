@@ -24,6 +24,8 @@ export function StatCard({
   progressLabel,
   delta,
   sub,
+  note,
+  sparkLabel,
   accent,
   to,
   className,
@@ -31,12 +33,17 @@ export function StatCard({
   icon: ReactNode
   label: string
   value: ReactNode
+  /** Real figures, oldest first. */
   spark?: number[]
+  /** The figures behind the line in words, for a pointer and a screen reader. */
+  sparkLabel?: string
   sparkColor?: string
   progress?: number // 0..100
   progressLabel?: string
   delta?: { value: string; dir?: "up" | "down" } // e.g. { value: "20% vs yesterday", dir: "up" }
   sub?: ReactNode
+  /** A second quiet line, already translated (e.g. "Yesterday: 28"). */
+  note?: ReactNode
   accent?: boolean
   /** When set, the whole card navigates here (e.g. Open tasks → HK). */
   to?: string
@@ -72,7 +79,7 @@ export function StatCard({
           </div>
         </div>
         {spark ? (
-          <div className="max-w-full shrink-0">
+          <div className="max-w-full shrink-0" title={sparkLabel} role="img" aria-label={sparkLabel}>
             <Sparkline data={spark} color={sparkColor} />
           </div>
         ) : null}
@@ -80,6 +87,7 @@ export function StatCard({
       {/* the chart drops under the number when the card is too narrow for both, never over it */}
       {/* full card width, so it never wraps into a thin column beside the chart */}
       {sub ? <div className="mt-1 text-xs text-zinc-400">{translate(sub)}</div> : null}
+      {note ? <div className="mt-1 text-xs text-zinc-500">{note}</div> : null}
 
       {progress !== undefined ? (
         <div className="mt-3">
