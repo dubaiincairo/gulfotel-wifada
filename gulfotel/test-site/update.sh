@@ -10,7 +10,8 @@ dc() { docker compose -f compose.yml --env-file .env "$@"; }
 want=$(docker buildx imagetools inspect "$IMG" --format '{{.Manifest.Digest}}' 2>/dev/null) || exit 0
 if ! docker image inspect -f '{{.RepoDigests}}' "$IMG" 2>/dev/null | grep -q "$want"; then
   # Take turns with the live auto-deploy (its image clean-up can delete a download that is still unpacking).
-  flock -n /run/gulfotel-autodeploy.lock docker pull -q "$IMG" >/dev/null 2>&1 || exit 0
+  # Wait for the turn: both timers can fire in the same second, and giving up at once then means never updating.
+  flock -w 240 /run/gulfotel-autodeploy.lock docker pull -q "$IMG" >/dev/null 2>&1 || { log "download of the new test build did not work, trying again in 5 minutes"; exit 0; }
 fi
 new=$(docker image inspect -f '{{.Id}}' "$IMG"); b=$(dc ps -q backend)
 [ -n "$b" ] && [ "$(docker inspect -f '{{.Image}}' "$b")" = "$new" ] && exit 0

@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react"
 import { LANGS, getLang, offeredLangs, type LangDef } from "./dir"
-import { dictionaryFor } from "./locales"
+import { dictionariesLoaded, dictionaryFor } from "./locales"
 
 export type Vars = Record<string, string | number>
 
@@ -136,8 +136,16 @@ const subscribe = (onChange: () => void) => {
   return () => window.removeEventListener("kamra:lang", onChange)
 }
 
+/** Re-render when a dictionary arrives. The language code alone is not enough:
+ * a guest page turns to Arabic before the Arabic words are here, and a screen
+ * drawn in between would see no change of code and stay in English. */
+function useDictionaries() {
+  return useSyncExternalStore(subscribe, dictionariesLoaded, () => 1)
+}
+
 /** Subscribe presentation components to the same language as t()/tn(). */
 export function useUILanguage() {
+  useDictionaries()
   return useSyncExternalStore(subscribe, getLang, () => "en")
 }
 
@@ -164,12 +172,13 @@ export function uiDateLocale(locales?: string | string[]) {
 export function useT() {
   const lang = useUILanguage()
   const names = useHotelNamesVersion()
+  const words = useDictionaries()
   const t = useCallback(
     (s: string, vars?: Vars) => {
       return interpolate(translated(s, lang), vars)
     },
-    // names: a new hotel name list means new answers
-    [lang, names],
+    // names, words: a new hotel name list or dictionary means new answers
+    [lang, names, words],
   )
   const tnBound = useCallback(
     (n: number, one: string, other: string, vars?: Vars) => {
