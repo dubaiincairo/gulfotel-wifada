@@ -45,5 +45,9 @@ git commit -am "Sync Kamra vX.Y.Z + rebrand" && git push
 - Marketplace shows only what a Gulf hotel can use: `_gulf_only()` in `kamra/marketplace.py`
   keeps the Saudi and UAE country packs and hides the other countries, India-only accounting and
   the upstream country-pack link. Keep it when merging upstream.
+- System Health shows no upgrade commands and no Kamra links: Gulfotel updates every hotel, and Kamra's commands
+  would replace Wifada with plain Kamra (`kamra/health.py`, `frontend/src/screens/SystemHealth.tsx`). The "new
+  version" banner shows only on a site named `test.*`, so Gulfotel sees when Kamra has a release to merge.
+  `kamra/tests/test_health.py` fails if a merge brings the commands back.
 - Left unchanged on purpose (they are data, not text): DocType and Role names, `X-Kamra-*`
   webhook headers, Python module paths.

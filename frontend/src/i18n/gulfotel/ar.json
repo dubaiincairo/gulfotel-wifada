@@ -868,12 +868,6 @@
   "Grill printer": "طابعة الشواية",
   "Hotel or vacation rental - same product, different defaults. Prefer talking? Connect Claude to Wifada's MCP and say \"onboard my property\".": "فندق أو إيجار عطلات - نفس المنتج بإعدادات افتراضية مختلفة. تفضّل الحديث؟ اربط كلود بوِفادة عبر بروتوكول سياق النماذج وقل «ابدأ إعداد منشأتي».",
   "IP address": "عنوان الشبكة",
-  "Installed {a} is ahead of latest GitHub release {b} (develop / pre-release build).": "الإصدار المثبت {a} أحدث من آخر إصدار منشور {b} (نسخة تطوير أو إصدار تجريبي).",
-  "Installed {a} matches latest stable {b}.": "الإصدار المثبت {a} هو أحدث إصدار مستقر ({b}).",
-  "Installed {a} — latest stable is {b}.": "الإصدار المثبت {a}، وأحدث إصدار مستقر هو {b}.",
-  "Installed {a}. Could not reach GitHub ({b}).": "الإصدار المثبت {a}. تعذّر الوصول إلى مستودع الإصدارات ({b}).",
-  "Installed {a}; latest on GitHub is {b}.": "الإصدار المثبت {a}، وأحدث إصدار منشور هو {b}.",
-  "Kamra does not auto-upgrade or downgrade the site from this screen. Rule: take a full backup before every update — if the backup fails, stop. Docker: sudo /opt/kamra/install.sh update (backs up first, aborts on failure). Bench: run `bench --site <site> backup --with-files` before migrate. To leave a newer tag, pin the previous vX.Y.Z with KAMRA_TAG=… install.sh update (see docs: Going back). Frappe Cloud: create a Marketplace release from main.": "لا يرقّي وِفادة الموقع ولا يعيده إلى إصدار سابق تلقائياً من هذه الشاشة. القاعدة: خذ نسخة احتياطية كاملة قبل كل تحديث، وإذا فشل النسخ الاحتياطي فتوقف. على الحاويات: ⁦sudo /opt/kamra/install.sh update⁩ (ينسخ احتياطياً أولاً ويتوقف عند الفشل). على بيئة الخادم: شغّل ⁦bench --site <site> backup --with-files⁩ قبل الترحيل. للعودة من إصدار أحدث، ثبّت الإصدار السابق عبر ⁦KAMRA_TAG=… install.sh update⁩ (راجع الوثائق: العودة). على السحابة: أنشئ إصداراً من الفرع الرئيسي.",
   "Kitchen pass": "شاشة المطبخ",
   "Kitchen printer": "طابعة المطبخ",
   "LED wall 12×8": "شاشة عرض ضوئية 12×8",
@@ -1553,5 +1547,8 @@
   "Read the deposit": "قرأ العربون",
   "Raised a ticket": "فتح طلب صيانة أو خدمة",
   "Read housekeeping": "قرأ التدبير المنزلي",
-  "Read the check-out bill": "قرأ فاتورة المغادرة"
+  "Read the check-out bill": "قرأ فاتورة المغادرة",
+  "Check the status of this Wifada site.": "تحقّق من حالة موقع وِفادة.",
+  "Wifada updates": "تحديثات وِفادة",
+  "Gulfotel updates Wifada for you, with a full backup before every update.": "تتولى جلفوتيل تحديث وِفادة نيابةً عنك، مع أخذ نسخة احتياطية كاملة قبل كل تحديث."
 }

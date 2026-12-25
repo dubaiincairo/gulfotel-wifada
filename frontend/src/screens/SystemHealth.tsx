@@ -29,23 +29,6 @@ type HealthPayload = {
   overall: CheckStatus
   summary: Record<CheckStatus, number>
   installed: { kamra: string; frappe: string | null; site: string }
-  latest: {
-    ok: boolean
-    tag: string | null
-    name: string | null
-    url: string
-    published_at: string | null
-    error?: string | null
-    body_preview?: string
-  }
-  upgrade: {
-    docs: string
-    releases: string
-    docker_latest: string
-    docker_nightly: string
-    bench: string
-    note: string
-  }
   checks: HealthCheck[]
 }
 
@@ -91,17 +74,11 @@ function StatusPill({ status }: { status: CheckStatus }) {
 }
 
 /** The server words each check in English with the numbers baked in
- *  ("Installed 2.8.6 — latest stable is 2.8.7."). Match the known shapes and
- *  say them in the screen's language; the values are isolated so a version
+ *  ("40.1 GB free of 80 GB (50% free)."). Match the known shapes and
+ *  say them in the screen's language; the values are isolated so a number
  *  or a zone name keeps its own direction inside Arabic. Anything unknown
  *  (a raw database error) shows as the server sent it. */
 const DETAILS: [RegExp, string][] = [
-  [/^Installed (\S+) — latest stable is (\S+)\.$/, "Installed {a} — latest stable is {b}."],
-  [/^Installed (\S+) matches latest stable (\S+)\.$/, "Installed {a} matches latest stable {b}."],
-  [/^Installed (\S+); latest on GitHub is (\S+)\.$/, "Installed {a}; latest on GitHub is {b}."],
-  [/^Installed (\S+) is ahead of latest GitHub release (\S+) \(develop \/ pre-release build\)\.$/,
-    "Installed {a} is ahead of latest GitHub release {b} (develop / pre-release build)."],
-  [/^Installed (\S+)\. Could not reach GitHub \((.*)\)\.$/, "Installed {a}. Could not reach GitHub ({b})."],
   [/^Frappe (\S+) — Wifada targets Frappe v16\.$/, "Frappe {a} — Wifada targets Frappe v16."],
   [/^Frappe (\S+)\.$/, "Frappe {a}."],
   [/^kamra \+ frappe present\. Optional: (.+)\.$/, "kamra + frappe present. Optional: {a}."],
@@ -131,13 +108,11 @@ export default function SystemHealth() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(async (refresh = false) => {
+  const load = useCallback(async () => {
     setBusy(true)
     setError(null)
     try {
-      const out = await call<HealthPayload>("kamra.health.system_health", {
-        refresh: refresh ? 1 : 0,
-      })
+      const out = await call<HealthPayload>("kamra.health.system_health")
       setData(out)
     } catch (e) {
       setError(serverError(e))
@@ -147,7 +122,7 @@ export default function SystemHealth() {
   }, [])
 
   useEffect(() => {
-    void load(false)
+    void load()
   }, [load])
 
   return (
@@ -159,13 +134,13 @@ export default function SystemHealth() {
             {t("System Health")}
           </h1>
           <p className="mt-0.5 text-sm text-zinc-500">
-            {t("Check the status of this Wifada site and whether a newer open-source release is available.")}
+            {t("Check the status of this Wifada site.")}
           </p>
         </div>
         <Button
           variant="outline"
           disabled={busy}
-          onClick={() => void load(true)}
+          onClick={() => void load()}
         >
           <RefreshCw className={`size-4 ${busy ? "animate-spin" : ""}`} aria-hidden />
           {t("Refresh")}
@@ -189,7 +164,7 @@ export default function SystemHealth() {
               <CardTitle>{t("Overview")}</CardTitle>
               <StatusPill status={data.overall === "info" ? "passed" : data.overall} />
             </CardHeader>
-            <CardContent className="grid gap-3 sm:grid-cols-3">
+            <CardContent className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 rtl:tracking-normal">
                   {t("Installed")}
@@ -200,25 +175,6 @@ export default function SystemHealth() {
                 <p className="text-xs text-zinc-500">
                   {t("Frappe")} <bdi dir="ltr" className="font-mono">{data.installed.frappe ?? "-"}</bdi>
                 </p>
-              </div>
-              <div className="rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 rtl:tracking-normal">
-                  {t("Latest on GitHub")}
-                </p>
-                <p className="mt-0.5 font-mono text-sm font-semibold" dir={data.latest.tag ? "ltr" : undefined}>
-                  {data.latest.tag ?? t("Unavailable")}
-                </p>
-                {data.latest.url && (
-                  <a
-                    href={data.latest.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline"
-                  >
-                    {t("Release notes")}
-                    <ExternalLink className="size-3" aria-hidden />
-                  </a>
-                )}
               </div>
               <div className="rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 rtl:tracking-normal">
@@ -270,59 +226,10 @@ export default function SystemHealth() {
 
           <Card>
             <CardHeader>
-              <CardTitle>{t("How to upgrade")}</CardTitle>
+              <CardTitle>{t("Wifada updates")}</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-sm text-zinc-600">
-              <p>{t(data.upgrade.note)}</p>
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-                <p className="text-xs font-medium uppercase tracking-wider text-zinc-400 rtl:tracking-normal">
-                  {t("Docker (self-host)")}
-                </p>
-                <code dir="ltr" className="mt-1 block break-all font-mono text-xs text-zinc-800">
-                  docker pull {data.upgrade.docker_latest}
-                </code>
-                <p className="mt-1 text-xs text-zinc-500">
-                  {t("Then recreate the stack / run migrate. Nightly channel")}:{" "}
-                  <code dir="ltr" className="font-mono">{data.upgrade.docker_nightly}</code>
-                </p>
-              </div>
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-                <p className="text-xs font-medium uppercase tracking-wider text-zinc-400 rtl:tracking-normal">
-                  {t("Bench")}
-                </p>
-                <code dir="ltr" className="mt-1 block whitespace-pre-wrap break-all font-mono text-xs text-zinc-800">
-                  {data.upgrade.bench}
-                </code>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <a
-                  href={data.upgrade.releases}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
-                >
-                  {t("GitHub releases")}
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
-                <a
-                  href={data.upgrade.docs}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
-                >
-                  {t("Self-hosting docs")}
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
-                <a
-                  href="https://kamrapms.com/docs/quickstart#going-back-downgrade"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
-                >
-                  {t("Going back (downgrade)")}
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
-              </div>
+            <CardContent className="text-sm text-zinc-600">
+              <p>{t("Gulfotel updates Wifada for you, with a full backup before every update.")}</p>
             </CardContent>
           </Card>
         </>

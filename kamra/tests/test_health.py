@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from collections import namedtuple
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 from urllib.error import URLError
 
@@ -18,7 +19,7 @@ from kamra import health
 from kamra.tests.audit_fixtures import AuditTestCase, ensure_user
 
 STATUSES = {"passed", "attention", "failed", "info"}
-CHECK_IDS = {"version", "frappe", "apps", "database", "scheduler", "disk",
+CHECK_IDS = {"frappe", "apps", "database", "scheduler", "disk",
              "timezone"}
 Usage = namedtuple("Usage", "total used free")
 GB = 1024 ** 3
@@ -27,6 +28,11 @@ GB = 1024 ** 3
 def _bump(version: str, minor: int = 0, patch_: int = 0) -> str:
 	a, b, c = (int(x) for x in version.split(".")[:3])
 	return f"v{a}.{b + minor}.{c + patch_}"
+
+
+def on_site(name: str):
+	"""Hotels never watch Kamra's releases; only a site named test.* does."""
+	return patch.object(frappe.local, "site", name)
 
 
 def github(tag: str):
@@ -61,8 +67,7 @@ class HealthTestCase(AuditTestCase):
 	# structure -------------------------------------------------------------
 
 	def test_returns_a_structured_result_for_every_check(self):
-		with github(f"v{health.KAMRA_VERSION}"):
-			out = health.system_health()
+		out = health.system_health()
 		self.assertEqual({c["id"] for c in out["checks"]}, CHECK_IDS)
 		for c in out["checks"]:
 			self.assertEqual(set(c), {"id", "title", "status", "detail", "link"})
@@ -75,38 +80,43 @@ class HealthTestCase(AuditTestCase):
 		self.assertIn(out["overall"], {"passed", "attention", "failed"})
 		self.assertEqual(out["installed"]["kamra"], health.KAMRA_VERSION)
 		self.assertEqual(out["installed"]["site"], frappe.local.site)
-		self.assertIn("bench", out["upgrade"])
 
 	def test_happy_path_core_checks_pass(self):
-		with github(f"v{health.KAMRA_VERSION}"):
-			checks = self.by_id(health.system_health())
-		self.assertEqual(checks["version"]["status"], "passed")
+		checks = self.by_id(health.system_health())
 		self.assertEqual(checks["database"]["status"], "passed")
 		self.assertEqual(checks["apps"]["status"], "passed")
 		self.assertEqual(checks["frappe"]["status"], "passed")
 
 	def test_overall_is_the_worst_check(self):
 		low_disk = Usage(100 * GB, 99 * GB, 1 * GB)
-		with github(f"v{health.KAMRA_VERSION}"), \
-		     patch("kamra.health.shutil.disk_usage", return_value=low_disk):
+		with patch("kamra.health.shutil.disk_usage", return_value=low_disk):
 			out = health.system_health()
 		self.assertEqual(self.by_id(out)["disk"]["status"], "failed")
 		self.assertEqual(out["overall"], "failed")
 		self.assertGreaterEqual(out["summary"]["failed"], 1)
 
-	def test_attention_when_behind_latest_release(self):
-		plenty = Usage(100 * GB, 10 * GB, 90 * GB)
-		with github(_bump(health.KAMRA_VERSION, minor=1)), \
-		     patch("kamra.health.shutil.disk_usage", return_value=plenty), \
-		     patch("kamra.health._scheduler_check",
-		           return_value=health._check("scheduler", "Scheduler",
-		                                      "passed", "on")), \
-		     patch("kamra.health._timezone_check",
-		           return_value=health._check("timezone", "Time zone",
-		                                      "passed", "ok")):
+	# Gulfotel: hotels never get Kamra's upgrade commands ---------------------
+
+	def test_hotels_get_no_kamra_upgrade_commands(self):
+		"""They would replace Wifada with plain Kamra. If a merge of Kamra
+		brings them back, take them out again (gulfotel/README.md)."""
+		with on_site("wifada.gulfotel.online"), github("v99.0.0") as opener:
 			out = health.system_health()
-		self.assertEqual(self.by_id(out)["version"]["status"], "attention")
-		self.assertEqual(out["overall"], "attention")
+			health.poll_github_releases()
+			nag = health.update_nag()
+		opener.assert_not_called()
+		self.assertEqual(nag, {"available": False, "reason": "managed"})
+		sent = json.dumps(out, default=str).lower()
+		for word in ("docker", "ghcr.io", "get-app", "github.com", "kamrapms.com", "upgrade"):
+			self.assertNotIn(word, sent)
+
+	def test_the_screen_holds_no_kamra_upgrade_commands(self):
+		screen = Path(frappe.get_app_path("kamra")).parent / "frontend/src/screens/SystemHealth.tsx"
+		if not screen.exists():
+			self.skipTest("the screen's source is not in this install")
+		text = screen.read_text(encoding="utf-8").lower()
+		for word in ("docker", "ghcr.io", "bench ", "github", "kamrapms.com"):
+			self.assertNotIn(word, text)
 
 	# individual checks ------------------------------------------------------
 
@@ -153,50 +163,26 @@ class HealthTestCase(AuditTestCase):
 		self.assertEqual(c["id"], "timezone")
 		self.assertIn(c["status"], STATUSES)
 
-	def test_version_check_states(self):
-		v = health.KAMRA_VERSION
-		ok = {"ok": True, "url": "u"}
-		self.assertEqual(health._version_check({**ok, "tag": f"v{v}"})["status"],
-		                 "passed")
-		self.assertEqual(health._version_check(
-			{**ok, "tag": _bump(v, patch_=1)})["status"], "attention")
-		self.assertEqual(health._version_check(
-			{**ok, "tag": "v0.0.1"})["status"], "info")  # ahead of GitHub
-		self.assertEqual(health._version_check(
-			{**ok, "tag": "nightly"})["status"], "info")  # unparsable
-		self.assertEqual(health._version_check(
-			{"ok": False, "tag": None, "error": "x"})["status"], "info")
-
 	# GitHub cache -----------------------------------------------------------
 
-	def test_github_unreachable_is_info_and_cached(self):
+	def test_github_unreachable_is_cached(self):
 		opener = MagicMock(side_effect=URLError("offline"))
-		with patch("kamra.health.urlopen", opener):
-			first = health.system_health()
-			second = health.system_health()
-		self.assertEqual(self.by_id(first)["version"]["status"], "info")
-		self.assertFalse(first["latest"]["ok"])
-		self.assertEqual(self.by_id(second)["version"]["status"], "info")
+		with patch("kamra.health.urlopen", opener), on_site("test.example"):
+			self.assertFalse(health._fetch_github_latest()["ok"])
+			self.assertFalse(health._fetch_github_latest()["ok"])
 		# the failure is cached: an offline site is asked once, not per load
 		self.assertEqual(opener.call_count, 1)
 
-	def test_refresh_bypasses_the_cache(self):
-		with github(f"v{health.KAMRA_VERSION}") as opener:
-			health.system_health()
-			health.system_health()
-			self.assertEqual(opener.call_count, 1)
-			health.system_health(refresh=1)
-			self.assertEqual(opener.call_count, 2)
-
 	def test_poll_github_releases_refreshes_the_cache(self):
 		frappe.cache.set_value(health.CACHE_KEY, {"ok": True, "tag": "v0.0.0"})
-		with github("v9.9.9") as opener:
+		with on_site("test.example"), github("v9.9.9") as opener:
 			health.poll_github_releases()
 		opener.assert_called_once()
 		self.assertEqual(frappe.cache.get_value(health.CACHE_KEY)["tag"], "v9.9.9")
 
 	def test_poll_github_releases_survives_github_being_down(self):
-		with patch("kamra.health.urlopen", side_effect=URLError("offline")):
+		with on_site("test.example"), \
+		     patch("kamra.health.urlopen", side_effect=URLError("offline")):
 			health.poll_github_releases()  # must not raise in the scheduler
 		self.assertFalse(frappe.cache.get_value(health.CACHE_KEY)["ok"])
 
@@ -207,6 +193,7 @@ class HealthTestCase(AuditTestCase):
 		# a developer site may run in demo mode, which hides the nag
 		self._stack.enter_context(
 			patch.object(frappe.local.db, "get_default", return_value=None))
+		self._stack.enter_context(on_site("test.example"))
 		with github(newer):
 			self.assertTrue(health.update_nag()["available"])
 			health.dismiss_update_nag(newer)
@@ -219,7 +206,8 @@ class HealthTestCase(AuditTestCase):
 			self.assertTrue(health.update_nag()["available"])
 
 	def test_update_nag_is_off_on_the_demo(self):
-		with patch.object(frappe.local.db, "get_default", return_value="1"):
+		with on_site("test.example"), \
+		     patch.object(frappe.local.db, "get_default", return_value="1"):
 			self.assertEqual(health.update_nag(),
 			                 {"available": False, "reason": "demo"})
 
@@ -228,9 +216,8 @@ class HealthTestCase(AuditTestCase):
 	def test_only_admins_see_system_health(self):
 		ensure_user("ut.health.desk@test.local", ["Front Desk"])
 		ensure_user("ut.health.admin@test.local", ["Hotel Admin"])
-		with github(f"v{health.KAMRA_VERSION}"):
-			frappe.set_user("ut.health.desk@test.local")  # nosemgrep: frappe-setuser -- persona
-			with self.assertRaises(frappe.PermissionError):
-				health.system_health()
-			frappe.set_user("ut.health.admin@test.local")  # nosemgrep: frappe-setuser -- persona
-			self.assertIn("checks", health.system_health())
+		frappe.set_user("ut.health.desk@test.local")  # nosemgrep: frappe-setuser -- persona
+		with self.assertRaises(frappe.PermissionError):
+			health.system_health()
+		frappe.set_user("ut.health.admin@test.local")  # nosemgrep: frappe-setuser -- persona
+		self.assertIn("checks", health.system_health())

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
 import { ArrowUpCircle, X } from "lucide-react"
 import { call } from "../lib/api"
 import { useAuth } from "../lib/auth"
@@ -20,8 +19,9 @@ type NagPayload = {
 const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
 const SNOOZE_DAYS = 7
 
-/** WordPress-style banner when this site is behind the latest GitHub release.
- * Admins only; guided upgrade via System Health - never auto-applies. */
+/** Banner when the upstream project has a newer release than this copy. The server only says
+ * so on Gulfotel's test copy: hotels are updated by Gulfotel and never see it.
+ * The button opens the release notes; nothing is updated from here. */
 export default function UpdateNag() {
   const { t } = useT()
   const { roles, status } = useAuth()
@@ -83,12 +83,14 @@ export default function UpdateNag() {
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Link
-          to="/health"
+        <a
+          href={nag.latest.url}
+          target="_blank"
+          rel="noreferrer"
           className="rounded-md bg-sky-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-sky-800"
         >
-          {t("View update")}
-        </Link>
+          {t("Release notes")}
+        </a>
         <button
           type="button"
           disabled={busy}

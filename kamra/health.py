@@ -1,10 +1,11 @@
 """Site health and version checks for self-hosted / cloud installs.
 
-Read-only diagnostics for Admin → System Health. Upgrade is guided (bench /
-Docker / Frappe Cloud) — we never mutate the install from this screen.
+Read-only diagnostics for Admin → System Health.
 
-Also powers a WordPress-style update nag: a scheduled GitHub poll warms the
-cache, and admins see an in-app banner when the site is behind latest stable.
+Wifada (Gulfotel): Gulfotel updates every hotel, so hotels never see upgrade
+commands or a "new version" banner. Kamra's own commands would replace Wifada
+with plain Kamra. Only the test copy (test.<...>) watches Kamra's releases, so
+Gulfotel knows when there is one to merge. Keep this when merging upstream.
 """
 
 from __future__ import annotations
@@ -32,6 +33,11 @@ CACHE_TTL = 13 * 3600
 FAIL_TTL = 3600
 # Per-user dismiss / snooze for the in-app update nag (DefaultValue).
 NAG_DISMISS_KEY = "kamra_update_nag_dismiss"
+
+
+def _watches_releases() -> bool:
+	"""True only on Gulfotel's test copy (its address starts with "test.")."""
+	return (frappe.local.site or "").startswith("test.")
 
 
 def _parse_semver(tag: str) -> tuple[int, int, int] | None:
@@ -220,81 +226,6 @@ def _timezone_check() -> dict:
 	)
 
 
-def _version_check(latest: dict) -> dict:
-	installed = KAMRA_VERSION
-	tag = latest.get("tag")
-	url = latest.get("url") or GITHUB_RELEASES
-	if not latest.get("ok") or not tag:
-		return _check(
-			"version",
-			"Version",
-			"info",
-			f"Installed {installed}. Could not reach GitHub "
-			f"({latest.get('error') or 'unknown'}).",
-			link=url,
-		)
-	cmp = _cmp_semver(installed, tag)
-	if cmp is None:
-		return _check(
-			"version",
-			"Version",
-			"info",
-			f"Installed {installed}; latest on GitHub is {tag}.",
-			link=url,
-		)
-	if cmp < 0:
-		return _check(
-			"version",
-			"Version",
-			"attention",
-			f"Installed {installed} — latest stable is {tag.lstrip('v')}.",
-			link=url,
-		)
-	if cmp > 0:
-		return _check(
-			"version",
-			"Version",
-			"info",
-			f"Installed {installed} is ahead of latest GitHub release {tag} "
-			"(develop / pre-release build).",
-			link=url,
-		)
-	return _check(
-		"version",
-		"Version",
-		"passed",
-		f"Installed {installed} matches latest stable {tag}.",
-		link=url,
-	)
-
-
-def _upgrade_payload() -> dict:
-	return {
-		"docs": "https://kamrapms.com/docs/self-hosting/",
-		"releases": GITHUB_RELEASES,
-		"docker_latest": "ghcr.io/kamra-pms/kamra:latest",
-		"docker_nightly": "ghcr.io/kamra-pms/kamra:nightly",
-		# Hard rule: no backup, no update. Docker install.sh update already
-		# aborts if backup fails; bench operators must do the same first step.
-		"bench": (
-			"bench --site <site> backup --with-files && "
-			"bench get-app kamra https://github.com/Kamra-PMS/kamra-pms "
-			"--branch main && bench --site <site> migrate && bench build "
-			"--app kamra && bench restart"
-		),
-		"note": (
-			"Kamra does not auto-upgrade or downgrade the site from this "
-			"screen. Rule: take a full backup before every update — if the "
-			"backup fails, stop. Docker: sudo /opt/kamra/install.sh update "
-			"(backs up first, aborts on failure). Bench: run "
-			"`bench --site <site> backup --with-files` before migrate. "
-			"To leave a newer tag, pin the previous vX.Y.Z with "
-			"KAMRA_TAG=… install.sh update (see docs: Going back). "
-			"Frappe Cloud: create a Marketplace release from main."
-		),
-	}
-
-
 def _is_behind(latest: dict) -> bool:
 	"""True when installed Kamra is a lower SemVer than GitHub latest stable."""
 	tag = latest.get("tag") if latest.get("ok") else None
@@ -343,6 +274,8 @@ def _nag_is_dismissed(tag: str) -> bool:
 
 def poll_github_releases():
 	"""Scheduler: refresh the GitHub latest-release cache (no UI side effects)."""
+	if not _watches_releases():
+		return
 	frappe.cache.delete_value(CACHE_KEY)
 	_fetch_github_latest()
 
@@ -351,6 +284,9 @@ def poll_github_releases():
 @require_perm("Property", "configure")
 def update_nag():
 	"""Lightweight check for the in-app update banner (admins only)."""
+	if not _watches_releases():
+		return {"available": False, "reason": "managed"}
+
 	# Shared playground installs are not upgradable by the visitor.
 	if frappe.db.get_default("kamra_demo_mode") == "1":
 		return {"available": False, "reason": "demo"}
@@ -376,7 +312,6 @@ def update_nag():
 		"available": True,
 		"installed": KAMRA_VERSION,
 		"latest": latest,
-		"upgrade": _upgrade_payload(),
 	}
 
 
@@ -427,14 +362,9 @@ def take_site_backup(with_files: int = 1):
 
 @frappe.whitelist()
 @require_perm("Property", "configure")
-def system_health(refresh: int = 0):
-	"""Admin diagnostics: version vs GitHub + site component checks."""
-	if cint(refresh):
-		frappe.cache.delete_value(CACHE_KEY)
-
-	latest = _fetch_github_latest()
+def system_health():
+	"""Admin diagnostics: installed version + site component checks."""
 	checks = [
-		_version_check(latest),
 		_frappe_check(),
 		_apps_check(),
 		_database_check(),
@@ -463,7 +393,5 @@ def system_health(refresh: int = 0):
 			"frappe": getattr(frappe, "__version__", None),
 			"site": frappe.local.site,
 		},
-		"latest": latest,
-		"upgrade": _upgrade_payload(),
 		"checks": checks,
 	}
