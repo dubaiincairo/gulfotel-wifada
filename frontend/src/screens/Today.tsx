@@ -467,7 +467,9 @@ function relDay(
   if (d < 0) return t("{time} late", { time: tn(-d, "{n} day", "{n} days") })
   if (d === 0) return t("Today")
   if (d === 1) return t("Tomorrow")
-  return t("In {n} days", { n: d })
+  // the browser knows each language's own counting (Arabic: يومين، 5 أيام، 11 يومًا)
+  const soon = new Intl.RelativeTimeFormat(uiDateLocale()).format(d, "day")
+  return soon.charAt(0).toUpperCase() + soon.slice(1)
 }
 
 function InHouseTable({

@@ -25,7 +25,7 @@ import { serverError } from "../lib/resource"
 import { moneyLocale } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { useT, t as translate, useUILanguage, uiDateLocale } from "../lib/i18n"
-import { PagedRows } from "../components/ui/paged"
+import { LIST_PAGE, Pager } from "../components/ui/paged"
 
 
 interface SignInRow {
@@ -46,12 +46,13 @@ function SignInsTable({ property }: { property: string }) {
   const [rows, setRows] = useState<SignInRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(0)
-  const PAGE = 50
+  const [more, setMore] = useState(false)
   useEffect(() => {
     setRows(null)
-    call<SignInRow[]>("kamra.agents_api.staff_sign_ins", { property, limit: PAGE, start: page * PAGE })
+    call<SignInRow[]>("kamra.agents_api.staff_sign_ins", { property, limit: LIST_PAGE + 1, start: page * LIST_PAGE })
       .then((r) => {
-        setRows(r)
+        setMore(r.length > LIST_PAGE)
+        setRows(r.slice(0, LIST_PAGE))
         setError(null)
       })
       .catch((e) => setError(serverError(e)))
@@ -77,7 +78,7 @@ function SignInsTable({ property }: { property: string }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              <PagedRows rows={rows}>{(r) => (
+              {rows.map((r) => (
                 <tr key={r.name}>
                   <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-500">{fmtWhen(r.creation)}</td>
                   <td className="whitespace-nowrap px-3 py-2">
@@ -94,22 +95,12 @@ function SignInsTable({ property }: { property: string }) {
                     </Badge>
                   </td>
                 </tr>
-              )}</PagedRows>
+              ))}
             </tbody>
           </table>
         </div>
       )}
-      <div className="flex items-center justify-between text-sm text-zinc-500">
-        <span>{t("Page {n}", { n: page + 1 })}</span>
-        <div className="flex gap-2">
-          <Button variant="outline" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-            {t("Prev")}
-          </Button>
-          <Button variant="outline" disabled={rows.length < PAGE} onClick={() => setPage((p) => p + 1)}>
-            {t("Next")}
-          </Button>
-        </div>
-      </div>
+      <Pager page={page} size={LIST_PAGE} shown={rows.length} more={more} onPage={setPage} />
     </div>
   )
 }
@@ -257,9 +248,9 @@ export function ActivityTab({ property }: { property: string }) {
   const showNote = (note: string) => lang !== "ar" || /[\u0600-\u06FF]/.test(note)
   const canSeeSignIns = allowed("Agent Action Log", "view_sign_ins", SIGN_IN_ROLES)
   const [page, setPage] = useState(0)
+  const [more, setMore] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [detail, setDetail] = useState<ActivityDetail | null>(null)
-  const PAGE = 50
 
   const toggleRow = (rowName: string) => {
     if (expanded === rowName) {
@@ -279,11 +270,12 @@ export function ActivityTab({ property }: { property: string }) {
     call<ActivityRow[]>("kamra.agents_api.activity_feed", {
       property,
       actor_kind: kind || null,
-      limit: PAGE,
-      start: page * PAGE,
+      limit: LIST_PAGE + 1, // one extra row says whether there is a next page
+      start: page * LIST_PAGE,
     })
       .then((r) => {
-        setRows(r)
+        setMore(r.length > LIST_PAGE)
+        setRows(r.slice(0, LIST_PAGE))
         setError(null)
       })
       .catch((e) => setError(serverError(e)))
@@ -465,21 +457,7 @@ export function ActivityTab({ property }: { property: string }) {
           </table>
         </div>
       )}
-      <div className="flex items-center justify-between text-sm text-zinc-500">
-        <span>{translate("Page ")}{page + 1}</span>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            disabled={page === 0}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-          >{translate("Prev")}</Button>
-          <Button
-            variant="outline"
-            disabled={rows.length < PAGE}
-            onClick={() => setPage((p) => p + 1)}
-          >{translate("Next")}</Button>
-        </div>
-      </div>
+      <Pager page={page} size={LIST_PAGE} shown={rows.length} more={more} onPage={setPage} />
       </>
       )}
     </div>

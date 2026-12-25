@@ -21,7 +21,7 @@ import {
   OrderView, RefundBadge, STATES, StateBadge, hhmm, localDay, money, shortDay, useStateLabel,
   type ListState,
 } from "./PosSidePanel"
-import { PagedRows } from "../../components/ui/paged"
+import { LIST_PAGE, Pager } from "../../components/ui/paged"
 
 
 interface Row {
@@ -63,7 +63,6 @@ interface Out {
   }
 }
 
-const PAGE = 100
 const ORDER_TYPES = ["Dine In", "Room Service", "Takeaway", "Delivery"]
 
 type Preset = "today" | "yesterday" | "week" | "month30" | "thismonth" | "year" | "custom"
@@ -104,6 +103,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
   const [mode, setMode] = useState("")
   const [data, setData] = useState<Out | null>(null)
   const [rows, setRows] = useState<Row[]>([])
+  const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [viewing, setViewing] = useState<string | null>(null)
@@ -124,12 +124,13 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
     order_type: orderType || null, mode: mode || null,
   }), [outlet, from, to, qLive, only, orderType, mode])
 
-  const load = useCallback((offset: number) => {
+  const load = useCallback((page: number) => {
     setLoading(true)
-    call<Out>("kamra.pos.orders_list", { ...args, limit: PAGE, offset })
+    call<Out>("kamra.pos.orders_list", { ...args, limit: LIST_PAGE, offset: page * LIST_PAGE })
       .then((d) => {
         setData(d)
-        setRows((prev) => (offset === 0 ? d.rows : [...prev, ...d.rows]))
+        setRows(d.rows)
+        setPage(page)
         setErr(null)
       })
       .catch((e) => setErr(serverError(e)))
@@ -189,7 +190,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
       {viewing ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-2xl p-4">
-            <OrderView name={viewing} onBack={() => { setViewing(null); load(0) }}
+            <OrderView name={viewing} onBack={() => { setViewing(null); load(page) }}
               onOpenBill={(n) => { setViewing(null); onOpenBill(n) }} />
           </div>
         </div>
@@ -307,7 +308,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-zinc-100">
-                      <PagedRows rows={rows}>{(r) => (
+                      {rows.map((r) => (
                         <tr key={r.name} onClick={() => open(r)}
                           className={cn("cursor-pointer hover:bg-brand-50/40", r.stale ? "bg-rose-50/50" : "")}>
                           <td className="px-3 py-2 font-medium text-zinc-900">
@@ -344,14 +345,14 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
                             </Button>
                           </td>
                         </tr>
-                      )}</PagedRows>
+                      ))}
                     </tbody>
                   </table>
                 </div>
 
                 {/* phones: cards */}
                 <ul className="space-y-2 md:hidden">
-                  <PagedRows rows={rows} as="li">{(r) => (
+                  {rows.map((r) => (
                     <li key={r.name}>
                       <button onClick={() => open(r)}
                         className={cn("w-full rounded-xl border bg-white p-3 text-start",
@@ -381,19 +382,10 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
                         </span>
                       </button>
                     </li>
-                  )}</PagedRows>
+                  ))}
                 </ul>
 
-                <div className="flex flex-col items-center gap-1 pb-6 pt-2">
-                  <p className="text-xs text-zinc-500">
-                    {t("Showing {n} of {total} bills", { n: rows.length, total: data?.total ?? rows.length })}
-                  </p>
-                  {data?.has_more && (
-                    <Button variant="outline" disabled={loading} onClick={() => load(rows.length)}>
-                      {loading ? t("Loading…") : t("Show more bills")}
-                    </Button>
-                  )}
-                </div>
+                <Pager className="pb-6 pt-2" page={page} size={LIST_PAGE} total={data?.total ?? rows.length} onPage={load} />
               </>
             )}
           </div>

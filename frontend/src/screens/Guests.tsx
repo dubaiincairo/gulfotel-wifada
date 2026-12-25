@@ -88,8 +88,6 @@ export default function Guests() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [search, setSearch] = useState("")
-  const [page, setPage] = useState(0)
-  const PAGE = 25
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -101,7 +99,6 @@ export default function Guests() {
       }).then((r) => {
         if (!live) return
         setRows(r)
-        setPage(0)
         setError(false)
       }).catch(() => live && setError(true))
         .finally(() => live && setLoading(false))
@@ -111,9 +108,6 @@ export default function Guests() {
       clearTimeout(timer)
     }
   }, [search])
-
-  const visible = rows.slice(page * PAGE, page * PAGE + PAGE)
-  const pages = Math.ceil(rows.length / PAGE)
 
   function exportCsv() {
     downloadCsv(`guests-${new Date().toISOString().slice(0, 10)}.csv`,
@@ -206,7 +200,7 @@ export default function Guests() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
-              <PagedRows rows={visible}>{(g) => (
+              <PagedRows rows={rows}>{(g) => (
                 <tr
                   key={g.name}
                   className="cursor-pointer hover:bg-zinc-50"
@@ -269,21 +263,7 @@ export default function Guests() {
             </tbody>
           </table>
         </div>
-        {/* the list holds up to 200 guests (the server's cap); 25 a page */}
-        {pages > 1 && (
-          <div className="mt-3 flex items-center justify-between gap-2 text-sm text-zinc-500">
-            <span>{t("Page {n} of {total}", { n: page + 1, total: pages })}</span>
-            <div className="flex gap-2">
-              <Button variant="outline" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-                {t("Prev")}
-              </Button>
-              <Button variant="outline" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>
-                {t("Next")}
-              </Button>
-            </div>
-          </div>
-        )}
-        {rows.length >= 200 && !search && page >= pages - 1 && (
+        {rows.length >= 200 && !search && (
           <p className="mt-2 text-xs text-zinc-400">
             {t("Showing the 200 guests with the highest lifetime value. Search by name or phone to find anyone else.")}
           </p>
