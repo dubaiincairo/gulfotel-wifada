@@ -17,6 +17,7 @@
   "modifier_value",
   "own_prices",
   "cancellation_policy",
+  "non_refundable",
   "is_default",
   "disabled",
   "show_on_booking_page",
@@ -86,6 +87,13 @@
    "fieldname": "cancellation_policy",
    "fieldtype": "Small Text",
    "label": "Cancellation Policy"
+  },
+  {
+   "default": "0",
+   "description": "No free cancellation: cancelling, or not arriving, charges the full stay. Applies to bookings made from now on.",
+   "fieldname": "non_refundable",
+   "fieldtype": "Check",
+   "label": "Non-refundable"
   },
   {
    "default": "0",
@@ -160,7 +168,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-25 12:00:00.000000",
+ "modified": "2026-12-25 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Rate Plan",

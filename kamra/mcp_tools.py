@@ -2950,7 +2950,7 @@ TOOLS: tuple[ToolSpec, ...] = (
 			"children": _p("integer"),
 			"child_ages": _p("array", items=_p("integer")),
 			"meal_plan": _p("string"),
-			"rate_plan": _p("string", description="the plan's rate_plan from guest_search_stay, when it has one"),
+			"rate_plan": _p("string", description="the plan's rate_plan from guest_search_stay, when it has one; tell the guest first when that plan is non_refundable (cancelling charges the full stay)"),
 			"special_requests": _p("string"),
 			"voucher_code": _p("string"),
 			"idempotency_key": IDEMPOTENCY_KEY_PARAM,

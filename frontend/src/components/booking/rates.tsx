@@ -143,7 +143,7 @@ export function CancelLine({ terms }: { terms: Terms | null }) {
   if (!terms) return null
   return (
     <p className={"flex items-center gap-1.5 text-sm font-semibold " + (terms.free ? "text-emerald-700" : "text-zinc-600")}>
-      <ShieldCheck className="size-4 shrink-0" aria-hidden />
+      {terms.free ? <ShieldCheck className="size-4 shrink-0" aria-hidden /> : <Info className="size-4 shrink-0" aria-hidden />}
       {terms.text}
     </p>
   )

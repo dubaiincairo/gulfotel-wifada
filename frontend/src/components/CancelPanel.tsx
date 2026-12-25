@@ -29,6 +29,8 @@ interface Preview {
   fee_basis: string
   estimated_fee: number
   one_night_fee: number
+  /** booked on a non-refundable rate: the full stay, however early */
+  non_refundable_rate?: boolean
 }
 
 type FeeOption = "policy" | "one_night" | "none"
@@ -92,7 +94,11 @@ export default function CancelPanel({ row, reload }: { row: Row; reload: () => v
           {preview && (
             <p className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
               {tn(preview.days_before_arrival, "{n} day before arrival.", "{n} days before arrival.")}{" "}
-              {preview.inside_window && preview.fee_basis !== "None" ? (
+              {preview.non_refundable_rate ? (
+                t("Non-refundable rate: the full stay ({amount}) will be charged.", {
+                  amount: `${cur()}${inr(preview.estimated_fee)}`,
+                })
+              ) : preview.inside_window && preview.fee_basis !== "None" ? (
                 <>
                   {t("Inside the {days}-day window - the {basis} ({amount}) will be charged.", {
                     days: preview.free_cancel_days,

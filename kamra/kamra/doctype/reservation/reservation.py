@@ -462,6 +462,7 @@ class Reservation(Document):
 		self.validate_type_capacity()
 		self.validate_cancellation_path()
 		self.apply_negotiated_rate_plan()
+		self.keep_booked_terms()
 		self.keep_hand_set_nights()
 		self.split_held_nights_again()
 		self.follow_new_dates()  # see whole_price_change
@@ -509,6 +510,17 @@ class Reservation(Document):
 		plan = negotiated_rate_plan(self.property, self.company)
 		if plan:
 			self.rate_plan = plan
+
+	def keep_booked_terms(self):
+		"""Non-refundable is what the guest agreed to when they booked: copied
+		from the rate plan on a new booking or a change of plan, and kept when
+		the hotel edits the plan later."""
+		old = None if self.is_new() else self.get_doc_before_save()
+		if old and (old.rate_plan or "") == (self.rate_plan or ""):
+			self.non_refundable = cint(old.get("non_refundable"))
+		else:
+			self.non_refundable = cint(self.rate_plan and frappe.db.get_value(
+				"Rate Plan", self.rate_plan, "non_refundable"))
 
 	def validate_minimum_nights(self):
 		"""Property.minimum_nights is a hard floor for overnight stays."""

@@ -375,7 +375,7 @@ export default function PublicListing() {
             const on = selected?.room_type === rt.name && samePlan(selected, plan)
             return (
               <RateBox key={planKey(plan)} rt={rt} plan={plan} mealPlan={mealPlanOf(plan.meal_plan)} hasMeals={data.meal_plans.length > 0}
-                mealName={rateName(plan)} guests={partyLabel(search)} nights={nights} terms={cancelTerms(r)} on={on}
+                mealName={rateName(plan)} guests={partyLabel(search)} nights={nights} terms={cancelTerms(r, plan)} on={on}
                 best={allPlans.length > 1 && plan.amount_after_tax === lowest} disabled={agesMissing} stay={stay}
                 onSelect={() => setSelected(on ? null : { room_type: rt.name, meal_plan: plan.meal_plan, rate_plan: plan.rate_plan })}
                 onDetails={() => setRateInfo({ rt, plan })} onPickDates={setDates} />
@@ -389,7 +389,7 @@ export default function PublicListing() {
   const chosen: ChosenRoom[] = chosenRoom && chosenPlan
     ? [{
         key: "0", rt: chosenRoom, title: localName(chosenRoom.room_type_name), meal: rateName(chosenPlan),
-        guests: partyLabel(search), plan: chosenPlan, terms: cancelTerms(results[chosenRoom.name]),
+        guests: partyLabel(search), plan: chosenPlan, terms: cancelTerms(results[chosenRoom.name], chosenPlan),
       }]
     : []
   const due = chosenPlan?.advance_due || 0
@@ -558,7 +558,7 @@ export default function PublicListing() {
           onPhotos={(ph, start) => setLightbox({ photos: ph, start, title: localName(roomInfo.room_type_name) })} />
       )}
       {rateInfo && (() => {
-        const terms = cancelTerms(results[rateInfo.rt.name])
+        const terms = cancelTerms(results[rateInfo.rt.name], rateInfo.plan)
         return (
           <RateDetails rt={rateInfo.rt} plan={rateInfo.plan} result={results[rateInfo.rt.name]} mealPlan={mealPlanOf(rateInfo.plan.meal_plan)}
             hasMeals={data.meal_plans.length > 0} mealName={rateName(rateInfo.plan)} nights={nights} pets={search.pets} terms={terms}

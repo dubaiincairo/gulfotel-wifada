@@ -33,7 +33,8 @@ export default function AboutHotel({ data, photos, place, onPhotos, onClose }: {
       ((p.free_cancel_days || 0) > 0
         ? tn(p.free_cancel_days, "Free cancellation up to {n} day before arrival", "Free cancellation up to {n} days before arrival")
         : t("According to the property policy")) +
-      (p.cancellation_fee && p.cancellation_fee !== "None" ? `, ${t("fee: {amount}", { amount: translate(p.cancellation_fee) })}` : "")],
+      (p.cancellation_fee && p.cancellation_fee !== "None" ? `, ${t("fee: {amount}", { amount: translate(p.cancellation_fee) })}` : "") +
+      (p.has_non_refundable_rates ? `. ${t("Non-refundable rates: the full stay is charged if you cancel or don't arrive")}` : "")],
     ...(p.pets_allowed && (p.pet_charge || 0) > 0 ? [[t("Pet charge"), `${money(p.pet_charge || 0)} ${petChargeBasis(p.pet_charge_basis, t)}`] as [string, string]] : []),
   ]
   const policies = ([

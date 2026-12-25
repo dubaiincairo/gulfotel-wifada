@@ -6835,17 +6835,20 @@ def _cancellation_terms(res):
 
 	rules = stay_season_rules(res.property, res.check_in_date,
 	                          res.check_out_date, res.room_type)
-	if rules["non_refundable"]:
-		# Peak dates are sold on the understanding that they are not given
-		# back; no band of the policy applies.
+	rate_kept = cint(res.get("non_refundable"))
+	if rules["non_refundable"] or rate_kept:
+		# Peak dates and non-refundable rates are sold on the understanding
+		# that they are not given back; no band of the policy applies.
 		return {
 			"days_before_arrival": days_before,
 			"free_cancel_days": int(policy.free_cancel_days or 0),
 			"inside_window": True,
 			"fee_basis": "100% of stay",
 			"tier": {"days_before": days_before, "charge_pct": 100.0,
-			         "label": rules["season"] or "Non-refundable dates"},
+			         "label": "Non-refundable rate" if rate_kept
+			         else rules["season"] or "Non-refundable dates"},
 			"non_refundable_season": rules["season"],
+			"non_refundable_rate": bool(rate_kept),
 			"estimated_fee": percent_fee(res, 100),
 		}
 
@@ -9543,7 +9546,7 @@ def get_quote(property: str, room_type: str, check_in_date: str,
 	refused."""
 	from kamra.booking_refs import (resolve_meal_plan, resolve_rate_plan,
 	                                resolve_room_type)
-	from kamra.pricing import quote
+	from kamra.pricing import negotiated_rate_plan, quote
 
 	# agents name things the way staff do ("Deluxe", "breakfast"); resolve
 	# to IDs at this property or refuse with the valid options
@@ -9585,7 +9588,8 @@ def get_quote(property: str, room_type: str, check_in_date: str,
 	          override_package=override_pkg_flag)
 	if isinstance(q, dict):
 		q["cancellation"] = cancellation_outlook(
-			property, room_type, check_in_date, check_out_date)
+			property, room_type, check_in_date, check_out_date,
+			rate_plan or (company and negotiated_rate_plan(property, company)))
 	return q
 
 
@@ -9597,9 +9601,9 @@ def _fee_label(basis: str) -> str:
 
 
 def cancellation_outlook(property: str, room_type: str, check_in_date: str,
-                         check_out_date: str) -> dict:
+                         check_out_date: str, rate_plan: str | None = None) -> dict:
 	"""The cancellation terms a quote can promise, decided by the same rules
-	cancellation_preview applies when someone actually cancels (season,
+	cancellation_preview applies when someone actually cancels (rate, season,
 	tiers, then the single free window) - evaluated from today, so a window
 	that has already closed is never offered as a future date.
 
@@ -9610,6 +9614,11 @@ def cancellation_outlook(property: str, room_type: str, check_in_date: str,
 	from kamra.pricing import stay_season_rules
 
 	days_now = date_diff(check_in_date, nowdate())
+	if rate_plan and cint(frappe.db.get_value("Rate Plan", rate_plan, "non_refundable")):
+		return {"free_now": False, "free_until": None,
+		        "fee_basis": "100% of stay",
+		        "fee_label": _fee_label("100% of stay"),
+		        "non_refundable_season": None, "non_refundable_rate": True}
 	rules = stay_season_rules(property, check_in_date, check_out_date,
 	                          room_type)
 	if rules["non_refundable"]:

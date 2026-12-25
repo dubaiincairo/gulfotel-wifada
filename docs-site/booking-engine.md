@@ -99,8 +99,19 @@ on the booking page and the self check-in page, and it has to be one of
 those languages. **Guest's browser language** keeps the browser's when
 that language is switched on. Your own screen language doesn't change.
 
+**Non-refundable rates.** Tick **Non-refundable** on a rate plan
+(**Revenue → Rate Plans**) to sell it without free cancellation. Guests
+see *Non-refundable: the full stay is charged if you cancel or don't
+arrive* on that rate and again before they book. Cancelling, or a no-show
+at the night audit, then posts the full stay to the bill, whatever the
+hotel's usual policy; staff who may waive a cancellation fee still can.
+Each booking keeps the terms it was made with, so changing the tick only
+affects new bookings. The charge goes on the bill; it doesn't take a
+payment by itself.
+
 The notes under the hotel name come from your settings: free
-cancellation when the policy allows it, pay at the hotel when that is
+cancellation when the policy allows it (*on selected rates* when one of
+them is non-refundable), pay at the hotel when that is
 the payment mode, instant confirmation in Instant mode, and the check-in
 and check-out times.
 

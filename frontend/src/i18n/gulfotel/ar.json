@@ -1632,5 +1632,12 @@
   "Non-smoking rooms": "غرف لغير المدخنين",
   "Bathtub": "حوض استحمام",
   "Sofa": "أريكة",
-  "Beds": "أسرّة"
+  "Beds": "أسرّة",
+  "Non-refundable: the full stay is charged if you cancel": "غير قابل للاسترداد: تُحتسب قيمة الإقامة كاملة عند الإلغاء",
+  "Free cancellation on selected rates": "إلغاء مجاني على أسعار مختارة",
+  "Non-refundable rates: the full stay is charged if you cancel or don't arrive": "الأسعار غير القابلة للاسترداد: تُحتسب قيمة الإقامة كاملة عند الإلغاء أو عدم الوصول",
+  "Non-refundable: the full stay is charged if you cancel or don't arrive": "غير قابل للاسترداد: تُحتسب قيمة الإقامة كاملة عند الإلغاء أو عدم الوصول",
+  "Non-refundable rate: the full stay ({amount}) will be charged.": "سعر غير قابل للاسترداد: ستُحتسب قيمة الإقامة كاملة ({amount}).",
+  "Non-refundable rate: the full stay is charged on cancellation.": "سعر غير قابل للاسترداد: تُحتسب قيمة الإقامة كاملة عند الإلغاء.",
+  "No free cancellation: cancelling, or not arriving, charges the full stay. Applies to bookings made from now on": "لا إلغاء مجاني: عند الإلغاء أو عدم الوصول تُحتسب قيمة الإقامة كاملة. يسري على الحجوزات الجديدة من الآن"
 }

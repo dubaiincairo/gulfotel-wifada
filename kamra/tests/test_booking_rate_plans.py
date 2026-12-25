@@ -136,3 +136,73 @@ class BookingRatePlansTestCase(IntegrationTestCase):
 		plan = frappe.get_doc("Rate Plan", self.saver)
 		plan.included_meal_plan = meal
 		self.assertRaises(frappe.ValidationError, plan.save)
+
+	def test_a_non_refundable_plan_charges_the_full_stay_and_the_other_does_not(self):
+		from kamra import api
+		frappe.db.set_value("Property", self.property, {
+			"free_cancel_days": 2, "cancellation_fee": "First Night"})
+		frappe.db.set_value("Rate Plan", self.saver, "non_refundable", 1)
+		plans = self.plans()
+		self.assertTrue(plans[self.saver]["non_refundable"])
+		self.assertFalse(plans[self.plain]["non_refundable"])
+		saver = frappe.get_doc("Reservation", self.reserve(rate_plan=self.saver)["reservation"])
+		plain = frappe.get_doc("Reservation", self.reserve(rate_plan=self.plain)["reservation"])
+		terms = api.cancellation_preview(saver.name)
+		self.assertTrue(terms["non_refundable_rate"])
+		self.assertAlmostEqual(terms["estimated_fee"], flt(saver.amount_before_tax), places=2)
+		self.assertEqual(api.cancellation_preview(plain.name)["estimated_fee"], 0)
+		out = api.cancel_reservation(saver.name)
+		self.assertAlmostEqual(out["fee"], flt(saver.amount_before_tax), places=2)
+		self.assertEqual(api.cancel_reservation(plain.name)["fee"], 0)
+		quoted = api.cancellation_outlook(self.property, self.room_type, self.ci, self.co, self.saver)
+		self.assertFalse(quoted["free_now"])
+		self.assertTrue(api.cancellation_outlook(
+			self.property, self.room_type, self.ci, self.co, self.plain)["free_now"])
+
+	def test_a_booking_keeps_the_terms_it_was_made_with(self):
+		from kamra import api
+		before = self.reserve(rate_plan=self.saver)["reservation"]
+		frappe.db.set_value("Rate Plan", self.saver, "non_refundable", 1)
+		doc = frappe.get_doc("Reservation", before)
+		doc.special_requests = "Quiet room"
+		doc.non_refundable = 1  # an edit cannot switch it on
+		doc.save(ignore_permissions=True)
+		self.assertEqual(doc.non_refundable, 0)
+		after = self.reserve(rate_plan=self.saver)["reservation"]
+		frappe.db.set_value("Rate Plan", self.saver, "non_refundable", 0)
+		doc = frappe.get_doc("Reservation", after)
+		doc.save(ignore_permissions=True)
+		self.assertEqual(doc.non_refundable, 1)
+		self.assertTrue(api.cancellation_preview(after)["non_refundable_rate"])
+
+	def test_not_arriving_on_a_non_refundable_plan_charges_the_full_stay(self):
+		from kamra import no_show
+		from kamra.folio import policy_fee
+		frappe.db.set_value("Rate Plan", self.saver, "non_refundable", 1)
+		saver = frappe.get_doc("Reservation", self.reserve(rate_plan=self.saver)["reservation"])
+		plain = frappe.get_doc("Reservation", self.reserve(rate_plan=self.plain)["reservation"])
+		for charge in ("None", "First Night"):
+			frappe.db.set_value("Property", self.property, "no_show_charge", charge)
+			pol = no_show.policy(self.property)
+			kept = no_show.fee_decision(saver, pol)
+			self.assertEqual((kept.fee, kept.basis), ("charge", "Full Stay"))
+			self.assertAlmostEqual(policy_fee(saver, kept.basis), flt(saver.amount_before_tax), places=2)
+			self.assertEqual(no_show.fee_decision(plain, pol).basis, charge)
+
+	def test_the_evening_release_leaves_a_non_refundable_booking(self):
+		from datetime import datetime
+		from kamra import no_show
+		frappe.db.set_value("Rate Plan", self.saver, "non_refundable", 1)
+		frappe.db.set_value("Property", self.property, "non_guaranteed_release_time", "18:00:00")
+		saver = self.reserve(rate_plan=self.saver)["reservation"]
+		plain = self.reserve(rate_plan=self.plain)["reservation"]
+		for name in (saver, plain):
+			frappe.db.set_value("Reservation", name, "creation", "2020-01-01 10:00:00")
+		evening = datetime.fromisoformat(f"{self.ci} 19:00:00")
+		self.assertEqual(no_show.release_for_property(self.property, evening), [plain])
+
+	def test_the_update_ticks_plans_already_sold_as_non_refundable(self):
+		from kamra.patches.v48.mark_non_refundable_rate_plans import execute
+		execute()
+		self.assertEqual([frappe.db.get_value("Rate Plan", p, "non_refundable")
+			for p in (self.saver, self.plain, self.hidden)], [1, 0, 0])

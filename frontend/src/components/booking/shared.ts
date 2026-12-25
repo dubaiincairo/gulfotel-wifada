@@ -29,6 +29,8 @@ export interface Showcase {
     free_cancel_days: number
     cancellation_fee: string
     has_cancellation_tiers?: boolean
+    /** a rate on the page charges the full stay on cancellation */
+    has_non_refundable_rates?: boolean
     booking_mode: string
     property_kind: string
     star_category: string | null
@@ -118,6 +120,7 @@ export interface Showcase {
  *  hotel shows no rate plans, room only or a meal plan. Totals are the
  *  server's quote - the page never prices anything itself. */
 export interface Plan {
+  non_refundable?: boolean
   /** Empty on the standard rate. */
   rate_plan?: string
   rate_plan_name?: string

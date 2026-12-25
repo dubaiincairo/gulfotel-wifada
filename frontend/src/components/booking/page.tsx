@@ -34,13 +34,16 @@ export function useStayText() {
 /** Cancellation terms from the property's real policy (the same rules as
  *  cancellation_preview): free while more than free_cancel_days remain before
  *  arrival. Tiered policies are not in the payload, so they get no claim at
- *  all; peak dates sold non-refundable say so per room. */
+ *  all; non-refundable rates and peak dates say so per rate. */
 export function useCancelTerms(p: Property | undefined, checkIn: string) {
   const { t } = useT()
   const { fmtDay } = useStayText()
-  return (r?: StayResult): Terms | null => {
+  return (r?: StayResult, plan?: { non_refundable?: boolean } | null): Terms | null => {
     if (!p) return null
-    if (r?.quote?.stay_rules?.non_refundable) return { free: false, text: t("Non-refundable") }
+    if (plan?.non_refundable)
+      return { free: false, text: t("Non-refundable: the full stay is charged if you cancel or don't arrive") }
+    if (r?.quote?.stay_rules?.non_refundable)
+      return { free: false, text: t("Non-refundable: the full stay is charged if you cancel") }
     if (p.has_cancellation_tiers) return null
     if (p.cancellation_fee === "None" || !p.free_cancel_days) return { free: true, text: t("Free cancellation") }
     const until = addDays(checkIn, -p.free_cancel_days)
@@ -230,7 +233,7 @@ export function TrustStrip({ property: p }: { property: Property }) {
   const { t, tn } = useT()
   const lines: { icon: typeof Check; text: string }[] = [
     ...(p.payment_mode === "Pay at hotel" ? [{ icon: Wallet, text: t("No payment today, pay at the property") }] : []),
-    ...(p.has_cancellation_tiers ? [] : p.cancellation_fee === "None" || !p.free_cancel_days
+    ...(p.has_cancellation_tiers ? [] : p.has_non_refundable_rates ? [{ icon: ShieldCheck, text: t("Free cancellation on selected rates") }] : p.cancellation_fee === "None" || !p.free_cancel_days
       ? [{ icon: ShieldCheck, text: t("Free cancellation") }]
       : [{ icon: ShieldCheck, text: tn(p.free_cancel_days,
           "Free cancellation up to {n} day before arrival", "Free cancellation up to {n} days before arrival") }]),

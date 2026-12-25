@@ -321,8 +321,8 @@ def check_arrivals_pending(property: str, bd: str, run_at=None) -> dict:
 		fee = 0.0
 		if o.outcome == "no_show":
 			if o.fee == "charge":
-				fee = flt(policy_fee(res, pol.charge), 2)
-				label = f"No show - {pol.charge.lower()} fee"
+				fee = flt(policy_fee(res, o.basis), 2)
+				label = f"No show - {o.basis.lower()} fee"
 			elif o.fee == "waived":
 				label = f"No show - fee waived ({o.reason})"
 			else:
@@ -1945,7 +1945,7 @@ def no_show_preview(reservation: str):
 	res, _bd = _no_show_target(reservation)
 	pol = no_show.policy(res.property)
 	d = no_show.fee_decision(res, pol)
-	fee = flt(policy_fee(res, pol.charge), 2) if d.fee == "charge" else 0.0
+	fee = flt(policy_fee(res, d.basis), 2) if d.fee == "charge" else 0.0
 	fee_total = flt(fee * (1 + flt(_room_gst(res)) / 100), 2) if fee else 0.0
 	one_night = flt(policy_fee(res, "First Night"), 2)
 	balance = flt(frappe.db.get_value(
@@ -1959,7 +1959,7 @@ def no_show_preview(reservation: str):
 	return {
 		"reservation": res.name, "guest_name": res.guest_name,
 		"check_in_date": str(res.check_in_date),
-		"fee": d.fee, "fee_reason": d.reason, "fee_basis": pol.charge,
+		"fee": d.fee, "fee_reason": d.reason, "fee_basis": d.basis,
 		"fee_amount": fee, "fee_total": fee_total,
 		# "Charge one night" / "Keep first night": the booked first night
 		"one_night_amount": one_night,

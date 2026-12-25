@@ -159,6 +159,7 @@ export const ratePlansConfig: ScreenConfig = {
     { field: "block_hours", label: "Block hours", type: "float" },
     { field: "block_rate", label: "Block rate", type: "currency" },
     { field: "cancellation_policy", label: "Cancellation policy", type: "data" },
+    { field: "non_refundable", label: "Non-refundable", type: "check", hint: "No free cancellation: cancelling, or not arriving, charges the full stay. Applies to bookings made from now on" },
     { field: "is_default", label: "Default plan", type: "check" },
     { field: "show_on_booking_page", label: "Show on booking page", type: "check", hint: "Guests can choose this plan online. When no plan is shown there, the page offers the meal plans instead" },
     { field: "included_meal_plan", label: "Included meals", type: "link", linkDoctype: "Meal Plan", linkPropertyScoped: true, hint: "This meal plan comes with the rate at no extra charge" },

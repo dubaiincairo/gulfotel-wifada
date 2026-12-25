@@ -202,13 +202,15 @@ def audit_outcome(res, pol, business_date, run_at: datetime) -> frappe._dict:
 def fee_decision(res, pol) -> frappe._dict:
 	"""A stay that is being marked No Show: does the policy charge a fee,
 	charge nothing, or waive it because an OTA collects?"""
-	if pol.charge == "None":
-		return frappe._dict(outcome="no_show", reason="", fee="none")
+	# a non-refundable rate keeps the full stay, whatever the hotel charges others
+	basis = "Full Stay" if cint(res.get("non_refundable")) else pol.charge
+	if basis == "None":
+		return frappe._dict(outcome="no_show", reason="", fee="none", basis=basis)
 	if pol.waive_ota and is_ota_booking(res):
 		return frappe._dict(outcome="no_show",
 		                    reason=f"{res.get('channel') or res.get('source') or 'OTA'} booking",
-		                    fee="waived")
-	return frappe._dict(outcome="no_show", reason="", fee="charge")
+		                    fee="waived", basis=basis)
+	return frappe._dict(outcome="no_show", reason="", fee="charge", basis=basis)
 
 
 # --- who pays ----------------------------------------------------------------
@@ -260,8 +262,8 @@ def release_non_guaranteed_arrivals():
 
 def release_for_property(property: str, now: datetime | None = None) -> list[str]:
 	"""Cancel (fee waived) today's Confirmed arrivals that are not guaranteed,
-	once the property's release time has passed. Stays flagged Late Arrival
-	and bookings made after the release time are left alone. Returns the
+	once the property's release time has passed. Stays flagged Late Arrival,
+	non-refundable stays and bookings made after the release time are left alone. Returns the
 	released reservation names."""
 	pol = policy(property)
 	if not pol.release_time:
@@ -284,6 +286,8 @@ def release_for_property(property: str, now: datetime | None = None) -> list[str
 		res = frappe.get_doc("Reservation", name)
 		if cint(res.get("late_arrival")):
 			continue
+		if cint(res.get("non_refundable")):
+			continue  # sold for good: the night audit charges it as a no-show
 		created = get_datetime(res.creation) + shift
 		if created >= release_at:
 			continue

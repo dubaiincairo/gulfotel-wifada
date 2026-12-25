@@ -125,6 +125,9 @@ def _property_payload(prop) -> dict:
 		"free_cancel_days": int(prop.get("free_cancel_days") or 0),
 		"cancellation_fee": prop.get("cancellation_fee") or "None",
 		"has_cancellation_tiers": bool(prop.get("cancellation_tiers")),
+		"has_non_refundable_rates": bool(frappe.db.exists("Rate Plan", {
+			"property": prop.name, "disabled": 0, "show_on_booking_page": 1,
+			"non_refundable": 1})),
 		"booking_mode": prop.get("booking_mode") or "Instant",
 		"property_kind": prop.get("property_kind") or "Hotel",
 	}
@@ -520,14 +523,16 @@ def _guest_offers(property: str) -> list[dict]:
 	plans = [p for p in frappe.get_all(
 		"Rate Plan", filters={"property": property, "disabled": 0,
 		                      "show_on_booking_page": 1},
-		fields=["name", "rate_plan_name", "included_meal_plan", "billing_basis"],
+		fields=["name", "rate_plan_name", "included_meal_plan", "billing_basis",
+		        "non_refundable"],
 		order_by="is_default desc, creation asc")
 		if (p.billing_basis or "Nightly") == "Nightly"]
 	if not plans:
 		return [{"rate_plan": "", "meal_plan": mp} for mp in meal_plans]
 	return [{"rate_plan": p.name, "rate_plan_name": p.rate_plan_name,
 	         "meal_plan": p.included_meal_plan
-	         if p.included_meal_plan in meal_plans else meal_plans[0]}
+	         if p.included_meal_plan in meal_plans else meal_plans[0],
+	         "non_refundable": bool(p.non_refundable)}
 	        for p in plans]
 
 

@@ -1113,6 +1113,8 @@ export function BookingDialog(props: {
   const cancelText = (() => {
     const c = quote?.cancellation
     if (!c) return ""
+    if (c.non_refundable_rate)
+      return t("Non-refundable rate: the full stay is charged on cancellation.")
     if (c.non_refundable_season)
       return t("Non-refundable dates ({season}): the full stay is charged on cancellation.", {
         season: c.non_refundable_season,

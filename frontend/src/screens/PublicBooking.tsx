@@ -1269,7 +1269,7 @@ export default function PublicBooking() {
         return {
           key: i, rt, title: `${t("Room {n}", { n: n + 1 })}: ${localName(s.room_type_name)}`, meal: rateName(s.plan),
           guests: partyLabel(roomParties[n] || { adults: 2, children: 0 }), plan: s.plan,
-          terms: cancelTerms(multiRoomResults?.rooms?.[n]?.find((r) => r.room_type === s.room_type)),
+          terms: cancelTerms(multiRoomResults?.rooms?.[n]?.find((r) => r.room_type === s.room_type), s.plan),
           error: matchesRoomError(error, n, s.room_type_name, s.room_type, errorRoomIndex) ? error : null,
           reservation: done?.reservations?.[n],
         }
@@ -1277,7 +1277,7 @@ export default function PublicBooking() {
     : selected && selPlan
       ? [{
           key: "0", rt: roomOf(selected.room_type), title: localName(roomOf(selected.room_type)?.room_type_name ?? ""),
-          meal: rateName(selPlan), guests: partyLabel(search), plan: selPlan, terms: cancelTerms(results[selected.room_type]),
+          meal: rateName(selPlan), guests: partyLabel(search), plan: selPlan, terms: cancelTerms(results[selected.room_type], selPlan),
         }]
       : []
   const total = chosen.reduce((s, r) => s + r.plan.amount_after_tax, 0)
@@ -1467,7 +1467,7 @@ export default function PublicBooking() {
                 <div className="space-y-3 p-4 md:p-5">
                   <h4 className="booking-name text-lg font-semibold text-zinc-900">{pick.plan.rate_plan ? `${localName(pick.rt.room_type_name)} – ${rateName(pick.plan)}` : rateName(pick.plan)}</h4>
                   {data.meal_plans.length > 0 && <MealsLine plan={mealPlanOf(pick.plan.meal_plan)} />}
-                  <CancelLine terms={cancelTerms(results[pick.rt.name])} />
+                  <CancelLine terms={cancelTerms(results[pick.rt.name], pick.plan)} />
                 </div>
                 <p className="flex flex-wrap gap-x-4 rounded-b-2xl border-t border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs font-medium text-zinc-700 md:px-5">
                   <span className="inline-flex items-center gap-1.5"><Users className="size-4" aria-hidden />{partyLabel(search)}</span>
@@ -1512,7 +1512,7 @@ export default function PublicBooking() {
                   {plans.map((plan) => (
                     <RateBox key={planKey(plan)} rt={rt} plan={plan} mealPlan={mealPlanOf(plan.meal_plan)} hasMeals={data.meal_plans.length > 0}
                       mealName={rateName(plan)} guests={partyLabel(isMulti ? activeParty : search)}
-                      nights={nights} terms={cancelTerms(r)} on={isOn(rt, plan)} disabled={agesMissing} stay={stayQuery}
+                      nights={nights} terms={cancelTerms(r, plan)} on={isOn(rt, plan)} disabled={agesMissing} stay={stayQuery}
                       best={allOffers > 1 && cheapest?.rt.name === rt.name && samePlan(cheapest.plan, plan)}
                       onSelect={() => choose(rt, plan)} onDetails={() => setRateInfo({ rt, plan })} onPickDates={setDates} />
                   ))}
@@ -1646,7 +1646,7 @@ export default function PublicBooking() {
           onPhotos={(photos, start) => setLightbox({ photos, start, title: localName(roomInfo.room_type_name) })} />
       )}
       {rateInfo && (() => {
-        const terms = cancelTerms(results[rateInfo.rt.name])
+        const terms = cancelTerms(results[rateInfo.rt.name], rateInfo.plan)
         return (
           <RateDetails rt={rateInfo.rt} plan={rateInfo.plan} result={results[rateInfo.rt.name]} mealPlan={mealPlanOf(rateInfo.plan.meal_plan)} hasMeals={data.meal_plans.length > 0}
             mealName={rateName(rateInfo.plan)} nights={nights} pets={search.pets} terms={terms}
