@@ -8,6 +8,8 @@ import { initLang } from "./lib/dir"
 import { asset } from "./lib/asset"
 import { AuthProvider } from "./lib/auth"
 import { CashierAuthProvider } from "./lib/cashierAuth"
+import { callGuest } from "./lib/api"
+import { startGuestPage } from "./lib/early"
 import { ROUTER_BASENAME } from "./lib/routing"
 
 initTheme()
@@ -62,6 +64,8 @@ function mount() {
   )
 }
 
+const guestPage = startGuestPage(location.pathname.slice(ROUTER_BASENAME === "/" ? 0 : ROUTER_BASENAME.length), location.search, callGuest)
+
 // Wait for the active locale chunk so the first paint is already
 // translated; English skips the network round-trip.
-void initLang().then(mount)
+void Promise.all([initLang(), guestPage.catch(() => undefined)]).then(mount)

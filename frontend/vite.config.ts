@@ -20,6 +20,9 @@ export default defineConfig(({ command }) => ({
         manualChunks(id) {
           if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|cookie|set-cookie-parser)\//.test(id))
             return "vendor"
+          // one file for the icons: a phone fetches six files at a time, and
+          // each icon on its own kept the guest pages waiting in that queue
+          if (id.includes("node_modules/lucide-react/")) return "icons"
         },
       },
     },

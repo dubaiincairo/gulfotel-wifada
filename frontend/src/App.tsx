@@ -13,6 +13,7 @@ import AppShell, { type ShellContext } from "./AppShell"
 const Login = lazy(() => import("./screens/Login"))
 const UpdatePassword = lazy(() => import("./screens/UpdatePassword"))
 import { useAuth } from "./lib/auth"
+import { guestScreen } from "./lib/early"
 import { visibleApps } from "./lib/apps"
 import { t, useT, t as translate, useUILanguage } from "./lib/i18n"
 import { toFullPath } from "./lib/routing"
@@ -21,9 +22,9 @@ const Billing = lazy(() => import("./screens/Billing"))
 const EndOfDay = lazy(() => import("./screens/EndOfDay"))
 const EndOfDayWizard = lazy(() => import("./screens/EndOfDayWizard"))
 const AuditPack = lazy(() => import("./screens/AuditPack"))
-const PublicBooking = lazy(() => import("./screens/PublicBooking"))
-const PublicListing = lazy(() => import("./screens/PublicListing"))
-const PublicCheckin = lazy(() => import("./screens/PublicCheckin"))
+const PublicBooking = lazy(() => guestScreen("book"))
+const PublicListing = lazy(() => guestScreen("stay"))
+const PublicCheckin = lazy(() => guestScreen("checkin"))
 const GuestOrder = lazy(() => import("./screens/GuestOrder"))
 const FolioView = lazy(() => import("./screens/FolioView"))
 const GuestJourney = lazy(() => import("./screens/GuestJourney"))

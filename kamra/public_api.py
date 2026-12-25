@@ -17,6 +17,7 @@ from frappe.utils import add_days, cint, date_diff, flt, getdate, nowdate
 from kamra.authz import act_as
 from kamra.booking_slugs import resolve_public_slug, slugify
 from kamra.install import AGENT_EMAIL
+from kamra.pricing import one_search
 
 
 def _room_type_filters(property: str, listing_slug: str | None = None,
@@ -613,6 +614,7 @@ def _stay_row(prop, room_type: str, left: int, check_in_date, check_out_date,
 
 @frappe.whitelist(allow_guest=True)
 @_search_rate_limit("kamra_search_rate_limit", SEARCH_STAY_PER_HOUR)
+@one_search
 def search_stay(property: str, check_in_date: str, check_out_date: str,
                 adults: int = 2, children: int = 0,
                 listing_slug: str | None = None,
@@ -729,6 +731,7 @@ NEARBY_DAYS = 3  # each side of the guest's check-in
 
 @frappe.whitelist(allow_guest=True)
 @_search_rate_limit("kamra_nearby_prices_rate_limit", NEARBY_PRICES_PER_HOUR)
+@one_search
 def nearby_prices(property: str, room_type: str, check_in_date: str, check_out_date: str,
                   meal_plan: str = "", adults: int = 2, children: int = 0,
                   child_ages=None, pets: int = 0, voucher_code: str | None = None,

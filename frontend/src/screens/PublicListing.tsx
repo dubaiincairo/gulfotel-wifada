@@ -197,7 +197,7 @@ export default function PublicListing() {
     })
   }
   useEffect(() => {
-    const timer = setTimeout(fetchResults, 300)
+    const timer = setTimeout(fetchResults, asked.current ? 300 : 0) // the first one at once
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resolved, search, ages, voucher])
