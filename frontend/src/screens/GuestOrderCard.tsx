@@ -17,7 +17,7 @@ export function GuestOrderCard({ token }: Readonly<{ token: string }>) {
 
   if (!outlets.length) return null
   return (
-    <div className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+    <div className="rounded-2xl border border-zinc-200 bg-white p-5">
       <div className="flex items-center gap-2">
         <UtensilsCrossed className="size-5 text-brand-600" aria-hidden />
         <p className="font-medium">{translate("Order food and drinks")}</p>

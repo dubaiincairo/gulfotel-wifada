@@ -29,11 +29,11 @@ export interface ChosenRoom {
   reservation?: string
 }
 
-const card = "rounded-2xl border border-zinc-200 bg-white"
-const inputCls =
+export const card = "rounded-2xl border border-zinc-200 bg-white"
+export const inputCls =
   "h-12 w-full rounded-lg border border-zinc-300 bg-white px-3.5 text-base text-zinc-900 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
-function Field({ label, required, children, wide }: { label: string; required?: boolean; children: ReactNode; wide?: boolean }) {
+export function Field({ label, required, children, wide }: { label: string; required?: boolean; children: ReactNode; wide?: boolean }) {
   return (
     <label className={"block " + (wide ? "md:col-span-2" : "")}>
       <span className="mb-1.5 block text-sm font-medium text-zinc-700">{label}{required && <span className="text-rose-700" aria-hidden> *</span>}</span>

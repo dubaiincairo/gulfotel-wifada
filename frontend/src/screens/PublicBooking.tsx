@@ -8,26 +8,19 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import {
   AlertCircle,
   ArrowDownWideNarrow,
-  ArrowRight,
   ArrowUpNarrowWide,
   BedDouble,
   CalendarDays,
   Check,
   ChevronDown,
   ChevronRight,
-  ChevronUp,
-  Clock,
   Copy,
   MapPin,
   Search,
-  ShieldCheck,
   Star,
-  Tag,
   Users,
   Utensils,
   Wallet,
-  X,
-  Zap,
 } from "lucide-react"
 import { callGuest, getDefaultProperty, newIdempotencyKey } from "../lib/api"
 import { serverError } from "../lib/resource"
@@ -44,25 +37,22 @@ import { addDays, nightsBetween, parseDate, stayFromParams, todayPlus } from "..
 import { agesToSend, canReserve, sizeAges, StayNotice, type ChildAge } from "../components/ChildAges"
 import AboutHotel from "../components/booking/AboutHotel"
 import { Checkout, Confirmation, type Booked, type ChosenRoom, type GuestForm } from "../components/booking/Checkout"
+import {
+  ContinueBar, initials, PlainHeader, PromoCode, PromoPopup, SearchHeader, TrustStrip, useCancelTerms, useStayText,
+} from "../components/booking/page"
 import { GuestPicker, type RoomParty } from "../components/booking/GuestPicker"
 import { Lightbox } from "../components/booking/photos"
 import { Dropdown, pill, Popup } from "../components/booking/Popup"
 import {
   CancelLine, Capacity, MealsLine, Price, PriceLines, RateBox, RateDetails, RoomDetails, RoomPhoto, SelectButton,
-  type Room, type StayQuery, type Terms,
+  type Room, type StayQuery,
 } from "../components/booking/rates"
-import { StayCalendar } from "../components/booking/StayPicker"
 import { imagesOf, money, plansOf, type Photo, type Plan, type Showcase, type StayResult } from "../components/booking/shared"
 
 const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
   "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
-const initials = (name: string) =>
-  name.split(" ").map((w) => w[0]).slice(0, 2).join("")
-
-/** "Jeddah, Jeddah": city and region are often the same, and the hotel's
- *  name may already say where it is. Name each place once, translated. */
 function placeLine(_name: string, ...parts: (string | null | undefined)[]): string {
   const seen: string[] = []
   for (const raw of parts) {
@@ -476,7 +466,7 @@ function roomIndexFromError(e: unknown): number | null {
 }
 
 export default function PublicBooking() {
-  const { t, tn, lang } = useT()
+  const { t, tn } = useT()
   useEffect(() => adoptGuestLanguage(), [])
   const params = useParams()
   const navigate = useNavigate()
@@ -681,9 +671,7 @@ export default function PublicBooking() {
   const [form, setForm] = useState<GuestForm>({ first_name: "", last_name: "", phone: "", email: "", special_requests: "", marketing_consent: 0 })
   // experience add-ons the guest picked: docname -> quantity
   const [addons, setAddons] = useState<Record<string, number>>({})
-  const [voucher, setVoucher] = useState("")
   const [appliedVoucher, setAppliedVoucher] = useState("")
-  const [voucherMsg, setVoucherMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [done, setDone] = useState<Booked | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [errorRoomIndex, setErrorRoomIndex] = useState<number | null>(null)
@@ -979,20 +967,6 @@ export default function PublicBooking() {
     })
   }, [search.rooms, activeRoomIndex])
 
-  async function applyVoucher() {
-    if (!property || !voucher.trim()) return
-    try {
-      const r = await callGuest<{ ok: boolean; message: string }>("kamra.public_api.check_voucher",
-        { property, code: voucher.trim(), nights },
-      )
-      setVoucherMsg({ ok: r.ok, text: r.message })
-      setAppliedVoucher(r.ok ? voucher.trim() : "")
-    } catch (e) {
-      setVoucherMsg({ ok: false, text: serverError(e) })
-      setAppliedVoucher("")
-    }
-  }
-
   // one key per booking attempt: a retry of the same request (double tap,
   // lost response) replays it, any change to what is booked gets a new key
   const attempt = useRef<{ body: string; key: string } | null>(null)
@@ -1110,6 +1084,9 @@ export default function PublicBooking() {
     navigate(location.pathname + location.search, { state: { step: "confirm" } })
   }
 
+  const { fmtDay, partyLabel } = useStayText()
+  const cancelTerms = useCancelTerms(data?.property, search.check_in_date)
+
   // "Confirm booking" is a step of its own in the browser's history, so Back
   // returns to the rooms. It needs a selection: without one (a refresh, or
   // prices that changed) the page is the room list again.
@@ -1205,45 +1182,10 @@ export default function PublicBooking() {
     ...sites.filter((s) => s.cover_image).map((s) => ({ url: s.cover_image!, caption: s.name })),
   ].filter((ph, i, arr) => ph.url && arr.findIndex((x) => x.url === ph.url) === i)
 
-  const fmtDay = (iso: string) =>
-    (parseDate(iso) ?? new Date()).toLocaleDateString(lang, { weekday: "short", day: "numeric", month: "short" })
-  const fmtShort = (iso: string) =>
-    (parseDate(iso) ?? new Date()).toLocaleDateString(lang, { day: "numeric", month: "short" })
   const nightsLabel = tn(nights, "{n} night", "{n} nights")
-  const partyLabel = (party: { adults: number; children: number }) =>
-    tn(party.adults, "{n} adult", "{n} adults") +
-    (party.children > 0 ? `${t(", ")}${tn(party.children, "{n} child", "{n} children")}` : "")
   const guestsLabel = `${tn(totalRooms, "{n} room", "{n} rooms")}${t(", ")}${partyLabel(search)}`
   const mealPlanOf = (mp: string) => data.meal_plans.find((m) => m.name === mp)
   const mealLabel = (mp: string) => (mp ? translate(mealPlanOf(mp)?.label ?? mp) : t("Room only"))
-
-  // Cancellation terms from the property's real policy (the same rules as
-  // cancellation_preview): free while more than free_cancel_days remain
-  // before arrival. Tiered policies are not in the payload, so they get no
-  // claim at all; peak dates sold non-refundable say so per room.
-  const freeUntil = addDays(search.check_in_date, -p.free_cancel_days)
-  const lateTerms = p.cancellation_fee === "Full Stay" ? t("Non-refundable") : t("Cancellation fee: first night")
-  const cancelTerms = (r?: StayResult): Terms | null =>
-    r?.quote?.stay_rules?.non_refundable
-      ? { free: false, text: t("Non-refundable") }
-      : p.has_cancellation_tiers
-        ? null
-        : p.cancellation_fee === "None" || !p.free_cancel_days
-          ? { free: true, text: t("Free cancellation") }
-          : freeUntil >= todayPlus(0)
-            ? { free: true, text: t("Free cancellation until {date}", { date: fmtDay(freeUntil) }), until: freeUntil, after: lateTerms }
-            : { free: false, text: lateTerms }
-
-  // the benefits strip - each line from a real setting
-  const trust: { icon: typeof Check; text: string }[] = [
-    ...(p.payment_mode === "Pay at hotel" ? [{ icon: Wallet, text: t("No payment today, pay at the property") }] : []),
-    ...(p.has_cancellation_tiers ? [] : p.cancellation_fee === "None" || !p.free_cancel_days
-      ? [{ icon: ShieldCheck, text: t("Free cancellation") }]
-      : [{ icon: ShieldCheck, text: tn(p.free_cancel_days,
-          "Free cancellation up to {n} day before arrival", "Free cancellation up to {n} days before arrival") }]),
-    ...(p.booking_mode !== "Request to Book" ? [{ icon: Zap, text: t("Instant confirmation") }] : []),
-    { icon: Clock, text: t("Check-in from {in}, check-out by {out}", { in: p.checkin_time.slice(0, 5), out: p.checkout_time.slice(0, 5) }) },
-  ].slice(0, 3)
 
   // --- the offers: every room with every rate it can be sold at -------------
   const roomOf = (name: string) => data.room_types.find((r) => r.name === name)
@@ -1347,96 +1289,27 @@ export default function PublicBooking() {
   const place = placeLine(p.property_name, p.address_line, p.city, p.state)
   const name = localName(p.property_name)
 
-  const promo = (look: "pill" | "field") =>
-    appliedVoucher ? (
-      <p className={"flex items-center gap-2 text-sm text-emerald-700 " + (look === "pill" ? "h-11 rounded-full border border-emerald-600 bg-emerald-50 px-4" : "")}>
-        <Tag className="size-4 shrink-0" aria-hidden />
-        <b className="truncate font-semibold"><bdi>{appliedVoucher.toUpperCase()}</bdi></b>
-        <button type="button" aria-label={t("Remove promo code")} className="ms-auto flex size-8 items-center justify-center rounded-full hover:bg-emerald-100"
-          onClick={() => { setAppliedVoucher(""); setVoucher(""); setVoucherMsg(null) }}><X className="size-4" aria-hidden /></button>
-      </p>
-    ) : (
-      <div className="relative">
-        <div className="flex h-11 items-center overflow-hidden rounded-full border border-zinc-300 bg-white ps-4 focus-within:border-brand-600">
-          <Tag className="size-4 shrink-0 text-zinc-500" aria-hidden />
-          <input aria-label={t("Promo code")} placeholder={t("Promo code")} value={voucher}
-            className={"min-w-0 bg-transparent px-2 text-base outline-none placeholder:text-zinc-500 md:text-sm " + (look === "pill" ? "w-28" : "flex-1")}
-            onChange={(e) => { setVoucher(e.target.value); setVoucherMsg(null) }}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyVoucher() } }} />
-          <button type="button" disabled={!voucher.trim()} onClick={applyVoucher}
-            className="h-full shrink-0 bg-brand-600 px-5 text-sm font-semibold text-[#fff] hover:bg-brand-700 disabled:bg-zinc-100 disabled:text-zinc-500">{t("Apply")}</button>
-        </div>
-        {voucherMsg && !voucherMsg.ok && (
-          <p role="alert" className={"text-sm text-rose-700 " + (look === "pill" ? "absolute start-0 top-full z-10 mt-2 w-64 rounded-xl border border-rose-200 bg-white p-3 shadow-lg" : "mt-2")}>{translate(voucherMsg.text)}</p>
-        )}
-      </div>
-    )
+  const promo = (look: "pill" | "field") => (
+    <PromoCode property={p.name} nights={nights} applied={appliedVoucher} onApplied={setAppliedVoucher} look={look} />
+  )
 
-  const half = "flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-full px-4 text-start hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-brand-600"
   const header = (
-    <header className="z-40 bg-white shadow-sm xl:sticky xl:top-0">
-      <div className="mx-auto flex max-w-[1340px] flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 md:px-5 xl:h-[84px] xl:flex-nowrap xl:py-0">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          {p.logo_url
-            ? <img src={p.logo_url} alt={t("{property} logo", { property: name })} className="h-11 w-14 shrink-0 object-contain" />
-            : <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 font-semibold text-[#fff]" aria-hidden>{initials(p.property_name)}</span>}
-          <div className="min-w-0">
-            <h1 className="line-clamp-2 text-base font-semibold leading-snug text-zinc-900 rtl:leading-relaxed md:truncate md:text-lg">{name}</h1>
-            <button type="button" onClick={() => setAbout(true)}
-              className="mt-1 inline-flex min-h-6 items-center whitespace-nowrap rounded-lg border border-brand-600 px-2.5 text-xs font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-              {isStr ? t("About the property") : t("About the hotel")}
-            </button>
-          </div>
-        </div>
-        <div className="order-3 w-full md:mx-auto md:max-w-xl xl:order-none xl:w-auto xl:max-w-none">
-          <div className="flex items-center rounded-full border border-zinc-300 bg-white p-1 shadow-sm">
-            <Dropdown open={open === "dates"} onClose={() => setOpen(null)} title={t("Your dates")} width="w-[44rem]" align="center"
-              button={
-                <button type="button" className={half + " w-full"} aria-expanded={open === "dates"} onClick={() => setOpen(open === "dates" ? null : "dates")}>
-                  <span className="text-xs text-zinc-500">{t("Dates")}{" · "}{nightsLabel}</span>
-                  <span className="flex max-w-full items-center gap-1.5 whitespace-nowrap text-sm font-medium text-zinc-900 md:text-[15px]">
-                    <span className="max-md:hidden">{fmtDay(search.check_in_date)}</span><span className="md:hidden">{fmtShort(search.check_in_date)}</span>
-                    <ArrowRight className="size-3.5 shrink-0 text-zinc-500 rtl:rotate-180" aria-label={t("to")} />
-                    <span className="max-md:hidden">{fmtDay(checkOut)}</span><span className="md:hidden">{fmtShort(checkOut)}</span>
-                  </span>
-                </button>
-              }>
-              <StayCalendar key={search.check_in_date + checkOut} checkIn={search.check_in_date} checkOut={checkOut} minNights={minNights} onApply={setDates} />
-            </Dropdown>
-            <span className="h-7 w-px shrink-0 bg-zinc-200" aria-hidden />
-            <div className="min-w-0 flex-1 xl:flex-none">
-              <Dropdown open={open === "guests"} onClose={() => setOpen(null)} title={t("Rooms and guests")} width="w-[22rem]" align="end"
-                footer={<button type="button" className={pill.solid + " w-full"} disabled={agesMissing} onClick={() => setOpen(null)}>{t("Done")}</button>}
-                button={
-                  <button type="button" className={half + " w-full"} aria-expanded={open === "guests"} onClick={() => setOpen(open === "guests" ? null : "guests")}>
-                    <span className="max-w-full truncate text-xs text-zinc-500">{t("Rooms and guests")}</span>
-                    <span className="max-w-full truncate text-sm font-medium text-zinc-900 md:text-[15px]">{guestsLabel}</span>
-                  </button>
-                }>
-                <GuestPicker parties={roomParties} onParty={updateRoomParty} onAges={updateRoomChildAges} onAdd={addRoom} onRemove={removeRoom} roomsNeeded={minRoomsNeeded}
-                  pets={p.pets_allowed ? {
-                    value: search.pets, onChange: (pets) => setSearch((s) => ({ ...s, pets })),
-                    note: (p.pet_charge || 0) > 0 ? `${money(p.pet_charge || 0)} ${petChargeBasis(p.pet_charge_basis, t)}` : "",
-                  } : undefined} />
-              </Dropdown>
-            </div>
-            <button type="button" aria-label={t("Check availability")} disabled={agesMissing}
-              onClick={() => { setOpen(null); fetchResults(); document.getElementById("stay-results")?.scrollIntoView({ behavior: "smooth", block: "start" }) }}
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[#fff] hover:bg-brand-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-              <Search className="size-4.5" aria-hidden />
-            </button>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center justify-end gap-2 xl:flex-1">
-          <div className="max-xl:hidden">{promo("pill")}</div>
-          <button type="button" aria-label={t("Promo code")} onClick={() => setPromoOpen(true)}
-            className={"flex size-11 items-center justify-center rounded-full xl:hidden " + (appliedVoucher ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-700")}>
-            <Tag className="size-4.5" aria-hidden />
-          </button>
-          <LanguageSwitcher className="h-11 !rounded-full !border-0 !bg-zinc-100 !px-3 !text-sm [&>select]:w-24 max-md:!px-2.5 max-md:[&>select]:w-[5.75rem] max-md:[&>svg]:hidden" />
-        </div>
-      </div>
-    </header>
+    <SearchHeader heading property={p} from={search.check_in_date} to={checkOut} minNights={minNights}
+      guestsLabel={guestsLabel} guestsTitle={t("Rooms and guests")} open={open} setOpen={setOpen} onDates={setDates}
+      onSearch={fetchResults} blocked={agesMissing} promo={promo("pill")} onPromo={{ open: () => setPromoOpen(true), active: !!appliedVoucher }}
+      note={
+        <button type="button" onClick={() => setAbout(true)}
+          className="mt-1 inline-flex min-h-6 items-center whitespace-nowrap rounded-lg border border-brand-600 px-2.5 text-xs font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+          {isStr ? t("About the property") : t("About the hotel")}
+        </button>
+      }
+      guests={
+        <GuestPicker parties={roomParties} onParty={updateRoomParty} onAges={updateRoomChildAges} onAdd={addRoom} onRemove={removeRoom} roomsNeeded={minRoomsNeeded}
+          pets={p.pets_allowed ? {
+            value: search.pets, onChange: (pets) => setSearch((s) => ({ ...s, pets })),
+            note: (p.pet_charge || 0) > 0 ? `${money(p.pet_charge || 0)} ${petChargeBasis(p.pet_charge_basis, t)}` : "",
+          } : undefined} />
+      } />
   )
 
   const filterPill = (on: boolean) =>
@@ -1705,22 +1578,8 @@ export default function PublicBooking() {
   return (
     <div className="booking-page min-h-screen bg-zinc-100 text-zinc-900" style={accentVars(p.brand_accent)}>
       {!confirming && header}
-      {confirming && (
-        <header className="bg-white shadow-sm">
-          <div className="mx-auto flex h-[72px] max-w-[1340px] items-center gap-3 px-4 md:px-5">
-            {p.logo_url && <img src={p.logo_url} alt="" className="h-11 w-14 shrink-0 object-contain" />}
-            <h1 className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-snug rtl:leading-relaxed md:text-lg">{name}</h1>
-            <LanguageSwitcher className="h-11 !rounded-full !border-0 !bg-zinc-100 !px-3 !text-sm [&>select]:w-24 max-md:!px-2.5 max-md:[&>select]:w-[5.75rem] max-md:[&>svg]:hidden" />
-          </div>
-        </header>
-      )}
-      {!confirming && (
-        <ul className="flex justify-center gap-x-14 border-b border-brand-100 bg-brand-50 px-4 py-2 text-xs font-semibold text-brand-900 md:py-3 md:text-sm">
-          {trust.map(({ icon: Icon, text }, i) => (
-            <li key={text} className={"items-center gap-2 " + (i === 0 ? "flex" : i === 1 ? "hidden md:flex" : "hidden lg:flex")}><Icon className="size-4 shrink-0" aria-hidden />{text}</li>
-          ))}
-        </ul>
-      )}
+      {confirming && <PlainHeader name={p.property_name} logo={p.logo_url} />}
+      {!confirming && <TrustStrip property={p} />}
 
       <main className={"mx-auto max-w-[1340px] px-4 py-4 md:px-5 " + (showBar ? "pb-32" : "")}>
         {done && confirming ? (
@@ -1745,21 +1604,8 @@ export default function PublicBooking() {
       )}
 
       {showBar && (
-        <div className="fixed inset-x-3 bottom-[max(0.875rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center gap-3 rounded-full bg-zinc-900 p-2 text-white shadow-2xl">
-          <button type="button" onClick={() => setSummaryOpen(true)} aria-label={t("Your stay")}
-            className="flex min-w-0 flex-1 items-center gap-3 rounded-full text-start focus-visible:outline-2 focus-visible:outline-white">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15"><ChevronUp className="size-5" aria-hidden /></span>
-            <span className="min-w-0">
-              <span className="block truncate text-lg font-semibold leading-tight tabular-nums">{money(total)}</span>
-              <span className="block truncate text-xs opacity-85">
-                {isMulti && !complete ? t("{n} of {total} chosen", { n: chosen.length, total: totalRooms }) : due > 0 ? t("{amount} due now", { amount: money(due) }) : t("Taxes and fees included")}
-              </span>
-            </span>
-          </button>
-          <button type="button" disabled={!complete || loadingRates} onClick={startBooking} className={pill.solid + " shrink-0 !border-transparent "}>
-            {t("Continue")}<ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
-          </button>
-        </div>
+        <ContinueBar total={money(total)} disabled={!complete || loadingRates} onOpen={() => setSummaryOpen(true)} onContinue={startBooking}
+          note={isMulti && !complete ? t("{n} of {total} chosen", { n: chosen.length, total: totalRooms }) : due > 0 ? t("{amount} due now", { amount: money(due) }) : t("Taxes and fees included")} />
       )}
 
       {summaryOpen && showBar && (
@@ -1773,7 +1619,7 @@ export default function PublicBooking() {
         </Popup>
       )}
       {promoOpen && (
-        <Popup title={t("Promo code")} size="sm" onClose={() => setPromoOpen(false)}>{promo("field")}</Popup>
+        <PromoPopup onClose={() => setPromoOpen(false)}>{promo("field")}</PromoPopup>
       )}
       {about && (
         <AboutHotel data={data} photos={hotelPhotos} place={place} onClose={() => setAbout(false)}

@@ -986,6 +986,7 @@ def precheckin_info(token: str):
 	vocab = front_desk_vocabulary(pack_for(res.property))
 	return {
 		"ui_locale": _public_locale(res.property),
+		"arabic_names": _arabic_names(res.property),
 		# which IDs this country accepts, and the likely nationality
 		"id_types": vocab["id_types"],
 		"id_type_hints": vocab["id_type_hints"],
@@ -993,6 +994,7 @@ def precheckin_info(token: str):
 		"property": {
 			"property_name": prop.property_name,
 			"logo_url": prop.get("logo_url"),
+			"brand_accent": prop.get("brand_accent") or "Emerald",
 			"city": prop.city,
 			"checkin_time": str(prop.checkin_time or ""),
 			"phone": prop.phone,
@@ -1008,7 +1010,7 @@ def precheckin_info(token: str):
 		},
 		"stay": {
 			"reservation": res.name,
-			"room_type": res.room_type.split("-")[-1],
+			"room_type": frappe.db.get_value("Room Type", res.room_type, "room_type_name") or res.room_type,
 			"check_in_date": str(res.check_in_date),
 			"check_out_date": str(res.check_out_date),
 			"nights": res.nights,

@@ -97,7 +97,7 @@ export function GuestSelfServiceCard({ token }: Readonly<{ token: string }>) {
   const amountOk = amt > 0 && amt <= info.balance_due
 
   return (
-    <div className="mb-5 space-y-5 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+    <div className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-5">
       <section>
         <p className="flex items-center gap-2 font-medium">
           <Wallet className="size-5 text-brand-600" aria-hidden />{translate("Your bill")}

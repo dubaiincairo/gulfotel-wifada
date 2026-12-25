@@ -1596,5 +1596,6 @@
   "View room details": "عرض تفاصيل الغرفة",
   "We couldn't load prices for other dates. Please try again later.": "تعذّر تحميل أسعار التواريخ الأخرى. يُرجى المحاولة لاحقًا.",
   "You save {amount} with your promo code": "توفّر {amount} مع الرمز الترويجي",
-  "Your dates": "تواريخ إقامتك"
+  "Your dates": "تواريخ إقامتك",
+  "Rates for your dates": "الأسعار لتواريخ إقامتك"
 }

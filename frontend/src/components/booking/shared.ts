@@ -58,6 +58,7 @@ export interface Showcase {
     meta_description: string | null
     og_image: string | null
     page_slug: string | null
+    property_slug?: string
     ga4_measurement_id?: string | null
     meta_pixel_id?: string | null
   }
@@ -65,6 +66,7 @@ export interface Showcase {
     name: string
     room_type_name: string
     listing_slug: string | null
+    location_slug?: string | null
     description: string | null
     base_price: number
     adults_capacity: number
@@ -91,6 +93,8 @@ export interface Showcase {
     google_maps_url: string | null
     latitude: number | null
     longitude: number | null
+    phone?: string | null
+    cover_image?: string | null
     room_types: string[]
   }[]
   meal_plans: { name: string; code: string; label: string; price_per_adult: number }[]

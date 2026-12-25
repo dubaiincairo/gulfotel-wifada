@@ -1,19 +1,21 @@
 import { useEffect, useState } from "react"
 import PrivacyNotice, { setPrivacyTerms } from "../components/PrivacyNotice"
-import { CalendarDays, Check, Clock } from "lucide-react"
+import { ArrowRight, CalendarDays, Check, ChevronDown, Clock, Plus, Users } from "lucide-react"
 import { useParams } from "react-router-dom"
 import { call } from "../lib/api"
-import { Button } from "../components/ui/button"
+import { card, Field, inputCls } from "../components/booking/Checkout"
+import { PlainHeader, useStayText } from "../components/booking/page"
+import { pill } from "../components/booking/Popup"
 import { SignaturePad } from "../components/SignaturePad"
 import { IdDocumentField } from "../components/IdDocumentField"
 import NationalityList from "../components/NationalityList"
 import { normalizeNationality } from "../lib/nationalities"
 import { GuestLaundryCard } from "./laundry/GuestLaundryCard"
 import { GuestSelfServiceCard } from "./GuestSelfServiceCard"
+import { accentVars } from "../lib/accents"
 import { adoptUiLocale } from "../lib/money"
-import { useT, t as translate, localName } from "../lib/i18n"
+import { useT, t as translate, localName, setHotelNames } from "../lib/i18n"
 import { adoptGuestLanguage } from "../lib/dir"
-import { LanguageSwitcher } from "../components/LanguageSwitcher"
 import { GuestOrderCard } from "./GuestOrderCard"
 
 
@@ -49,9 +51,9 @@ function DocCapture(props: {
   const { title, note, value, onChange, onFile, hasExisting } = props
   const { t } = useT()
   return (
-    <div className="rounded-xl border border-zinc-200 p-3">
-      <span className="block text-sm font-medium text-zinc-600">{translate(title)}</span>
-      <p className="mb-2 mt-0.5 text-xs text-zinc-400">{note}</p>
+    <div className="rounded-xl border border-zinc-200 p-4">
+      <span className="block text-sm font-semibold text-zinc-900">{translate(title)}</span>
+      <p className="mb-3 mt-0.5 text-xs text-zinc-500">{note}</p>
       {hasExisting && !value && (
         <p className="mb-2 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-800">
           ✓ {t("We already have this from your last visit - we'll use it. Add a photo below only to replace it with a newer one.")}
@@ -67,7 +69,7 @@ function DocCapture(props: {
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <label className="cursor-pointer rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white">
+          <label className={pill.solid + " cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600"}>
             {t("Take photo")}
             <input type="file" accept="image/*" capture="environment" className="hidden"
               onChange={async (e) => {
@@ -75,7 +77,7 @@ function DocCapture(props: {
                 if (f) onChange(await onFile(f))
               }} />
           </label>
-          <label className="cursor-pointer rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-700">
+          <label className={pill.outline + " cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600"}>
             {t("Upload image")}
             <input type="file" accept="image/*" className="hidden"
               onChange={async (e) => {
@@ -89,10 +91,6 @@ function DocCapture(props: {
   )
 }
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-
 interface Info {
   /** ID documents the property's country accepts (its localization pack). */
   id_types: string[]
@@ -102,6 +100,7 @@ interface Info {
   property: {
     property_name: string
     logo_url: string | null
+    brand_accent?: string | null
     city: string
     checkin_time: string
     phone: string | null
@@ -152,6 +151,7 @@ interface Companion {
 export default function PublicCheckin() {
   const { token } = useParams()
   const { t, tn } = useT()
+  const { fmtDay, partyLabel } = useStayText()
   // a guest's phone speaks their language: follow it until they choose
   useEffect(() => adoptGuestLanguage(), [])
   const [info, setInfo] = useState<Info | null>(null)
@@ -177,6 +177,7 @@ export default function PublicCheckin() {
       .then((i) => {
         adoptUiLocale((i as unknown as { ui_locale?: { currency_symbol?: string; locale?: string } }).ui_locale)
         setPrivacyTerms((i as unknown as { ui_locale?: { privacy_authority?: string } }).ui_locale)
+        setHotelNames((i as unknown as { arabic_names?: Record<string, string> }).arabic_names ?? {})
         setInfo(i)
         setForm((f) => ({
           ...f,
@@ -223,267 +224,225 @@ export default function PublicCheckin() {
 
   if (error && !info)
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4">
-        <p className="text-zinc-500">{translate(error)}</p>
+      <div className="booking-page flex min-h-screen items-center justify-center bg-zinc-100 px-4">
+        <div className={card + " max-w-md p-8 text-center"}>
+          <CalendarDays className="mx-auto size-10 text-zinc-400" aria-hidden />
+          <p className="mt-4 text-zinc-700">{translate(error)}</p>
+        </div>
       </div>
     )
   if (!info)
-    return <p className="py-20 text-center text-zinc-400">{t("Loading…")}</p>
+    return (
+      <div className="booking-page min-h-screen bg-zinc-100" aria-busy="true" aria-label={t("Loading…")}>
+        <div className="h-[72px] bg-white shadow-sm" />
+        <div className="mx-auto max-w-[1100px] animate-pulse space-y-4 px-4 py-6 md:px-5"><div className="h-40 rounded-2xl bg-white" /><div className="h-96 rounded-2xl bg-white" /></div>
+      </div>
+    )
 
   const { property: p, stay, guest } = info
+  const policies = ([
+    [t("House Rules"), p.house_rules], [t("Pets Policy"), p.pets_policy],
+    [t("Children Policy"), p.children_policy], [t("Extra Bed Policy"), p.extra_bed_policy],
+  ] as const).filter(([, v]) => v)
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
+  const section = card + " space-y-5 p-5"
+  const h2 = "text-xl font-semibold text-zinc-900"
+
+  const summary = (
+    <section className={card}>
+      <h2 className="px-5 pt-4 text-xl font-semibold text-zinc-900">{t("Your stay")}</h2>
+      <p className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-5 py-3 text-sm text-zinc-800">
+        {fmtDay(stay.check_in_date)}<ArrowRight className="size-3.5 text-zinc-500 rtl:rotate-180" aria-label={t("to")} />{fmtDay(stay.check_out_date)}
+        <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-xs">{tn(stay.nights, "{n} night", "{n} nights")}</span>
+      </p>
+      <div className="space-y-2 p-5 text-sm text-zinc-700">
+        <p className="text-base font-semibold text-zinc-900">{localName(stay.room_type)}</p>
+        <p>{guest.full_name}</p>
+        <p className="flex items-center gap-2"><Users className="size-4 shrink-0 text-zinc-500" aria-hidden />{partyLabel(stay)}</p>
+        <p className="flex items-center gap-2"><Clock className="size-4 shrink-0 text-zinc-500" aria-hidden />{t("Rooms ready from {time}", { time: p.checkin_time.slice(0, 5) })}</p>
+        <p className="flex justify-between gap-4 border-t border-zinc-200 pt-3"><span className="text-zinc-500">{t("Booking reference")}</span><bdi className="font-medium text-zinc-900">{stay.reservation}</bdi></p>
+      </div>
+      {policies.length > 0 && (
+        <details className="group border-t border-zinc-200 px-5 py-3.5 text-sm">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-brand-700 [&::-webkit-details-marker]:hidden">
+            {t("View Hotel House Rules & Policies")}<ChevronDown className="size-4 shrink-0 transition group-open:rotate-180" aria-hidden />
+          </summary>
+          <dl className="mt-3 space-y-3 text-zinc-600">
+            {policies.map(([label, v]) => <div key={label}><dt className="font-medium text-zinc-900">{label}</dt><dd className="whitespace-pre-line">{v}</dd></div>)}
+          </dl>
+        </details>
+      )}
+    </section>
+  )
+
+  const people = (
+    <section className={section}>
+      <div>
+        <h2 className={h2}>{t("People staying with you")}</h2>
+        <p className="mt-1 text-sm text-zinc-600">{t("Add everyone else in your room. Adults need an ID number; for children, name and age are enough.")}</p>
+      </div>
+      {others.map((o, i) => (
+        <div key={i} className="grid gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:grid-cols-2">
+          <Field label={t("Full name")}>
+            <input className={inputCls} readOnly={o.locked} value={o.full_name} onChange={(e) => setOther(i, { full_name: e.target.value })} />
+          </Field>
+          <Field label={t("Age")}>
+            <input className={inputCls} inputMode="numeric" readOnly={o.locked} value={o.age}
+              onChange={(e) => setOther(i, { age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
+          </Field>
+          <Field label={t("ID type")}>
+            <select className={inputCls} value={o.id_type} onChange={(e) => setOther(i, { id_type: e.target.value })}>
+              {info.id_types.map((x) => <option key={x} value={x}>{t(x)}</option>)}
+            </select>
+          </Field>
+          <Field label={t("ID number")}>
+            <input className={inputCls} placeholder={o.has_id ? t("ID already given") : undefined}
+              value={o.id_number} onChange={(e) => setOther(i, { id_number: e.target.value })} />
+          </Field>
+          {!o.locked && (
+            <button type="button" className="min-h-9 justify-self-start text-sm font-medium text-rose-700 hover:underline sm:col-span-2"
+              onClick={() => setOthers((os) => os.filter((_, j) => j !== i))}>{t("Remove")}</button>
+          )}
+        </div>
+      ))}
+      <button type="button"
+        className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-zinc-300 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
+        onClick={() => setOthers((os) => [...os, {
+          locked: false, full_name: "", age: "", id_type: info.id_types[0] ?? "", id_number: "", has_id: false,
+        }])}>
+        <Plus className="size-4" aria-hidden />{t("Add a person")}
+      </button>
+    </section>
+  )
+
+  const steps = (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void submit() }}>
+      <section className={section}>
+        <div>
+          <h2 className={h2}>{t("Your ID")}</h2>
+          <p className="mt-1 text-sm text-zinc-600">{t("Save time at the desk - fill your details now, show the ID once on arrival.")}</p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label={t("ID type")}>
+            <select className={inputCls} value={form.id_type} onChange={(e) => set({ id_type: e.target.value })}>
+              {info.id_types.map((x) => <option key={x} value={x}>{t(x)}</option>)}
+            </select>
+          </Field>
+          <Field label={t("ID number")} required>
+            <input className={inputCls} required value={form.id_number} onChange={(e) => set({ id_number: e.target.value })} />
+          </Field>
+        </div>
+        {/* Optional, and it stays optional: the submit button below never
+            mentions this. A guest on a locked-down phone or a bad lobby
+            connection must still be able to pre-register - gating here
+            would just move the queue back to the desk. */}
+        <div>
+          <IdDocumentField
+            method="kamra.public_api.precheckin_upload_id"
+            params={{ token }}
+            uploaded={idUploaded}
+            onUploaded={() => setIdUploaded(true)}
+            label={t("Add a photo of your ID (optional)")}
+            hint={t("It speeds up arrival. Bring the original card either way.")}
+          />
+          <p className="mt-2 text-xs text-zinc-500">
+            {p.id_retention === "Verify & Discard"
+              ? t("Your ID photo is used only to confirm your identity at arrival, and is permanently deleted when you check out. Only hotel staff can see it.")
+              : t("Your ID photo is kept with the guest register the hotel is required by law to maintain. Only hotel staff can see it.")}
+            {info.id_type_hints?.[form.id_type] && " " + t(info.id_type_hints[form.id_type])}
+          </p>
+        </div>
+        <DocCapture
+          title={t("Address proof (optional)")}
+          note={t("Only if your address proof is a different document from your ID.")}
+          value={addrImage}
+          onChange={setAddrImage}
+          onFile={fileToDataUrl}
+          hasExisting={info.guest.has_address_file}
+        />
+      </section>
+
+      <section className={section}>
+        <h2 className={h2}>{t("Your details")}</h2>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label={t("Email")}>
+            <input className={inputCls} type="email" dir="ltr" autoComplete="email" value={form.email} onChange={(e) => set({ email: e.target.value })} />
+          </Field>
+          <Field label={t("Nationality")}>
+            <input className={inputCls} value={form.nationality} list="guest-nationalities"
+              autoComplete="off" onFocus={(e) => e.target.select()}
+              onChange={(e) => set({ nationality: e.target.value })}
+              onBlur={(e) => set({ nationality: normalizeNationality(e.target.value) })} />
+            <NationalityList id="guest-nationalities" />
+          </Field>
+          <Field label={t("Address")}>
+            <input className={inputCls} value={form.address_line} placeholder={t("Street, area")} onChange={(e) => set({ address_line: e.target.value })} />
+          </Field>
+          <Field label={t("City")}>
+            <input className={inputCls} value={form.city} onChange={(e) => set({ city: e.target.value })} />
+          </Field>
+          <Field label={t("Arriving around")}>
+            <input className={inputCls} value={form.eta} placeholder={t("e.g. 14:30")} onChange={(e) => set({ eta: e.target.value })} />
+          </Field>
+          <Field label={t("Anything we should know?")} wide>
+            <textarea className={inputCls + " h-auto py-2.5"} rows={2} value={form.special_requests} onChange={(e) => set({ special_requests: e.target.value })} />
+          </Field>
+        </div>
+      </section>
+
+      {people}
+
+      <section className={section}>
+        <div>
+          <h2 className={h2}>{t("Registration card - your signature")}</h2>
+          {/* One instrument, widened - not a second checkbox. The notice
+              has to cover the ID photo before it's collected, but adding
+              another gate to the form whose completion rate is the whole
+              point would cost more than it protects. */}
+          <p className="mt-1 text-sm text-zinc-600">
+            {t("I confirm the details above are correct, agree to the hotel's registration terms and house rules, and consent to the hotel holding a copy of my ID for this stay.")}
+          </p>
+        </div>
+        <SignaturePad onChange={setSignature} />
+        <label className="flex items-start gap-2.5 text-sm text-zinc-700">
+          <input type="checkbox" required className="mt-0.5 size-4.5 shrink-0 accent-brand-600" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>{t("I accept the registration declaration.")}<span className="text-rose-700" aria-hidden> *</span></span>
+        </label>
+        <PrivacyNotice propertyName={localName(p.property_name)} contact={p.privacy_contact}
+          retentionMonths={p.guest_retention_months} idRetention={p.id_retention} collectsId />
+        {error && (
+          <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{translate(error)}</p>
+        )}
+        <button type="submit" className={pill.solid + " min-h-12 w-full text-base"} disabled={busy || !form.id_number.trim() || !signature || !consent}>
+          {busy ? t("Saving…") : t("Sign & complete check-in")}
+        </button>
+        <p className="text-center text-xs text-zinc-500">{t("Your details and signature form the guest register required by law.")}</p>
+      </section>
+    </form>
+  )
 
   return (
-    <div className="min-h-screen bg-zinc-50 px-4 py-8">
-      <div className="mx-auto max-w-lg">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
-            {p.logo_url ? (
-              <img src={p.logo_url} alt="" className="size-full object-contain p-1" />
-            ) : (
-              <span className="text-lg font-bold text-brand-700">
-                {p.property_name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
-              </span>
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-semibold">{localName(p.property_name)}</h1>
-            <p className="text-sm text-zinc-500">{t("Online check-in")} · {p.city}</p>
-          </div>
-          <LanguageSwitcher />
-        </div>
-
-        <div className="mb-5 rounded-xl border border-zinc-200 bg-white p-4 text-sm shadow-sm">
-          <p className="font-medium">
-            {guest.full_name} · {t("{type} room", { type: stay.room_type })}
-          </p>
-          <p className="mt-1 flex items-center gap-2 text-zinc-500">
-            <CalendarDays className="size-4" aria-hidden />
-            <span dir="ltr">{stay.check_in_date} → {stay.check_out_date}</span> ·{" "}
-            {tn(stay.nights, "{n} night", "{n} nights")} ·{" "}
-            {tn(stay.adults, "{n} adult", "{n} adults")}
-            {stay.children ? ` + ${t("{n} child", { n: stay.children })}` : ""}
-          </p>
-          <p className="mt-1 flex items-center gap-2 text-zinc-500">
-            <Clock className="size-4" aria-hidden />
-            {t("Rooms ready from {time}", { time: p.checkin_time.slice(0, 5) })}
-          </p>
-        </div>
-
-        {/* self-hides unless the reservation is actually Checked In - 
-            stay.status here is the pre-check-in status, not the stay status */}
-        {token && <GuestSelfServiceCard token={token} />}
-        {token && <GuestLaundryCard token={token} />}
-        {token && <GuestOrderCard token={token} />}
-
-        {done ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-800">
-            <p className="flex items-center gap-2 text-lg font-semibold">
-              <Check className="size-5" aria-hidden />
-              {t("You're checked in online")}
-            </p>
-            <p className="mt-1 text-sm">
-              {t("Skip the paperwork at the desk - just show your ID on arrival and pick up the key. See you soon!")}
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
-            <p className="text-sm text-zinc-500">
-              {t("Save time at the desk - fill your details now, show the ID once on arrival.")}
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("ID type")}</span>
-                <select className={inputCls} value={form.id_type}
-                  onChange={(e) => setForm({ ...form, id_type: e.target.value })}>
-                  {(info?.id_types ?? []).map((x) => <option key={x} value={x}>{t(x)}</option>)}
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("ID number")}</span>
-                <input className={inputCls} value={form.id_number}
-                  onChange={(e) => setForm({ ...form, id_number: e.target.value })} />
-              </label>
-            </div>
-
-            {/* Optional, and it stays optional: the submit button below never
-                mentions this. A guest on a locked-down phone or a bad lobby
-                connection must still be able to pre-register - gating here
-                would just move the queue back to the desk. */}
-            <IdDocumentField
-              method="kamra.public_api.precheckin_upload_id"
-              params={{ token }}
-              uploaded={idUploaded}
-              onUploaded={() => setIdUploaded(true)}
-              label={t("Add a photo of your ID (optional)")}
-              hint={t("It speeds up arrival. Bring the original card either way.")}
-            />
-            <p className="-mt-1 text-xs text-zinc-500">
-              {p.id_retention === "Verify & Discard"
-                ? t("Your ID photo is used only to confirm your identity at arrival, and is permanently deleted when you check out. Only hotel staff can see it.")
-                : t("Your ID photo is kept with the guest register the hotel is required by law to maintain. Only hotel staff can see it.")}
-              {info?.id_type_hints?.[form.id_type] && " " + t(info.id_type_hints[form.id_type])}
-            </p>
-
-            <DocCapture
-              title={t("Address proof (optional)")}
-              note={t("Only if your address proof is a different document from your ID.")}
-              value={addrImage}
-              onChange={setAddrImage}
-              onFile={fileToDataUrl}
-              hasExisting={info?.guest?.has_address_file}
-            />
-
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Email")}</span>
-                <input className={inputCls} type="email" value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })} />
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Nationality")}</span>
-                <input className={inputCls} value={form.nationality} list="guest-nationalities"
-                  autoComplete="off" onFocus={(e) => e.target.select()}
-                  onChange={(e) => setForm({ ...form, nationality: e.target.value })}
-                  onBlur={(e) => setForm((f) => ({ ...f, nationality: normalizeNationality(e.target.value) }))} />
-                <NationalityList id="guest-nationalities" />
-              </label>
-            </div>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Address")}</span>
-              <input className={inputCls} value={form.address_line}
-                placeholder={t("Street, area")}
-                onChange={(e) => setForm({ ...form, address_line: e.target.value })} />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("City")}</span>
-                <input className={inputCls} value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })} />
-              </label>
-              <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Arriving around")}</span>
-                <input className={inputCls} value={form.eta} placeholder={t("e.g. 14:30")}
-                  onChange={(e) => setForm({ ...form, eta: e.target.value })} />
-              </label>
-            </div>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Anything we should know?")}</span>
-              <textarea className={inputCls} rows={2} value={form.special_requests}
-                onChange={(e) => setForm({ ...form, special_requests: e.target.value })} />
-            </label>
-            {(p.house_rules || p.pets_policy || p.children_policy || p.extra_bed_policy) && (
-              <details className="group rounded-lg border border-zinc-200 bg-zinc-50/50 p-3 text-xs">
-                <summary className="flex items-center justify-between font-medium text-zinc-700 cursor-pointer select-none [&::-webkit-details-marker]:hidden">
-                  <span>{t("View Hotel House Rules & Policies")}</span>
-                  <span className="transition group-open:rotate-180">
-                    <svg fill="none" height="16" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="16" className="size-3.5 text-zinc-500"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </span>
-                </summary>
-                <div className="mt-2 space-y-2 border-t border-zinc-200/60 pt-2 text-zinc-600 leading-relaxed whitespace-pre-line">
-                  {p.house_rules && (
-                    <div>
-                      <span className="font-semibold text-zinc-700">{t("House Rules:")} </span>
-                      {p.house_rules}
-                    </div>
-                  )}
-                  {p.pets_policy && (
-                    <div>
-                      <span className="font-semibold text-zinc-700">{t("Pets Policy:")} </span>
-                      {p.pets_policy}
-                    </div>
-                  )}
-                  {p.children_policy && (
-                    <div>
-                      <span className="font-semibold text-zinc-700">{t("Children Policy:")} </span>
-                      {p.children_policy}
-                    </div>
-                  )}
-                  {p.extra_bed_policy && (
-                    <div>
-                      <span className="font-semibold text-zinc-700">{t("Extra Bed Policy:")} </span>
-                      {p.extra_bed_policy}
-                    </div>
-                  )}
-                </div>
-              </details>
-            )}
-
-            <div className="space-y-2 rounded-lg border border-zinc-200 p-3">
-              <span className="block text-sm font-medium text-zinc-600">{t("People staying with you")}</span>
-              <p className="text-xs text-zinc-500">
-                {t("Add everyone else in your room. Adults need an ID number; for children, name and age are enough.")}
+    <div className="booking-page min-h-screen bg-zinc-100 text-zinc-900" style={accentVars(p.brand_accent)}>
+      <PlainHeader name={p.property_name} logo={p.logo_url} note={t("Online check-in")} />
+      <main className="mx-auto grid max-w-[1100px] grid-cols-[minmax(0,1fr)] items-start gap-4 px-4 py-4 pb-10 md:px-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="lg:sticky lg:top-4 lg:order-2">{summary}</div>
+        <div className="space-y-4 lg:order-1">
+          {/* self-hides unless the reservation is actually Checked In -
+              stay.status here is the pre-check-in status, not the stay status */}
+          {token && <GuestSelfServiceCard token={token} />}
+          {token && <GuestLaundryCard token={token} />}
+          {token && <GuestOrderCard token={token} />}
+          {done ? (
+            <section role="status" className={card + " p-6 text-center md:p-10"}>
+              <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-50"><Check className="size-8 text-emerald-700" aria-hidden /></span>
+              <h2 className="mt-4 text-2xl font-semibold text-zinc-900">{t("You're checked in online")}</h2>
+              <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-zinc-600">
+                {t("Skip the paperwork at the desk - just show your ID on arrival and pick up the key. See you soon!")}
               </p>
-              {others.map((o, i) => (
-                <div key={i} className="grid grid-cols-2 gap-2 rounded-lg bg-zinc-50 p-2">
-                  <input className={inputCls} placeholder={t("Full name")} aria-label={t("Full name")} readOnly={o.locked}
-                    value={o.full_name} onChange={(e) => setOther(i, { full_name: e.target.value })} />
-                  <input className={inputCls} placeholder={t("Age")} aria-label={t("Age")} inputMode="numeric" readOnly={o.locked}
-                    value={o.age} onChange={(e) => setOther(i, { age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
-                  <select className={inputCls} aria-label={t("ID type")} value={o.id_type}
-                    onChange={(e) => setOther(i, { id_type: e.target.value })}>
-                    {(info?.id_types ?? []).map((x) => <option key={x} value={x}>{t(x)}</option>)}
-                  </select>
-                  <input className={inputCls} aria-label={t("ID number")}
-                    placeholder={o.has_id ? t("ID already given") : t("ID number")}
-                    value={o.id_number} onChange={(e) => setOther(i, { id_number: e.target.value })} />
-                  {!o.locked && (
-                    <button type="button" className="col-span-2 text-end text-sm text-zinc-400 hover:text-rose-600"
-                      onClick={() => setOthers((os) => os.filter((_, j) => j !== i))}>{t("Remove")}</button>
-                  )}
-                </div>
-              ))}
-              <button type="button" className="text-sm font-medium text-brand-700 hover:underline"
-                onClick={() => setOthers((os) => [...os, {
-                  locked: false, full_name: "", age: "", id_type: info?.id_types[0] ?? "", id_number: "", has_id: false,
-                }])}>
-                + {t("Add a person")}
-              </button>
-            </div>
-
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-              <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                {t("Registration card - your signature")}
-              </span>
-              {/* One instrument, widened - not a second checkbox. The notice
-                  has to cover the ID photo before it's collected, but adding
-                  another gate to the form whose completion rate is the whole
-                  point would cost more than it protects. */}
-              <p className="mb-2 text-xs text-zinc-500">
-                {t("I confirm the details above are correct, agree to the hotel's registration terms and house rules, and consent to the hotel holding a copy of my ID for this stay.")}
-              </p>
-              <SignaturePad onChange={setSignature} />
-              <label className="mt-2 flex items-start gap-2 text-xs text-zinc-600">
-                <input
-                  type="checkbox"
-                  className="mt-0.5"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                />
-                {t("I accept the registration declaration.")}
-              </label>
-              <div className="mt-2">
-                <PrivacyNotice propertyName={p.property_name} contact={p.privacy_contact}
-                  retentionMonths={p.guest_retention_months} idRetention={p.id_retention} collectsId />
-              </div>
-            </div>
-            {error && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                {translate(error)}
-              </div>
-            )}
-            <Button
-              className="w-full justify-center py-2.5 text-base"
-              disabled={busy || !form.id_number || !signature || !consent}
-              onClick={submit}
-            >
-              {busy ? t("Saving…") : t("Sign & complete check-in")}
-            </Button>
-            <p className="text-center text-xs text-zinc-400">
-              {t("Your details and signature form the guest register required by law.")}
-            </p>
-          </div>
-        )}
-      </div>
+            </section>
+          ) : steps}
+        </div>
+      </main>
     </div>
   )
 }

@@ -54,6 +54,16 @@ class TestGuestSelfService(AuditTestCase):
 		                "webhook_secret": "ut-whsec", "key_secret": "ut-sec"}
 		               ).insert(ignore_permissions=True)
 
+	def test_the_check_in_page_carries_the_hotels_look_and_the_rooms_own_name(self):
+		from kamra.public_api import precheckin_info
+		frappe.db.set_value("Property", PROP_A, "brand_accent", "#123456")
+		frappe.clear_document_cache("Property", PROP_A)
+		page = precheckin_info(self.token)
+		self.assertEqual(page["property"]["brand_accent"], "#123456")
+		self.assertEqual(page["stay"]["room_type"],
+		                 frappe.db.get_value("Room Type", self.res.room_type, "room_type_name"))
+		self.assertIsInstance(page["arabic_names"], dict)
+
 	def test_the_catalogue_is_this_hotels_public_add_ons_only(self):
 		names = [a.name for a in info(self.token)["addons"]]
 		self.assertIn(self.massage, names)

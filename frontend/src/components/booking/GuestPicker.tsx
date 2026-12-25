@@ -12,13 +12,16 @@ export interface RoomParty {
 const selectCls = "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 /** Who sleeps in which room. */
-export function GuestPicker({ parties, onParty, onAges, onAdd, onRemove, roomsNeeded, pets }: {
+export function GuestPicker({ parties, onParty, onAges, onAdd, onRemove, roomsNeeded, pets, maxAdults = 10, maxChildren = 10 }: {
   parties: RoomParty[]
   onParty: (room: number, adults: number, children: number) => void
   onAges: (room: number, ages: ChildAge[]) => void
-  onAdd: () => void
-  onRemove: (room: number) => void
+  /** Left out where the page books one room only. */
+  onAdd?: () => void
+  onRemove?: (room: number) => void
   roomsNeeded: number
+  maxAdults?: number
+  maxChildren?: number
   pets?: { value: number; note: string; onChange: (n: number) => void }
 }) {
   const { t } = useT()
@@ -31,7 +34,7 @@ export function GuestPicker({ parties, onParty, onAges, onAdd, onRemove, roomsNe
           {parties.length > 1 && (
             <div className={line}>
               <p className="font-semibold text-zinc-900">{t("Room {n}", { n: i + 1 })}</p>
-              <button type="button" onClick={() => onRemove(i)}
+              <button type="button" onClick={() => onRemove?.(i)}
                 className="inline-flex min-h-9 items-center gap-1 text-sm font-medium text-rose-700 hover:underline">
                 <X className="size-4" aria-hidden />{t("Remove this room")}
               </button>
@@ -39,11 +42,11 @@ export function GuestPicker({ parties, onParty, onAges, onAdd, onRemove, roomsNe
           )}
           <div className={line}>
             <span className="text-sm text-zinc-700">{t("Adults")}</span>
-            <Stepper label={t("Adults")} value={party.adults} min={1} max={10} onChange={(n) => onParty(i, n, party.children)} />
+            <Stepper label={t("Adults")} value={party.adults} min={1} max={maxAdults} onChange={(n) => onParty(i, n, party.children)} />
           </div>
           <div className={line}>
             <span className="text-sm text-zinc-700">{t("Children")}</span>
-            <Stepper label={t("Children")} value={party.children} min={0} max={10} onChange={(n) => onParty(i, party.adults, n)} />
+            <Stepper label={t("Children")} value={party.children} min={0} max={maxChildren} onChange={(n) => onParty(i, party.adults, n)} />
           </div>
           {party.adults < 1 && (
             <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs font-medium text-amber-700">{t("Each room must have at least 1 adult.")}</p>
@@ -60,7 +63,7 @@ export function GuestPicker({ parties, onParty, onAges, onAdd, onRemove, roomsNe
       {roomsNeeded > parties.length && (
         <p className="rounded-lg bg-amber-50 p-2.5 text-xs font-medium text-amber-700">{t("For this group, at least {n} rooms are required", { n: roomsNeeded })}</p>
       )}
-      {parties.length < 10 && (
+      {onAdd && parties.length < 10 && (
         <button type="button" onClick={onAdd}
           className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-zinc-300 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600">
           <Plus className="size-4" aria-hidden />{t("Add room")}

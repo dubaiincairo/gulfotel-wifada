@@ -90,7 +90,7 @@ export function Price({ plan, nights, align = "end" }: { plan: Plan; nights: num
       {!!plan.list_amount && plan.list_amount > plan.amount_after_tax && (
         <p className="text-sm text-zinc-500 line-through tabular-nums">{money(plan.list_amount)}</p>
       )}
-      <p className="whitespace-nowrap text-2xl font-semibold leading-tight tabular-nums text-zinc-900 md:text-[1.75rem]">{money(plan.amount_after_tax)}</p>
+      <p className="whitespace-nowrap text-xl font-semibold leading-tight tabular-nums text-zinc-900 md:text-[1.75rem]">{money(plan.amount_after_tax)}</p>
       <p className="mt-0.5 text-xs text-zinc-700">{tn(nights, "Total for {n} night", "Total for {n} nights")}</p>
       <p className="text-xs text-zinc-500">
         {taxes > 0 ? t("Includes {amount} taxes and fees", { amount: money(taxes) }) : t("Taxes and fees included")}
@@ -223,8 +223,9 @@ export function RateBox({ rt, plan, mealPlan, hasMeals, mealName, guests, nights
             {due > 0 ? t("{amount} due now", { amount: money(due) }) : t("Pay at the property")}
           </p>
         </div>
-        <div className={"flex items-end justify-between gap-4 rounded-xl p-3 max-md:border max-md:border-brand-100 max-md:bg-brand-50 md:flex-col md:justify-start md:p-0"}>
-          <Price plan={plan} nights={nights} />
+        <div className={"flex items-end justify-between gap-x-2.5 gap-y-2 rounded-xl p-3 max-md:flex-wrap max-md:border max-md:border-brand-100 max-md:bg-brand-50 md:flex-col md:justify-start md:p-0"}>
+          {/* a long price takes the row and moves the button below it */}
+          <div className="max-md:flex-[1_1_7rem]"><Price plan={plan} nights={nights} /></div>
           <SelectButton on={on} disabled={disabled} onClick={onSelect} className="shrink-0 max-md:px-4" />
         </div>
       </div>
