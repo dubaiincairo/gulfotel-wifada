@@ -1381,7 +1381,7 @@ export default function PublicBooking() {
             ? <img src={p.logo_url} alt={t("{property} logo", { property: name })} className="h-11 w-14 shrink-0 object-contain" />
             : <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 font-semibold text-[#fff]" aria-hidden>{initials(p.property_name)}</span>}
           <div className="min-w-0">
-            <h1 className="line-clamp-2 text-base font-semibold leading-tight text-zinc-900 md:truncate md:text-lg">{name}</h1>
+            <h1 className="line-clamp-2 text-base font-semibold leading-snug text-zinc-900 rtl:leading-relaxed md:truncate md:text-lg">{name}</h1>
             <button type="button" onClick={() => setAbout(true)}
               className="mt-1 inline-flex min-h-6 items-center whitespace-nowrap rounded-lg border border-brand-600 px-2.5 text-xs font-medium text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
               {isStr ? t("About the property") : t("About the hotel")}
@@ -1433,7 +1433,7 @@ export default function PublicBooking() {
             className={"flex size-11 items-center justify-center rounded-full xl:hidden " + (appliedVoucher ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-700")}>
             <Tag className="size-4.5" aria-hidden />
           </button>
-          <LanguageSwitcher className="h-11 !rounded-full !border-0 !bg-zinc-100 !px-3 !text-sm max-md:!px-2.5 max-md:[&>svg]:hidden" />
+          <LanguageSwitcher className="h-11 !rounded-full !border-0 !bg-zinc-100 !px-3 !text-sm [&>select]:w-24 max-md:!px-2.5 max-md:[&>select]:w-[5.75rem] max-md:[&>svg]:hidden" />
         </div>
       </div>
     </header>
@@ -1709,8 +1709,8 @@ export default function PublicBooking() {
         <header className="bg-white shadow-sm">
           <div className="mx-auto flex h-[72px] max-w-[1340px] items-center gap-3 px-4 md:px-5">
             {p.logo_url && <img src={p.logo_url} alt="" className="h-11 w-14 shrink-0 object-contain" />}
-            <h1 className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-tight md:text-lg">{name}</h1>
-            <LanguageSwitcher className="h-11 !rounded-full !border-0 !bg-zinc-100 !px-3 !text-sm max-md:!px-2.5 max-md:[&>svg]:hidden" />
+            <h1 className="line-clamp-2 min-w-0 flex-1 text-base font-semibold leading-snug rtl:leading-relaxed md:text-lg">{name}</h1>
+            <LanguageSwitcher className="h-11 !rounded-full !border-0 !bg-zinc-100 !px-3 !text-sm [&>select]:w-24 max-md:!px-2.5 max-md:[&>select]:w-[5.75rem] max-md:[&>svg]:hidden" />
           </div>
         </header>
       )}
