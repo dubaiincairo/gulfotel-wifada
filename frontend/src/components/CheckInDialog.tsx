@@ -11,6 +11,7 @@ import {
   Wifi,
 } from "lucide-react"
 import { amendStayPreview, call, type RepricePreview } from "../lib/api"
+import { arabicFontCss, printWithFont } from "../lib/arabicFont"
 import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
 import { fmtMoney, sellsAlcohol } from "../lib/money"
@@ -1486,14 +1487,14 @@ function StayInfoCard({ flow }: { flow: Flow }) {
     if (!w) return
     const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] ?? c)
     w.document.write(
-      `<html><head><title>${esc(t("Stay info"))}</title></head><body style="font-family:system-ui;padding:24px">` +
+      `<html><head><title>${esc(t("Stay info"))}</title><style>${arabicFontCss()}body{font-family:"IBM Plex Sans Arabic",system-ui;padding:24px}</style></head><body>` +
         `<h2>${esc(flow.reservation.guest_name)}</h2>` +
         lines.map(([k, v]) => `<p><b>${esc(k)}</b><br>${esc(v).replace(/\n/g, "<br>")}</p>`).join("") +
         `</body></html>`,
     )
     w.document.close()
     w.focus()
-    w.print()
+    printWithFont(w)
   }
 
   return (

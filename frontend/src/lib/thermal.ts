@@ -13,6 +13,7 @@ import { addUp } from "./addUp"
 import { code128Svg } from "./code128"
 import inconsolataLatin from "../assets/fonts/inconsolata-latin.woff2?inline"
 import inconsolataVietnamese from "../assets/fonts/inconsolata-vietnamese.woff2?inline"
+import { arabicFontCss } from "./arabicFont"
 import riyalRegular from "../assets/fonts/saudi-riyal-regular.woff2?inline"
 import riyalBold from "../assets/fonts/saudi-riyal-bold.woff2?inline"
 
@@ -23,6 +24,10 @@ export const LOGO_MAX_W_MM = 60
 
 // Inconsolata (SIL OFL 1.1, see assets/fonts/OFL.txt): one variable font per script, weights 200-900.
 // Gulfotel: the Saudi Riyal sign (U+20C1) from its own face (OFL 1.1, assets/fonts/OFL-saudi-riyal.txt).
+// Arabic letters come from IBM Plex Sans Arabic (lib/arabicFont.ts): Inconsolata has none.
+// Each keeps its own family name: a browser picks one weight range per family, so faces with
+// other ranges added to "Inconsolata" are never used.
+const FONTS = 'Inconsolata, "Saudi Riyal", "IBM Plex Sans Arabic"'
 const FONT_FACE = `
   @font-face { font-family: Inconsolata; font-style: normal; font-weight: 200 900; font-stretch: 100%;
     src: url(${inconsolataLatin}) format("woff2");
@@ -30,9 +35,9 @@ const FONT_FACE = `
   @font-face { font-family: Inconsolata; font-style: normal; font-weight: 200 900; font-stretch: 100%;
     src: url(${inconsolataVietnamese}) format("woff2");
     unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB }
-  @font-face { font-family: Inconsolata; font-style: normal; font-weight: 200 599;
+  @font-face { font-family: "Saudi Riyal"; font-style: normal; font-weight: 200 599;
     src: url(${riyalRegular}) format("woff2"); unicode-range: U+20C1 }
-  @font-face { font-family: Inconsolata; font-style: normal; font-weight: 600 900;
+  @font-face { font-family: "Saudi Riyal"; font-style: normal; font-weight: 600 900;
     src: url(${riyalBold}) format("woff2"); unicode-range: U+20C1 }
 `
 
@@ -41,7 +46,7 @@ const CSS = `${FONT_FACE}
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact }
   html, body { background: #fff; color: #000 }
   body { width: 68mm; margin: 0 auto; padding: 4mm 0 18mm; overflow-wrap: anywhere;
-         font: 500 14.5px/1.3 Inconsolata, "Courier New", ui-monospace, monospace; color: #000 }
+         font: 500 14.5px/1.3 ${FONTS}, "Courier New", ui-monospace, monospace; color: #000 }
   .c { text-align: center }
   .b { font-weight: 700 }
   .xl { font-size: 22px; letter-spacing: 0.02em }
@@ -147,14 +152,14 @@ export function fitLogos(doc: Document) {
 /** The whole HTML document for a ticket body (print and the settings preview share it). */
 export function thermalDocument(title: string, body: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(translate(title))}</title>` +
-    `<style>${CSS}</style></head><body>${body}</body></html>`
+    `<style>${arabicFontCss(500)}${CSS}</style></head><body>${body}</body></html>`
 }
 
 /** Wait for the embedded font (for the characters actually used) and any images. */
 export async function ticketAssetsReady(doc: Document) {
   const text = doc.body?.innerText || "A"
   await Promise.all([
-    ...[500, 700, 800].map((w) => doc.fonts.load(`${w} 14px Inconsolata`, text).catch(() => [])),
+    ...[500, 700, 800].map((w) => doc.fonts.load(`${w} 14px ${FONTS}`, text).catch(() => [])),
     ...Array.from(doc.images).map((img) => img.decode().catch(() => undefined)),
   ])
 }

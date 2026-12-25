@@ -24,6 +24,69 @@
   unicode-range: U+20C1;
 }
 
+/* Gulfotel: Arabic text is set in IBM Plex Sans Arabic, the font of the Gulfotel
+   website and portal (SIL OFL 1.1, see assets/fonts/OFL-ibm-plex-sans-arabic.txt).
+   Without it every computer used its own Arabic font. The first family holds
+   Arabic letters only, so English screens keep the system font and still show an
+   Arabic guest name well; the Latin one joins it on Arabic screens. Pages that
+   Wifada prints itself: lib/arabicFont.ts. */
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 100 400;
+  font-display: swap;
+  src: url("./assets/fonts/plex-arabic-400.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/plex-arabic-500.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/plex-arabic-600.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./assets/fonts/plex-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "IBM Plex Sans Latin";
+  font-weight: 100 400;
+  font-display: swap;
+  src: url("./assets/fonts/plex-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+200F-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: "IBM Plex Sans Latin";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/plex-latin-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+200F-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: "IBM Plex Sans Latin";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/plex-latin-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+200F-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: "IBM Plex Sans Latin";
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("./assets/fonts/plex-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+200F-206F, U+20AC, U+2122, U+2212, U+2215;
+}
+
 @theme {
   /* Kamra brand: deep hotel green, warm neutrals */
   --color-brand-50: #f1f5ff;
@@ -46,12 +109,12 @@
      common Simplified Chinese faces keeps 简体中文 identical across Windows,
      macOS and the Docker image that renders print/PDF output. Latin text still
      resolves first, so English typography is unchanged. */
-  --font-sans: "Saudi Riyal", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  --font-sans: "Saudi Riyal", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, "Noto Sans", "Noto Sans SC", "PingFang SC",
     "Microsoft YaHei", "Hiragino Sans GB", "Source Han Sans SC",
     "WenQuanYi Micro Hei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   /* Gulfotel: the riyal sign (U+20C1) in monospaced figures too. */
-  --font-mono: "Saudi Riyal", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+  --font-mono: "Saudi Riyal", "IBM Plex Sans Arabic", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
 
   /* Neutrals carry a faint warm bias so the greys read as chosen, not the
@@ -65,6 +128,12 @@
      keeping 400 lighter than 500 lighter than 600. */
   --color-zinc-400: #6b6b74;
   --color-zinc-500: #5f5f68;
+}
+
+/* Arabic screens: figures and Latin letters in the same family as the Arabic. */
+:root:lang(ar) {
+  --font-sans: "Saudi Riyal", "IBM Plex Sans Arabic", "IBM Plex Sans Latin", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 }
 
 html {

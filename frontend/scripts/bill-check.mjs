@@ -28,7 +28,7 @@ await build({
     setup(b) {
       b.onResolve({ filter: /^\.\/(i18n|money)$/ }, (a) => ({ path: a.path.slice(2), namespace: "stub" }))
       b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stubs[a.path], loader: "js" }))
-      b.onResolve({ filter: /\.woff2\?inline$/ }, (a) => ({ path: a.path, namespace: "font" }))
+      b.onResolve({ filter: /\.woff2(\?inline)?$/ }, (a) => ({ path: a.path, namespace: "font" }))
       b.onLoad({ filter: /.*/, namespace: "font" }, () => ({ contents: 'export default ""', loader: "js" }))
     },
   }],
@@ -131,6 +131,12 @@ for (const bad of ["", "http://example.com/logo.png", "javascript:alert(1)", "da
 }
 // a large logo cannot print at full size even before it has loaded
 const css = thermalDocument("t", "")
+// Gulfotel: Arabic on receipts and screens keeps its own font after a merge of Kamra
+assert.match(css, /@font-face\{font-family:"IBM Plex Sans Arabic"[^}]*U\+0600-06FF/, "receipts carry the Arabic font")
+assert.match(css, /Inconsolata, "Saudi Riyal", "IBM Plex Sans Arabic", "Courier New"/, "receipts use the riyal and Arabic fonts")
+const screens = fs.readFileSync(new URL("../src/index.css", import.meta.url), "utf8")
+assert.match(screens, /--font-sans: "Saudi Riyal", "IBM Plex Sans Arabic"/, "screens carry the Arabic font")
+assert.match(screens, /:root:lang\(ar\) \{\s*--font-sans: "Saudi Riyal", "IBM Plex Sans Arabic", "IBM Plex Sans Latin"/, "Arabic screens use one family")
 assert.ok(/\.logo img\s*{[^}]*max-height: 16mm/.test(css) && /\.logo img\s*{[^}]*max-width: 60mm/.test(css)
   && /\.logo img\s*{[^}]*object-fit: contain/.test(css), "the logo is capped at 16 x 60 mm")
 

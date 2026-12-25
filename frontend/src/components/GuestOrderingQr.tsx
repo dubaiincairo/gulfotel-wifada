@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react"
 import { Printer } from "lucide-react"
 import { call } from "../lib/api"
+import { arabicFontCss, printWithFont } from "../lib/arabicFont"
 import { serverError, updateResource, type Row } from "../lib/resource"
 import { t, useUILanguage } from "../lib/i18n"
 import { Button } from "./ui/button"
@@ -59,11 +60,11 @@ export default function GuestOrderingQr({ row }: { row: Row }) {
     if (!w) return
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
     w.document.write(`<!doctype html><title>${esc(sheet.outlet_name ?? "")}</title>
-      <style>body{font-family:sans-serif;display:flex;flex-wrap:wrap;gap:24px}
+      <style>${arabicFontCss()}body{font-family:"IBM Plex Sans Arabic",sans-serif;display:flex;flex-wrap:wrap;gap:24px}
       figure{width:200px;text-align:center;break-inside:avoid;margin:0}img{width:200px}</style>
       ${codes.map((c) => `<figure><img src="${c.qr}" alt=""><figcaption><b>${esc(sheet.outlet_name ?? "")}</b><br>${esc(c.label)}<br>${esc(t("Scan to order"))}</figcaption></figure>`).join("")}`)
     w.document.close()
-    w.onload = () => w.print()
+    w.onload = () => printWithFont(w)
   }
 
   return (

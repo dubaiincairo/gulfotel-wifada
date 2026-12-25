@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowLeft, ArrowRight, Mail, Plus, Printer, Trash2, X } from "lucide-react"
 import { call, getCurrentProperty } from "../lib/api"
+import { withArabicFont } from "../lib/arabicFont"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cur, fmtAmount } from "../lib/money"
@@ -376,7 +377,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
       } else if (format === "html" && res.content) {
         const w = window.open("", "_blank")
         if (w) {
-          w.document.write(res.content)
+          w.document.write(withArabicFont(res.content))
           w.document.close()
         }
       } else {
@@ -399,7 +400,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
       )
       const w = window.open("", "_blank")
       if (w) {
-        w.document.write(res.content)
+        w.document.write(withArabicFont(res.content))
         w.document.close()
       }
     } catch (e) {

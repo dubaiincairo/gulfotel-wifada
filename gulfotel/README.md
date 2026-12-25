@@ -49,5 +49,7 @@ git commit -am "Sync Kamra vX.Y.Z + rebrand" && git push
   would replace Wifada with plain Kamra (`kamra/health.py`, `frontend/src/screens/SystemHealth.tsx`). The "new
   version" banner shows only on a site named `test.*`, so Gulfotel sees when Kamra has a release to merge.
   `kamra/tests/test_health.py` fails if a merge brings the commands back.
+- Arabic text is set in IBM Plex Sans Arabic, as on the Gulfotel website: `frontend/src/index.css` (screens) and
+  `frontend/src/lib/arabicFont.ts` (receipts and other pages Wifada prints). Kamra has no Arabic font of its own.
 - Left unchanged on purpose (they are data, not text): DocType and Role names, `X-Kamra-*`
   webhook headers, Python module paths.
