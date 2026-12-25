@@ -321,6 +321,10 @@ select:not([multiple]):not([size]) {
 [dir="rtl"] select:not([multiple]):not([size]) {
   background-position: left 0.7rem center;
 }
+/* a left-to-right field on a right-to-left page (the phone's country code) */
+[dir="rtl"] [dir="ltr"] select:not([multiple]):not([size]) {
+  background-position: right 0.7rem center;
+}
 .dark select:not([multiple]):not([size]) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a8a29e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
 }
