@@ -11,6 +11,8 @@ name: Wifada image
 # The upstream Kamra workflows were removed from this fork on purpose
 # (they publish to Kamra's own registry and demo server). When merging
 # upstream, keep them deleted.
+# The image keeps its first name (wifada-pms) although the repository is now gulfotel-wifada: the server
+# downloads updates by that name.
 
 on:
   push:
