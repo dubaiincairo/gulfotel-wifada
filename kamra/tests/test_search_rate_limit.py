@@ -9,7 +9,13 @@ from unittest.mock import patch
 
 import frappe
 
-from kamra.public_api import SEARCH_STAY_PER_HOUR, search_properties, search_stay
+from kamra.public_api import (
+	NEARBY_PRICES_PER_HOUR,
+	SEARCH_STAY_PER_HOUR,
+	nearby_prices,
+	search_properties,
+	search_stay,
+)
 from kamra.tests.audit_fixtures import AuditTestCase
 
 STAFF = "ut-search-staff@example.com"
@@ -91,6 +97,17 @@ class SearchRateLimitTestCase(AuditTestCase):
 		self.assertEqual(self.passes(), 3)
 		self.cmd("search_properties")
 		self.assertEqual(self.passes(search_properties), 2)
+
+	def test_nearby_prices_have_their_own_guest_limit(self):
+		frappe.set_user("Guest")  # nosemgrep: frappe-setuser -- test fixture
+		self.cmd("nearby_prices")
+
+		def ask(prop, ci, co):
+			return nearby_prices(prop, "UT-NO-SUCH-ROOM", ci, co)
+
+		self.assertEqual(self.passes(ask, upto=NEARBY_PRICES_PER_HOUR + 5), NEARBY_PRICES_PER_HOUR)
+		self.cmd("search_stay")
+		self.assertEqual(self.passes(upto=5), 5)
 
 	def test_allowlisted_ip_passes(self):
 		frappe.set_user("Guest")  # nosemgrep: frappe-setuser -- test fixture

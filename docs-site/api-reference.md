@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **728 endpoints**, generated from the source
+the UI and the AI use. **731 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -9279,6 +9279,29 @@ Switch one module on or off for the property.
 | `module` | yes |  |
 | `enabled` | yes |  |
 
+### `kamra.settings.copy_settings_groups`
+
+**GET/POST** · permission: `Property: edit_settings` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Housekeeping Supervisor`, `F&B Manager`
+
+The groups and fields copy_property_settings may copy, with labels.
+
+### `kamra.settings.copy_property_settings`
+
+**POST** · permission: `Property: edit_settings` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Housekeeping Supervisor`, `F&B Manager`
+
+Copy allowlisted Property fields (all of them, or `fields`) from
+`source` to each of `targets` (a list, or "all" = every property the
+user may write). dry_run=1 returns, per target, field: old -> new for
+the fields that would change and writes nothing; dry_run=0 saves each
+target through the controller and logs the change.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `source` | yes |  |
+| `targets` | yes |  |
+| `fields` | no | `None` |
+| `dry_run` | no | `1` |
+
 
 ## Room enquiries (keep a guest's details without holding the room)
 
@@ -10734,6 +10757,28 @@ what it sleeps but within the extra guests it allows by arrangement.
 | `child_ages` | no | `None` |
 | `voucher_code` | no | `None` |
 | `rooms` | no | `None` |
+
+### `kamra.public_api.nearby_prices` <Badge type='tip' text='public' />
+
+**GET/POST**
+
+The same room, meal plan and number of nights, starting up to three days
+earlier or later: one row per check-in date with the total to pay, or
+`amount_after_tax` None when that stay cannot be booked. Each total is the
+one search_stay gives for those dates.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `room_type` | yes |  |
+| `check_in_date` | yes |  |
+| `check_out_date` | yes |  |
+| `meal_plan` | no | `''` |
+| `adults` | no | `2` |
+| `children` | no | `0` |
+| `child_ages` | no | `None` |
+| `pets` | no | `0` |
+| `voucher_code` | no | `None` |
 
 ### `kamra.public_api.search_properties` <Badge type='tip' text='public' />
 

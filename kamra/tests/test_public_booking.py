@@ -4,7 +4,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 
-from kamra.public_api import search_stay, showcase
+from kamra.public_api import nearby_prices, search_stay, showcase
 
 
 class PublicBookingTestCase(IntegrationTestCase):
@@ -41,6 +41,48 @@ class PublicBookingTestCase(IntegrationTestCase):
 		self.assertGreater(plans[self.meal]["amount_after_tax"], plans[""]["amount_after_tax"])
 		self.assertNotIn("list_amount", plans[""])
 		self.assertIn("advance_due", plans[""])
+
+	def test_each_plan_shows_its_tax_inside_the_total(self):
+		from kamra.pricing import quote
+		for plan in self.row()["plans"]:
+			q = quote(self.property, self.room_type, self.ci, self.co, 2, 0, plan["meal_plan"] or None)
+			self.assertAlmostEqual(plan["taxes_and_fees"],
+				flt(q["tax_amount"]) + flt(q["room_levy"]) + flt(q["extras_levy"]), places=2)
+			self.assertAlmostEqual(plan["before_taxes"] + plan["taxes_and_fees"],
+				plan["amount_after_tax"], places=2)
+
+	def test_nearby_prices_match_the_search_for_the_same_dates(self):
+		days = nearby_prices(self.property, self.room_type, self.ci, self.co, meal_plan=self.meal,
+			voucher_code="TENOFF")
+		self.assertEqual([d["check_in_date"] for d in days],
+			[str(add_days(self.ci, n)) for n in range(-3, 4)])
+		for d in days:
+			row = search_stay(self.property, d["check_in_date"], d["check_out_date"], 2, 0,
+				voucher_code="TENOFF")[0]
+			plan = next(p for p in row["plans"] if p["meal_plan"] == self.meal)
+			self.assertEqual(d["amount_after_tax"], plan["amount_after_tax"])
+
+	def test_nearby_prices_skip_past_days_and_blank_what_cannot_be_booked(self):
+		days = nearby_prices(self.property, self.room_type, nowdate(), add_days(nowdate(), 1))
+		self.assertEqual(days[0]["check_in_date"], nowdate())
+		self.assertEqual(len(days), 4)
+		frappe.db.set_value("Property", self.property, "minimum_nights", 3)
+		frappe.clear_document_cache("Property", self.property)
+		days = nearby_prices(self.property, self.room_type, self.ci, self.co)
+		self.assertEqual({d["amount_after_tax"] for d in days}, {None})
+
+	def test_nearby_prices_refuse_another_hotels_room_or_meal_plan(self):
+		other = frappe.get_doc({"doctype": "Property",
+			"property_name": "TEST BOOK " + frappe.generate_hash(length=8),
+			"booking_engine_enabled": 1}).insert(ignore_permissions=True).name
+		for args in ((other, self.room_type, self.ci, self.co),
+			(self.property, self.room_type, self.ci, self.co, "NO SUCH PLAN")):
+			with self.assertRaises(frappe.ValidationError):
+				nearby_prices(*args)
+		frappe.db.set_value("Property", self.property, "booking_engine_enabled", 0)
+		frappe.clear_document_cache("Property", self.property)
+		with self.assertRaises(frappe.ValidationError):
+			nearby_prices(self.property, self.room_type, self.ci, self.co)
 
 	def test_showcase_payload_includes_max_total_occupants(self):
 		data = showcase(self.property)

@@ -136,6 +136,33 @@
     -apple-system, "Segoe UI", Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 }
 
+/* The guest booking page: cool, light greys behind white cards. */
+:root:not(.dark) .booking-page {
+  --color-zinc-50: #f8fafc;
+  --color-zinc-100: #f1f4f8;
+  --color-zinc-200: #e3e7ec;
+  --color-zinc-300: #ccd2da;
+}
+/* The hotel's colour is set inline; staff who use dark mode need its text
+   and tint shades flipped to stay readable. */
+.dark .booking-page {
+  --color-brand-50: color-mix(in srgb, var(--color-brand-600), #1c1c1f 78%) !important;
+  --color-brand-100: color-mix(in srgb, var(--color-brand-600), #1c1c1f 60%) !important;
+  --color-brand-700: color-mix(in srgb, var(--color-brand-600), #ffffff 45%) !important;
+  --color-brand-900: color-mix(in srgb, var(--color-brand-600), #ffffff 80%) !important;
+}
+@keyframes booking-popup-in {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .booking-popup[open] {
+    animation: booking-popup-in 0.2s ease-out;
+  }
+}
+
 html {
   font-feature-settings: "tnum" 1; /* tabular numbers for counts and money */
 }

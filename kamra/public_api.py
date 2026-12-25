@@ -12,7 +12,7 @@ from functools import wraps
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
-from frappe.utils import cint, date_diff, flt
+from frappe.utils import add_days, cint, date_diff, flt, getdate, nowdate
 
 from kamra.authz import act_as
 from kamra.booking_slugs import resolve_public_slug, slugify
@@ -468,6 +468,105 @@ def _search_rate_limit(conf_key: str, default: int):
 	return deco
 
 
+def _price_parts(q: dict) -> dict:
+	"""A quote's total in the two lines the booking page shows: the stay
+	itself, and the tax and city levy inside the total."""
+	taxes = flt(flt(q.get("tax_amount")) + flt(q.get("room_levy")) + flt(q.get("extras_levy")), 2)
+	return {"taxes_and_fees": taxes,
+	        "before_taxes": flt(flt(q.get("amount_after_tax")) - taxes, 2)}
+
+
+def _rooms_left(property: str, room_type: str, check_in_date, check_out_date) -> int:
+	"""How many rooms of this type a guest can still book for the stay."""
+	# available_rooms is staff-only (@require_roles) since it's also an
+	# MCP / Kamra Agent tool; guests need the same availability math without
+	# role gate, so this calls the same underlying helpers directly.
+	from kamra.api import _available_rooms_raw, _block_hold
+	from kamra.siu.availability import cap_to_unsold, has_active_sius, sellable_count
+
+	hold = _block_hold(property, room_type, check_in_date, check_out_date)
+	if has_active_sius(property, room_type):
+		left = max(0, sellable_count(
+			property, room_type, check_in_date, check_out_date) - (hold or 0))
+	else:
+		free = _available_rooms_raw(
+			property, room_type, check_in_date, check_out_date)
+		if hold:
+			free = free[:max(0, len(free) - hold)]
+		left = len(free)
+	# stays with no room number leave the physical rooms free
+	return cap_to_unsold(property, room_type, check_in_date, check_out_date, left)
+
+
+def _guest_meal_plans(property: str) -> list[str]:
+	"""The meal plans a guest can buy, room only first: a free plan (EP) when
+	the property has one, else no meal plan at all ("")."""
+	mps = frappe.get_all(
+		"Meal Plan", filters={"property": property, "disabled": 0},
+		fields=["name", "price_per_adult", "price_per_child"],
+		order_by="price_per_adult asc")
+	free = [m.name for m in mps if not (m.price_per_adult or m.price_per_child)]
+	return [free[0] if free else ""] + [m.name for m in mps if m.name not in free]
+
+
+def _stay_row(prop, room_type: str, left: int, check_in_date, check_out_date,
+              adults, children, ages, meal_plans, pets: int = 0,
+              voucher: str | None = None, voucher_cap: float = 0,
+              list_prices: bool = False) -> dict:
+	"""One room type for one party and stay: can it be booked, and at what
+	total with each of `meal_plans`. Every price a guest sees comes from here."""
+	from kamra.pricing import capacity_overflow, quote, stay_restriction_error
+
+	property = prop.name
+	rtd = frappe.get_cached_doc("Room Type", room_type)
+	a, c, infants = _party(rtd, adults, children, ages)
+	above, beds = capacity_overflow(rtd, a, c)
+	row = {"room_type": room_type, "rooms_left": left, "quote": None,
+	       "available": bool(left), "adults": a, "children": c,
+	       "infants": infants}
+	if above > beds:
+		row.update(available=False, reason=TOO_MANY_GUESTS)
+		return row
+	if above:
+		row.update(needs_confirmation=True,
+		           confirmation_reason=_over_capacity_note(above))
+	blocked = left and stay_restriction_error(
+		property, room_type, None, check_in_date, check_out_date)
+	if blocked:
+		row.update(available=False, reason=blocked)
+	elif left:
+		try:
+			plans = []
+			for mp in meal_plans:
+				pq = quote(property, room_type, check_in_date, check_out_date,
+				           a, c, mp or None, voucher_code=voucher,
+				           voucher_cap=voucher_cap, pets=pets)
+				plan = {"meal_plan": mp, "amount_after_tax": pq["amount_after_tax"],
+				        **_price_parts(pq),
+				        **_payment_split(prop, pq["amount_after_tax"],
+				                         pq.get("stay_rules"))}
+				if list_prices:
+					plan["list_amount"] = quote(
+						property, room_type, check_in_date, check_out_date, a, c,
+						mp or None, pets=pets)["amount_after_tax"]
+				if not plans:
+					q = pq
+				plans.append(plan)
+			rules = q.get("stay_rules") or {}
+			q.update(_payment_split(prop, q.get("amount_after_tax"), rules))
+			row["quote"] = q
+			row["plans"] = plans
+			need = max(int(rules.get("minimum_nights") or 0),
+			           int(prop.get("minimum_nights") or 1))
+			if date_diff(check_out_date, check_in_date) < need:
+				row.update(available=False, reason=(
+					f"These dates need a stay of at least {need} nights"
+					+ (f" ({rules['season']})." if rules.get("season") else ".")))
+		except Exception:
+			pass  # still list the room type even if this date range cannot be quoted
+	return row
+
+
 @frappe.whitelist(allow_guest=True)
 @_search_rate_limit("kamra_search_rate_limit", SEARCH_STAY_PER_HOUR)
 def search_stay(property: str, check_in_date: str, check_out_date: str,
@@ -490,13 +589,6 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 	`reason` when it cannot, and `needs_confirmation` when the party is above
 	what it sleeps but within the extra guests it allows by arrangement.
 	`rooms` ([{adults, children, child_ages}, ...]) evaluates multi-room availability."""
-	# available_rooms is staff-only (@require_roles) since it's also an
-	# MCP / Kamra Agent tool; guests need the same availability math without
-	# role gate, so this calls the same underlying helpers directly.
-	from kamra.api import _available_rooms_raw, _block_hold
-	from kamra.pricing import capacity_overflow, quote, stay_restriction_error
-	from kamra.siu.availability import cap_to_unsold, has_active_sius, sellable_count
-
 	nights = date_diff(check_out_date, check_in_date)
 	if nights < 1:
 		frappe.throw("Check-out must be after check-in.")
@@ -507,14 +599,7 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 	_party(None, adults, children, None)  # at least one adult, before any work
 
 	voucher = _usable_voucher(property, voucher_code, nights)
-	# the first plan is the room-only price: a free plan (EP) when the
-	# property has one, else no meal plan at all
-	mps = frappe.get_all(
-		"Meal Plan", filters={"property": property, "disabled": 0},
-		fields=["name", "price_per_adult", "price_per_child"],
-		order_by="price_per_adult asc")
-	free = [m.name for m in mps if not (m.price_per_adult or m.price_per_child)]
-	meal_plans = [free[0] if free else ""] + [m.name for m in mps if m.name not in free]
+	meal_plans = _guest_meal_plans(property)
 
 	parsed_rooms = None
 	if rooms:
@@ -549,78 +634,23 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 			ages = _child_ages(parsed_rooms[0].get("child_ages"))
 			parsed_rooms = None
 
-	available_map = {}
-	for rt in frappe.get_all(
-		"Room Type",
-		filters=_room_type_filters(property, listing_slug, location_slug),
-		pluck="name", order_by="base_price asc",
-	):
-		hold = _block_hold(property, rt, check_in_date, check_out_date)
-		if has_active_sius(property, rt):
-			left = max(0, sellable_count(
-				property, rt, check_in_date, check_out_date) - (hold or 0))
-		else:
-			free = _available_rooms_raw(
-				property, rt, check_in_date, check_out_date)
-			if hold:
-				free = free[:max(0, len(free) - hold)]
-			left = len(free)
-		# stays with no room number leave the physical rooms free
-		left = cap_to_unsold(property, rt, check_in_date, check_out_date, left)
-		available_map[rt] = left
+	available_map = {
+		rt: _rooms_left(property, rt, check_in_date, check_out_date)
+		for rt in frappe.get_all(
+			"Room Type",
+			filters=_room_type_filters(property, listing_slug, location_slug),
+			pluck="name", order_by="base_price asc")
+	}
 
 	def _eval_party(p_adults, p_children, p_ages, p_pets=int(pets or 0),
 	                p_voucher=voucher, p_cap=0):
-		res = []
-		for rt, left in available_map.items():
-			rtd = frappe.get_cached_doc("Room Type", rt)
-			a, c, infants = _party(rtd, p_adults, p_children, p_ages)
-			above, beds = capacity_overflow(rtd, a, c)
-			row = {"room_type": rt, "rooms_left": left, "quote": None,
-			       "available": bool(left), "adults": a, "children": c,
-			       "infants": infants}
-			if above > beds:
-				row.update(available=False, reason=TOO_MANY_GUESTS)
-				res.append(row)
-				continue
-			if above:
-				row.update(needs_confirmation=True,
-				           confirmation_reason=_over_capacity_note(above))
-			blocked = left and stay_restriction_error(
-				property, rt, None, check_in_date, check_out_date)
-			if blocked:
-				row.update(available=False, reason=blocked)
-			elif left:
-				try:
-					plans = []
-					for mp in meal_plans:
-						pq = quote(property, rt, check_in_date, check_out_date,
-						           a, c, mp or None, voucher_code=p_voucher,
-						           voucher_cap=p_cap, pets=p_pets)
-						plan = {"meal_plan": mp, "amount_after_tax": pq["amount_after_tax"],
-						        **_payment_split(prop, pq["amount_after_tax"],
-						                         pq.get("stay_rules"))}
-						if voucher:
-							plan["list_amount"] = quote(
-								property, rt, check_in_date, check_out_date, a, c,
-								mp or None, pets=p_pets)["amount_after_tax"]
-						if not plans:
-							q = pq
-						plans.append(plan)
-					rules = q.get("stay_rules") or {}
-					q.update(_payment_split(prop, q.get("amount_after_tax"), rules))
-					row["quote"] = q
-					row["plans"] = plans
-					need = max(int(rules.get("minimum_nights") or 0),
-					           int(prop.get("minimum_nights") or 1))
-					if nights < need:
-						row.update(available=False, reason=(
-							f"These dates need a stay of at least {need} nights"
-							+ (f" ({rules['season']})." if rules.get("season") else ".")))
-				except Exception:
-					pass  # still list the room type even if this date range cannot be quoted
-			res.append(row)
-		return res
+		return [
+			_stay_row(prop, rt, left, check_in_date, check_out_date,
+			          p_adults, p_children, p_ages, meal_plans,
+			          pets=p_pets, voucher=p_voucher, voucher_cap=p_cap,
+			          list_prices=bool(voucher))
+			for rt, left in available_map.items()
+		]
 
 	if parsed_rooms and len(parsed_rooms) > 1:
 		n = len(parsed_rooms)
@@ -645,6 +675,46 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 		}
 
 	return _eval_party(adults, children, ages)
+
+
+NEARBY_PRICES_PER_HOUR = 90
+NEARBY_DAYS = 3  # each side of the guest's check-in
+
+
+@frappe.whitelist(allow_guest=True)
+@_search_rate_limit("kamra_nearby_prices_rate_limit", NEARBY_PRICES_PER_HOUR)
+def nearby_prices(property: str, room_type: str, check_in_date: str, check_out_date: str,
+                  meal_plan: str = "", adults: int = 2, children: int = 0,
+                  child_ages=None, pets: int = 0, voucher_code: str | None = None):
+	"""The same room, meal plan and number of nights, starting up to three days
+	earlier or later: one row per check-in date with the total to pay, or
+	`amount_after_tax` None when that stay cannot be booked. Each total is the
+	one search_stay gives for those dates."""
+	nights = date_diff(check_out_date, check_in_date)
+	if nights < 1:
+		frappe.throw("Check-out must be after check-in.")
+	if nights > 30:
+		frappe.throw("Stays longer than 30 nights: please contact the hotel.")
+	prop = _public_property(frappe.get_cached_doc("Property", property))
+	if not frappe.db.exists("Room Type", {**_room_type_filters(property), "name": room_type}):
+		frappe.throw(_("This room is not available for online booking."))
+	if (meal_plan or "") not in _guest_meal_plans(property):
+		frappe.throw(_("This meal plan is not available."))
+	ages = _child_ages(child_ages)
+	voucher = _usable_voucher(property, voucher_code, nights)
+	days = []
+	for shift in range(-NEARBY_DAYS, NEARBY_DAYS + 1):
+		start = add_days(check_in_date, shift)
+		if getdate(start) < getdate(nowdate()):
+			continue
+		end = add_days(start, nights)
+		row = _stay_row(prop, room_type, _rooms_left(property, room_type, start, end),
+		                start, end, adults, children, ages, [meal_plan or ""],
+		                pets=cint(pets), voucher=voucher)
+		plans = row.get("plans") if row["available"] else None
+		days.append({"check_in_date": str(start), "check_out_date": str(end),
+		             "amount_after_tax": plans[0]["amount_after_tax"] if plans else None})
+	return days
 
 
 # --- search across properties (#868) ----------------------------------------
