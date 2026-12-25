@@ -5,7 +5,7 @@ tried here before they go to https://wifada.gulfotel.online.
 
 | | Test | Live |
 |---|---|---|
-| Branch | `wifada` (and a branch listed in `gulfotel-image-test.yml` while it is reviewed) | `live` |
+| Branch | `test` | `live` |
 | Image | `ghcr.io/dubaiincairo/wifada-pms:test` | `ghcr.io/dubaiincairo/wifada-pms:live` |
 | On the Gulfotel server | `/opt/wifada-test`, compose project `wifada-test`, port 20990 | Coolify service |
 | Data | Invented (`seed.py`). Never copy real guests here. | Real |

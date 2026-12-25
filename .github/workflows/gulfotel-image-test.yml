@@ -1,7 +1,7 @@
 name: Wifada test image
 
 # The full Wifada at https://test.wifada.gulfotel.online, always one step ahead of live.
-# A push to `wifada` (or to a branch listed below while it is being reviewed) builds
+# A push to the `test` branch builds
 # ghcr.io/dubaiincairo/wifada-pms:test. The test copy on the Gulfotel server picks it up
 # within 5 minutes (gulfotel/test-site/update.sh). This file never writes the `live` tag.
 # The image keeps its first name (wifada-pms) although the repository is now gulfotel-wifada: the server
@@ -9,7 +9,7 @@ name: Wifada test image
 
 on:
   push:
-    branches: [wifada, claude/kind-wright-1t67b9]
+    branches: [test]
     paths-ignore: ["gulfotel/**", "docs/**", "docs-site/**", "**/*.md"]
 
 permissions:

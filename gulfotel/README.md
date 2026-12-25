@@ -11,11 +11,11 @@ old addresses, so never create a new repository with an old name. The image keep
 `ghcr.io/dubaiincairo/wifada-pms` on purpose: the live server and the test copy download their updates by it.
 
 ## How this fork stays current
-Branch `wifada` = upstream Kamra release (`main`) + `gulfotel/rebrand.py`.
+Branch `test` (then `live`) = upstream Kamra release (`main`) + `gulfotel/rebrand.py`.
 
 ```
 git fetch upstream main            # upstream = https://github.com/Kamra-PMS/kamra-pms
-git checkout wifada && git merge upstream/main
+git checkout test && git merge upstream/main
 git rm -q --ignore-unmatch $(git ls-files .github/workflows | grep -v gulfotel-image)   # keep upstream CI out
 python3 gulfotel/rebrand.py        # idempotent; re-applies names, logos, colours, /pms
 (cd frontend && npm ci && npm run build)   # rebuild the bundled screens (kamra/public/frontend)
@@ -23,8 +23,11 @@ git commit -am "Sync Kamra vX.Y.Z + rebrand" && git push
 ```
 
 ## How a change goes live (auto-deploy)
-- Work on `wifada`. Nothing there touches the live server.
-- To release: `git push origin wifada:live` (or merge `wifada` into `live` on GitHub).
+- Two stages, the same names as every Gulfotel tool: `test` feeds https://test.wifada.gulfotel.online (see
+  `gulfotel/test-site/README.md`), `live` feeds https://wifada.gulfotel.online.
+- Finished work goes to `test` first. Nothing there touches the live server.
+- To release, after the owner says so: `git push origin test:live`.
+- The older `wifada` branch is not used any more.
 - GitHub builds the image (`.github/workflows/gulfotel-image.yml`, ~20 min) and publishes
   `ghcr.io/dubaiincairo/wifada-pms:live`. A failed build publishes nothing.
 - The Gulfotel server checks that tag every 5 minutes (`gulfotel-autodeploy.timer`) and, when it
