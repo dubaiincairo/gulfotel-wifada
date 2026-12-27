@@ -26,6 +26,7 @@ if [ -n "$b" ]; then
     docker exec "$b" bench --site "$s" backup --with-files >/dev/null 2>&1 || { log "backup of $s FAILED, nothing updated"; echo "$new" > failed; exit 1; }
   done
 fi
+paused=$(dc ps --status paused --services 2>/dev/null)   # background parts someone paused to save the processor stay paused
 dc up -d >/dev/null 2>&1 || { log "start FAILED"; echo "$new" > failed; exit 1; }
 b=$(dc ps -q backend)
 for _ in $(seq 60); do docker exec "$b" bench --version >/dev/null 2>&1 && break; sleep 3; done
@@ -37,3 +38,4 @@ done
 if [ -z "$bad" ]; then
   rm -f failed; log "up to date: $(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMG" | cut -c1-8), $(list_sites "$b" | wc -l) site(s)"
 else log "update FAILED for:$bad (see last-migrate.log)"; echo "$new" > failed; fi
+for s in $paused; do docker pause "$(dc ps -q "$s")" >/dev/null 2>&1; done
