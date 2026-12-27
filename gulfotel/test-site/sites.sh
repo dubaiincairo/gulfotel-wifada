@@ -1,6 +1,6 @@
 # Shared by the scripts here. A site is a folder in sites/ with its own site_config.json; `assets` and
 # Frappe's own `flow-server` are not sites.
-PORT=20990
+PORT=${PORT:-20990}
 list_sites() { # <backend container>
   docker exec "$1" bash -c 'cd /home/frappe/frappe-bench/sites && for f in */site_config.json; do d=${f%/*}; [ -f "$f" ] && [ "$d" != flow-server ] && [ "$d" != assets ] && echo "$d"; done'
 }
