@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { useRealtime } from "../lib/realtime"
+import { useAuth } from "../lib/auth"
 import { AlertTriangle, Plus, X } from "lucide-react"
 import { Sheet } from "../components/ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
-import { listResource, serverError } from "../lib/resource"
+import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import {
@@ -350,6 +351,7 @@ function TicketSheet({
 
 export default function Tickets() {
   const { t } = useT()
+  const { ticketsOnly } = useAuth()
   const [params, setParams] = useSearchParams()
   const [rows, setRows] = useState<Ticket[]>([])
   const [counts, setCounts] = useState<Counts | null>(null)
@@ -391,13 +393,9 @@ export default function Tickets() {
   }, [load, q])
   useRealtime(load)
   useEffect(() => {
-    listResource("Room", {
-      fields: ["name"],
-      filters: [["property", "=", getCurrentProperty()]],
-      orderBy: "room_number asc",
-      limit: 1000,
-    })
-      .then((r) => setRooms(r.map((x) => x.name)))
+    call<string[]>("kamra.tickets.ticket_rooms", { property: getCurrentProperty() })
+      .then(setRooms)
+      .catch(() => setRooms([]))
     call<Staff[]>("kamra.tickets.ticket_assignees", { property: getCurrentProperty() })
       .then(setStaff)
       .catch(() => setStaff([]))
@@ -452,7 +450,9 @@ export default function Tickets() {
         <div className="min-w-0 flex-1">
           <CardTitle>{t("Service Tickets")}</CardTitle>
           <p className="mt-0.5 text-xs text-zinc-500">
-            {t("Guest requests with deadlines by priority - set them in Settings → Operations")}
+            {ticketsOnly
+              ? t("Guest requests with deadlines by priority")
+              : t("Guest requests with deadlines by priority - set them in Settings → Operations")}
           </p>
         </div>
         <Button onClick={() => setCreating(true)}>
@@ -493,15 +493,15 @@ export default function Tickets() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
-          <select className={cn(inputCls, "w-40")} value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t("Category")}>
+          <select className={cn(inputCls, "sm:w-40")} value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t("Category")}>
             <option value="">{t("All categories")}</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{t(c)}</option>)}
           </select>
-          <select className={cn(inputCls, "w-36")} value={priority} onChange={(e) => setPriority(e.target.value)} aria-label={t("Priority")}>
+          <select className={cn(inputCls, "sm:w-36")} value={priority} onChange={(e) => setPriority(e.target.value)} aria-label={t("Priority")}>
             <option value="">{t("Any priority")}</option>
             {["Low", "Medium", "High", "Urgent"].map((p) => <option key={p} value={p}>{t(p)}</option>)}
           </select>
-          <select className={cn(inputCls, "w-48")} value={older} onChange={(e) => setOlder(Number(e.target.value))} aria-label={t("Open for")}>
+          <select className={cn(inputCls, "sm:w-48")} value={older} onChange={(e) => setOlder(Number(e.target.value))} aria-label={t("Open for")}>
             <option value={0}>{t("Any age")}</option>
             <option value={1}>{t("Open for over 1 day")}</option>
             <option value={3}>{t("Open for over 3 days")}</option>

@@ -1,17 +1,23 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Check, Copy, ExternalLink, Store, Terminal } from "lucide-react"
+import { ExternalLink, Search, Store } from "lucide-react"
 
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import ConnectApp from "../components/ConnectApp"
+import ConnectedAppIcon from "../components/ConnectedAppIcon"
 import { useAuth } from "../lib/auth"
 import { useT, t as translate } from "../lib/i18n"
 
-
+interface Asked {
+  title: string
+  votes: number
+  status: string | null
+  mine: boolean
+}
 interface Card {
-  kind: "module" | "connector" | "bench_app" | "custom" | "link" | "enterprise"
+  kind: "module" | "connector" | "custom" | "link" | "enterprise" | "app" | "request"
   name: string
   blurb: string
   status: string
@@ -20,9 +26,13 @@ interface Card {
   route?: string | null
   channel?: string | null
   key?: string
-  command?: string | null
   connection?: string | null
   links?: { label: string; href: string }[]
+  url?: string
+  icon?: string
+  by?: string
+  verified?: boolean
+  request?: Asked
 }
 interface Category {
   category: string
@@ -38,6 +48,8 @@ const STATUS_STYLE: Record<string, string> = {
   on_request: "bg-violet-50 text-violet-700",
   help_wanted: "bg-sky-50 text-sky-700",
   planned: "bg-zinc-100 text-zinc-500",
+  pending: "bg-amber-50 text-amber-700",
+  requested: "bg-violet-50 text-violet-700",
 }
 const STATUS_LABEL: Record<string, string> = {
   included: "Included",
@@ -47,31 +59,29 @@ const STATUS_LABEL: Record<string, string> = {
   on_request: "On request",
   help_wanted: "Help wanted",
   planned: "Planned",
+  pending: "Waiting to pair",
+  requested: "Requested",
 }
+// where a request stands, as the Wifada team sets it on the hub
+const REQUEST_LABEL: Record<string, string> = {
+  Waiting: "Waiting to send",
+  Received: "Received",
+  Planned: "Planned",
+  "In progress": "In progress",
+  Available: "Available",
+}
+const inputCls = "w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
 
-function Copyable({ value }: { value: string }) {
-  const { t } = useT()
-  const [done, setDone] = useState(false)
-  return (
-    <button
-      onClick={() => {
-        navigator.clipboard.writeText(value)
-        setDone(true)
-        setTimeout(() => setDone(false), 1400)
-      }}
-      className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-700"
-      aria-label={t("Copy")}
-    >
-      {done ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-    </button>
-  )
-}
+// Left out on purpose: upstream's "Request this integration" form. It would send the hotel's details
+// to the upstream project or open its GitHub (kamra/marketplace.py sending_on).
 
 export default function Marketplace() {
-  const { t } = useT()
+  const { t, tn } = useT()
   const [cats, setCats] = useState<Category[]>([])
   const [error, setError] = useState<string | null>(null)
   const [enquired, setEnquired] = useState<Set<string>>(new Set())
+  const [query, setQuery] = useState("")
+  const [address, setAddress] = useState<{ url: string; n: number }>()
   const navigate = useNavigate()
   const property = getCurrentProperty()
   // connecting an app creates a service account: admins, like the server
@@ -86,6 +96,20 @@ export default function Marketplace() {
       .catch((e) => setError(serverError(e)))
   }, [property])
   useEffect(load, [load])
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return cats
+    const hit = (s?: string | null) => !!s && (s.toLowerCase().includes(q) || translate(s).toLowerCase().includes(q))
+    return cats
+      .map((cat) => ({
+        ...cat,
+        cards: hit(cat.category)
+          ? cat.cards
+          : cat.cards.filter((c) => hit(c.name) || hit(c.blurb) || hit(c.by)),
+      }))
+      .filter((cat) => cat.cards.length)
+  }, [cats, query])
 
   return (
     <div className="space-y-6">
@@ -103,9 +127,29 @@ export default function Marketplace() {
         </div>
       )}
 
-      {isAdmin && <ConnectApp canTrust={isIT} />}
+      {isAdmin && <ConnectApp canTrust={isIT} address={address} />}
 
-      {cats.map((cat) => (
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="relative min-w-64 flex-1">
+          <Search className="absolute start-3 top-2.5 size-4 text-zinc-400" aria-hidden />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("Search apps and integrations")}
+            aria-label={t("Search apps and integrations")}
+            className={inputCls + " ps-9"}
+          />
+        </label>
+      </div>
+
+      {query.trim() && !shown.length && (
+        <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-center text-sm text-zinc-500">
+          <p>{t("Nothing in the Marketplace matches \"{q}\".", { q: query.trim() })}</p>
+        </div>
+      )}
+
+      {shown.map((cat) => (
         <section key={cat.category} className="space-y-3">
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500 rtl:tracking-normal">
@@ -121,7 +165,12 @@ export default function Marketplace() {
                   className="flex flex-col rounded-2xl border border-zinc-200 bg-white p-4"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-semibold text-zinc-800">
+                    <span className="flex min-w-0 items-center gap-2 font-semibold text-zinc-800">
+                      {c.kind === "app" && (
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-zinc-200 text-zinc-600">
+                          <ConnectedAppIcon src={c.icon} />
+                        </span>
+                      )}
                       {translate(c.name)}
                     </span>
                     <span
@@ -135,21 +184,45 @@ export default function Marketplace() {
                         : t(STATUS_LABEL[c.status] ?? c.status)}
                     </span>
                   </div>
-                  <p className="mt-1 flex-1 text-sm text-zinc-500">{translate(c.blurb)}</p>
+                  {c.kind === "app" && (
+                    <p className="mt-1 text-xs text-zinc-500">
+                      {c.by ? t("By {by}", { by: c.by }) : t("By partner")}
+                      {!c.verified && <> · {t("Unverified")}</>}
+                    </p>
+                  )}
+                  <p className="mt-1 flex-1 text-sm text-zinc-500">{c.blurb && translate(c.blurb)}</p>
+
+                  {c.request && (
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      {c.request.status && (
+                        <span className="rounded-full bg-violet-50 px-2 py-0.5 font-medium text-violet-700">
+                          {t(REQUEST_LABEL[c.request.status] ?? c.request.status)}
+                        </span>
+                      )}
+                      {c.request.votes > 0 && (
+                        <span className="text-zinc-500">
+                          {tn(c.request.votes, "{n} hotel asked", "{n} hotels asked")}
+                        </span>
+                      )}
+                    </p>
+                  )}
 
                   {c.status === "connected" && c.detail && (
                     <p className="mt-2 text-xs text-emerald-700">{translate(c.detail)}</p>
                   )}
 
                   {/* actions */}
-                  {c.kind === "bench_app" && c.command && (
-                    <div dir="ltr" className="mt-3 flex items-center gap-2 rounded-lg bg-zinc-900 px-3 py-2 font-mono text-xs text-zinc-100">
-                      <Terminal className="size-3.5 shrink-0 text-zinc-400" aria-hidden />
-                      <span className="truncate">{c.command}</span>
-                      <span className="ms-auto">
-                        <Copyable value={c.command} />
-                      </span>
-                    </div>
+                  {c.kind === "app" && isAdmin && c.status === "available" && c.url && (
+                    <Button
+                      variant="outline"
+                      className="mt-3"
+                      onClick={() => {
+                        setAddress({ url: c.url!, n: Date.now() })
+                        window.scrollTo({ top: 0, behavior: "smooth" })
+                      }}
+                    >
+                      {t("Connect")}
+                    </Button>
                   )}
                   {c.kind === "link" && (
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">

@@ -171,6 +171,9 @@ export const APPS: AppDef[] = [
       { to: "/room-blocks", label: "Room Blocks", icon: Lock , perm: ["Room Block", "manage_blocks"] },
       { to: "/recreation", label: "Recreation", icon: Dumbbell,
         keywords: ["Gym", "Pool", "Spa", "Membership", "Walk-in"] },
+      { to: "/experience-desk", label: "Experience bookings", icon: Compass,
+        perm: ["Experience Booking", "read"],
+        keywords: ["Experiences", "Tours", "Excursions", "Classes", "Activities", "Sessions"] },
       { to: "/groups", label: "Group Booking", icon: Users, perm: ["Group Booking", "book_group"],
         keywords: ["Groups", "Group bookings", "Rooming list", "Blocks"] },
       { to: "/reports", label: "Reports", icon: ChartLine },
@@ -233,7 +236,7 @@ export const APPS: AppDef[] = [
     description: "Guest requests and ops workflows.",
     roles: ["Front Desk", "Hotel Admin", "System Manager", "Administrator"],
     items: [
-      { to: "/tickets", label: "Guest Requests (Tickets)", icon: Ticket, keywords: ["tickets", "service ticket", "complaint", "sla", "request"] },
+      { to: "/tickets", label: "Guest Requests (Tickets)", icon: Ticket, perm: ["Service Ticket", "work_requests"], keywords: ["tickets", "service ticket", "complaint", "sla", "request"] },
       { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
       { href: "/pms/status-wall", label: "Status Wall", icon: Tv,
         perm: ["Room", "view_board"] },

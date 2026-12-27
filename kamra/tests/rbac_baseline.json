@@ -86,7 +86,8 @@
 "Front Desk",
 "Hotel Admin",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "api.allowance_approvers": [
 "Administrator",
@@ -320,7 +321,8 @@
 "Front Desk",
 "Hotel Admin",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "api.decide_allowance": [
 "Administrator",
@@ -806,7 +808,7 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-    "Kamra Service Account",
+"Kamra Service Account",
 "Night Auditor",
 "Revenue Manager",
 "System Manager"
@@ -1147,7 +1149,8 @@
 "Front Desk",
 "Hotel Admin",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "api.transfer_folio_charge": [
 "Administrator",
@@ -2603,9 +2606,9 @@
 "System Manager"
 ],
 "inventory.cancel_stock_entry": [
- "Administrator",
- "Hotel Admin",
- "System Manager"
+"Administrator",
+"Hotel Admin",
+"System Manager"
 ],
 "inventory.delete_ingredient": [
 "Administrator",
@@ -2702,20 +2705,20 @@
 "System Manager"
 ],
 "inventory.stock_summary": [
- "Administrator",
- "F&B Manager",
- "Finance",
- "Front Desk",
- "Hotel Admin",
- "Kamra Agent",
- "System Manager"
+"Administrator",
+"F&B Manager",
+"Finance",
+"Front Desk",
+"Hotel Admin",
+"Kamra Agent",
+"System Manager"
 ],
 "inventory.track_item_stock": [
- "Administrator",
- "F&B Manager",
- "Finance",
- "Hotel Admin",
- "System Manager"
+"Administrator",
+"F&B Manager",
+"Finance",
+"Hotel Admin",
+"System Manager"
 ],
 "inventory.set_par_level": [
 "Administrator",
@@ -2734,11 +2737,11 @@
 "System Manager"
 ],
 "inventory.untrack_item_stock": [
- "Administrator",
- "F&B Manager",
- "Finance",
- "Hotel Admin",
- "System Manager"
+"Administrator",
+"F&B Manager",
+"Finance",
+"Hotel Admin",
+"System Manager"
 ],
 "inventory.wastage_report": [
 "Administrator",
@@ -3302,31 +3305,31 @@
 "System Manager"
 ],
 "pos_refunds.refund_bill": [
- "Administrator",
- "F&B Manager",
- "Finance",
- "Front Desk",
- "Hotel Admin",
- "Kamra Agent",
- "System Manager"
+"Administrator",
+"F&B Manager",
+"Finance",
+"Front Desk",
+"Hotel Admin",
+"Kamra Agent",
+"System Manager"
 ],
 "pos_refunds.refund_options": [
- "Administrator",
- "F&B Manager",
- "Finance",
- "Front Desk",
- "Hotel Admin",
- "Kamra Agent",
- "System Manager"
+"Administrator",
+"F&B Manager",
+"Finance",
+"Front Desk",
+"Hotel Admin",
+"Kamra Agent",
+"System Manager"
 ],
 "pos_refunds.refund_quote": [
- "Administrator",
- "F&B Manager",
- "Finance",
- "Front Desk",
- "Hotel Admin",
- "Kamra Agent",
- "System Manager"
+"Administrator",
+"F&B Manager",
+"Finance",
+"Front Desk",
+"Hotel Admin",
+"Kamra Agent",
+"System Manager"
 ],
 "pos.accept_ticket": [
 "Administrator",
@@ -3926,7 +3929,8 @@
 "Front Desk",
 "Hotel Admin",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "reports.void_allowance_report": [
 "Administrator",
@@ -4105,7 +4109,8 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "tickets.assign_ticket": [
 "Administrator",
@@ -4114,7 +4119,8 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "tickets.claim_ticket": [
 "Administrator",
@@ -4123,7 +4129,8 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "tickets.reopen_ticket": [
 "Administrator",
@@ -4132,7 +4139,8 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "tickets.resolve_ticket": [
 "Administrator",
@@ -4141,7 +4149,8 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "tickets.start_ticket": [
 "Administrator",
@@ -4150,7 +4159,8 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "tickets.ticket_assignees": [
 "Administrator",
@@ -4159,7 +4169,8 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "tickets.ticket_detail": [
 "Administrator",
@@ -4168,7 +4179,8 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "tickets.tickets_search": [
 "Administrator",
@@ -4177,7 +4189,8 @@
 "Housekeeping",
 "Housekeeping Supervisor",
 "Kamra Agent",
-"System Manager"
+"System Manager",
+"Tickets Only"
 ],
 "today_layout.get_today_layout": [
 "Administrator",

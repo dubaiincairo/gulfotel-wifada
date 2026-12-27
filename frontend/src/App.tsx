@@ -67,6 +67,7 @@ const OpsSLA = lazy(() => import("./screens/OpsSLA"))
 const StatusWall = lazy(() => import("./screens/StatusWall"))
 const Dashboard = lazy(() => import("./screens/Dashboard"))
 const Owner = lazy(() => import("./screens/Owner"))
+const Forecast = lazy(() => import("./screens/Forecast"))
 const CRS = lazy(() => import("./screens/CRS"))
 const POS = lazy(() => import("./screens/POS"))
 const Kitchen = lazy(() => import("./screens/Kitchen"))
@@ -80,6 +81,7 @@ const VoidAllowanceReport = lazy(() => import("./screens/VoidAllowanceReport"))
 const AllowanceApprovals = lazy(() => import("./screens/AllowanceApprovals"))
 const TapeChart = lazy(() => import("./screens/TapeChart"))
 const Tickets = lazy(() => import("./screens/Tickets"))
+const JarasShell = lazy(() => import("./JarasShell"))
 const Enquiries = lazy(() => import("./screens/Enquiries"))
 const PhoneBoard = lazy(() => import("./screens/phones/PhoneBoard"))
 const WakeupCalls = lazy(() => import("./screens/phones/WakeupCalls"))
@@ -90,6 +92,7 @@ const EmergencyCalls = lazy(() => import("./screens/phones/EmergencyCalls"))
 const PhoneSystem = lazy(() => import("./screens/phones/PhoneSystem"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const Recreation = lazy(() => import("./screens/Recreation"))
+const Experiences = lazy(() => import("./screens/Experiences"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
 const MenuItems = lazy(() => import("./screens/MenuItems"))
 const RoomsSetup = lazy(() => import("./screens/RoomsSetup"))
@@ -123,7 +126,7 @@ function Splash() {
 /** Gate for the app shell: redirects to /login (remembering where you were)
  *  whenever there's no session, so the URL always matches the auth state. */
 function RequireAuth() {
-  const { status } = useAuth()
+  const { status, ticketsOnly } = useAuth()
   const location = useLocation()
   if (status === "loading") return <Splash />
   // Gulfotel: no sign-in screen of our own when the portal is the only way in
@@ -135,6 +138,13 @@ function RequireAuth() {
         replace
         state={{ from: location.pathname + location.search }}
       />
+    )
+  // Jaras alone: one screen, whatever address was opened
+  if (ticketsOnly)
+    return (
+      <Suspense fallback={<Splash />}>
+        <JarasShell />
+      </Suspense>
     )
   return <Outlet />
 }
@@ -402,6 +412,7 @@ export default function App() {
           />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="owner" element={<Owner />} />
+          <Route path="reports/forecast" element={<Forecast />} />
           <Route path="crs" element={<CRS />} />
           <Route path="all-properties" element={<AllProperties />} />
           <Route path="pos" element={<POS />} />
@@ -437,6 +448,7 @@ export default function App() {
           <Route path="phones/system" element={<PhoneSystem />} />
           <Route path="laundry" element={<Laundry />} />
           <Route path="recreation" element={<Recreation />} />
+          <Route path="experience-desk" element={<Experiences />} />
           <Route path="unit-owners" element={<UnitOwners />} />
           <Route path="housekeeping-board" element={<HousekeepingBoard />} />
           <Route path="cleaning-checklists" element={<ConfiguredScreen config="cleaningChecklistsConfig" />} />

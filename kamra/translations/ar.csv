@@ -2241,3 +2241,63 @@ This room is not available for online booking.,هذه الغرفة غير متا
 This meal plan is not available.,خطة الوجبات هذه غير متاحة.
 This rate is not available.,هذا السعر غير متاح.
 The included meal plan must belong to the same property.,يجب أن تتبع خطة الوجبات المشمولة العقار نفسه.
+Not in your Kamra Cloud plan: {0}. Unlock it from your Kamra Cloud account.,غير مشمول في باقتك: {0}. تواصل مع غلفوتيل لإضافته.
+{0} ({1}): {2} Ask for a deposit or reconfirm.,{0} ({1}): {2} اطلب عربونًا أو أعد التأكيد.
+Chase {0} ({1} of 10): {2},متابعة تحصيل {0} ({1} من 10): {2}
+That experience is not offered at this property.,هذه التجربة غير متاحة في هذا العقار.
+A credit add-on cannot run as sessions.,الإضافة الدائنة لا يمكن أن تكون لها جلسات.
+A session must end after it starts.,يجب أن تنتهي الجلسة بعد بدايتها.
+A session needs at least one place.,تحتاج الجلسة إلى مكان واحد على الأقل.
+That session does not exist.,هذه الجلسة غير موجودة.
+That session has already started.,بدأت هذه الجلسة بالفعل.
+Book at least one person.,احجز لشخص واحد على الأقل.
+"Check the guest in to the hotel first, then charge the room.",سجّل وصول النزيل إلى الفندق أولًا، ثم أضف المبلغ إلى الغرفة.
+That session is not at this property.,هذه الجلسة ليست في هذا العقار.
+Cancel or move its bookings first.,ألغِ حجوزاتها أو انقلها أولًا.
+That booking is not staying at this property.,صاحب هذا الحجز لا يقيم في هذا العقار.
+The guest's name is required.,اسم النزيل مطلوب.
+Nothing is owed on that booking.,لا يوجد مبلغ مستحق على هذا الحجز.
+That session is {0}.,حالة هذه الجلسة: {0}.
+Book at most {0} people at once.,احجز لـ{0} أشخاص كحد أقصى في المرة الواحدة.
+Only {0} places are left on that session.,المتبقي في هذه الجلسة {0} أماكن فقط.
+That booking is already settled ({0}).,تمت تسوية هذا الحجز بالفعل ({0}).
+{0} places are already booked.,الأماكن المحجوزة بالفعل: {0}.
+Cancellation fee: {0},رسوم الإلغاء: {0}
+"This room order is not verified. Call the room to confirm it, then confirm it in the POS, or take payment at the outlet.",لم يتم التحقق من طلب الغرفة هذا. اتصل بالغرفة لتأكيده ثم أكّده في نقطة البيع، أو حصّل الدفعة في المنفذ.
+Say which integration you need.,اذكر الربط الذي تحتاجه.
+Only staff who called the room can confirm a room order.,لا يؤكد طلب الغرفة إلا الموظف الذي اتصل بها.
+This session is not available.,هذه الجلسة غير متاحة.
+You are not allowed to give a discount.,غير مسموح لك بمنح خصم.
+Say why you are giving the discount.,اذكر سبب الخصم.
+That discount is not valid.,هذا الخصم غير صالح.
+The discount is more than the price.,الخصم أكبر من السعر.
+"Use a voucher or type a discount, not both.",استخدم قسيمة أو اكتب خصمًا، وليس الاثنين.
+{0}% chance to cancel ({1}% for the house): {2}.,احتمال الإلغاء {0}% (معدل الفندق {1}%): {2}.
+"Fixed weights: amount 40, age 30, credit used 15, payment habit 15. Payment habit is read per company from its last year of payments.",أوزان ثابتة: المبلغ 40، مدة التأخر 30، الائتمان المستخدم 15، عادة السداد 15. تُقرأ عادة السداد لكل شركة من دفعات عامها الأخير.
+From the property's own {0} stays due in the last year.,من إقامات العقار نفسه في العام الأخير، وعددها {0}.
+Past {0} groups used {1}% of their blocks.,المجموعات السابقة ({0}) استخدمت {1}% من غرفها المحجوبة.
+Standard starting values: the property has {0} finished stays in the last year and needs {1} to use its own.,قيم ابتدائية قياسية: لدى العقار {0} إقامة منتهية في العام الأخير ويحتاج إلى {1} لاستخدام قيمه الخاصة.
+Standard starting value: the property has {0} finished groups and needs {1} to use its own.,قيمة ابتدائية قياسية: لدى العقار {0} مجموعة منتهية ويحتاج إلى {1} لاستخدام قيمته الخاصة.
+Too few payments in the last year to judge how it pays,الدفعات في العام الأخير قليلة ولا تكفي للحكم على السداد
+{0} of {1} rooms booked; about {2} of them may cancel or not turn up: sell up to {3} over (limit {4}).,محجوز {0} من {1} غرفة؛ قد يُلغى أو لا يحضر نحو {2} منها: يمكن بيع حتى {3} غرف زيادة (الحد {4}).
+{0} payments in the last year,الدفعات في العام الأخير: {0}
+"{0} overdue, about {1} days late; {2}; {3}.",متأخر {0}، بنحو {1} يومًا؛ {2}؛ {3}.
+no credit limit,بدون حد ائتماني
+no payment in the last year,لا دفعات في العام الأخير
+{0} of {1} picked up; expected to end at {2} ({3}% pickup): release {4} before {5}.,تم تأكيد {0} من {1}؛ المتوقع في النهاية {2} (بنسبة {3}%): حرّر {4} قبل {5}.
+{0} of {1} picked up; expected to end at {2}: keep the block.,تم تأكيد {0} من {1}؛ المتوقع في النهاية {2}: أبقِ الغرف محجوبة.
+{0}% of its credit limit,{0}% من حده الائتماني
+last paid {0} days ago,آخر دفعة قبل {0} يومًا
+"{0} in dispute, not counted as overdue.",{0} محل نزاع، ولا يُحتسب متأخرًا.
+"Google does not send a person's groups when they sign in, so they can't decide roles here.",لا ترسل Google مجموعات الشخص عند تسجيل الدخول، لذلك لا يمكن تحديد الأدوار بها هنا.
+Fill in what the groups are sent as.,أدخل الاسم الذي تُرسل به المجموعات.
+"Add at least one group, or nobody could sign in.",أضف مجموعة واحدة على الأقل، وإلا فلن يتمكن أحد من الدخول.
+You are in too many groups for your sign-in provider to send them. Ask your administrator to use app roles instead.,أنت في مجموعات كثيرة لا يستطيع مزوّد الدخول إرسالها. اطلب من المسؤول استخدام أدوار التطبيق بدلًا منها.
+"Your sign-in provider did not send any groups for you, so Kamra cannot tell what you may do. Ask your administrator.",لم يرسل مزوّد الدخول أي مجموعات لك، لذلك لا تعرف وِفادة صلاحياتك. تواصل مع المسؤول.
+None of your groups give access to Kamra. Ask your administrator.,لا تمنحك أي من مجموعاتك الدخول إلى وِفادة. تواصل مع المسؤول.
+Row {0}: fill in the group.,الصف {0}: أدخل المجموعة.
+Row {0}: a group can't give the role {1}. Choose one of: {2}.,الصف {0}: لا يمكن لمجموعة أن تمنح الدور {1}. اختر واحدًا من: {2}.
+"Row {0}: choose a property, or tick All properties.",الصف {0}: اختر عقارًا، أو حدد «كل العقارات».
+Your account opens the tickets only.,حسابك يفتح الطلبات فقط.
+Tickets are not part of your account.,الطلبات ليست ضمن حسابك.
+Your access was closed in the Gulfotel client portal.,أُغلق دخولك في بوابة عملاء Gulfotel.

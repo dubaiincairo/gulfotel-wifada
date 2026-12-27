@@ -419,7 +419,7 @@ function PickupCard() {
       <CardContent>
         {error && <p className="text-sm text-rose-700">{translate(error)}</p>}
         {data && (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
             <thead>
               <tr className="border-b border-zinc-200 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
                 <th className="py-2 pe-3">{translate("Booked")}</th>
@@ -501,7 +501,7 @@ function BookingWindowCard() {
         {data && data.bookings > 0 && (
           <>
             <p className="mb-2 text-sm text-zinc-600">{translate("On average, guests book {n} days ahead.", { n: String(data.average_lead_days) })}</p>
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
               <thead>
                 <tr className="border-b border-zinc-200 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
                   <th className="py-2 pe-3">{translate("Booked ahead")}</th>

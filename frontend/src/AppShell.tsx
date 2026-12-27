@@ -20,6 +20,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 import UpdateNag from "./components/UpdateNag"
 import ErrorBoundary from "./components/ErrorBoundary"
 import SetupNag from "./components/SetupNag"
+import WhatsNewTour from "./components/WhatsNewTour"
 import { Avatar } from "./components/ui/avatar"
 import { Button } from "./components/ui/button"
 import {
@@ -287,7 +288,7 @@ function AccountMenu({
 }
 
 /** Language beside the account menu: switches every screen at once. */
-function LanguageToggle() {
+export function LanguageToggle() {
   const { t, lang } = useT()
   const langs = useOfferedLanguages()
   // On a phone the header has no room for "English ⌄": the globe alone shows,
@@ -605,6 +606,7 @@ export default function AppShell() {
         key={item.to}
         to={item.to!}
         end={item.to === "/" || !!item.end}
+        data-tour={`nav-${item.to!.slice(1).replace(/\//g, "-")}`}
         className={({ isActive }) =>
           cn(
             "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium",
@@ -706,6 +708,7 @@ export default function AppShell() {
       )}
       {!kiosk && !demoMode && <UpdateNag />}
       {!kiosk && !demoMode && properties.some((p) => p.name === property) && <SetupNag />}
+      {!kiosk && !demoMode && <WhatsNewTour />}
       <div className="flex min-h-0 flex-1">
       {!kiosk && (
       <aside className="hidden w-56 shrink-0 flex-col border-e border-zinc-200 bg-white px-3 py-5 sm:sticky sm:top-0 sm:flex sm:h-screen sm:overflow-y-auto sm:overscroll-contain print:hidden">

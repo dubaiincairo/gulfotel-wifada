@@ -53,3 +53,18 @@ git commit -am "Sync Kamra vX.Y.Z + rebrand" && git push
   `frontend/src/lib/arabicFont.ts` (receipts and other pages Wifada prints). Kamra has no Arabic font of its own.
 - Left unchanged on purpose (they are data, not text): DocType and Role names, `X-Kamra-*`
   webhook headers, Python module paths.
+
+## One program, separate data for each client
+Every client is a Frappe *site*: its own database, files, users and settings, served by the same containers and
+chosen by the address in the browser. `gulfotel/test-site/README.md` has the scripts. Site settings that matter:
+
+| Setting | What it does |
+|---|---|
+| `gulfotel_company_id` | The portal company the site belongs to. A portal ticket for any other company is refused. |
+| `gulfotel_portal_sso_keys` | The portal's ticket key (secret, written on the server only). |
+| `gulfotel_portal_only` | No Wifada sign-in page; people come in through the portal. |
+
+**Jaras (جَرَس)** is the tickets screen on its own (`kamra/gulfotel_access.py`, `frontend/src/JarasShell.tsx`). A person
+with Jaras and not Wifada in the portal is added with the role `Tickets Only`; the server answers only the calls on its
+allow list for them. **Leaving:** the portal's `kamra.gulfotel_sso.leave` ends every sign-in, key and phone alert of a
+person at once. Tests: `kamra/tests/test_gulfotel_access.py`.

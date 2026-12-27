@@ -121,7 +121,7 @@ export default function OpsSLA() {
           <p className="py-6 text-center text-sm text-zinc-400">{translate("No tickets.")}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
               <thead>
                 <tr className="border-b border-zinc-200 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
                   <th className="py-2 pe-3">{title.includes("category") ? translate("Category") : translate("Priority")}</th>
@@ -205,7 +205,7 @@ export default function OpsSLA() {
             ))}
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <GroupTable title={translate("By category")} rows={data.by_category} />
             <GroupTable title={translate("By priority")} rows={data.by_priority} />
           </div>
@@ -223,7 +223,7 @@ export default function OpsSLA() {
                 <p className="py-6 text-center text-sm text-zinc-400">{translate("Nothing overdue - every open request is inside its window.")}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
                     <thead>
                       <tr className="border-b border-zinc-200 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
                         <th className="py-2 pe-3">{translate("Ticket")}</th>
@@ -263,7 +263,7 @@ export default function OpsSLA() {
                 {data.by_resolver.length === 0 ? (
                   <p className="py-6 text-center text-sm text-zinc-400">{translate("No tickets solved in this window.")}</p>
                 ) : (
-                  <table className="w-full text-sm">
+                  <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
                     <thead>
                       <tr className="border-b border-zinc-200 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
                         <th className="py-2 pe-3">{translate("Person")}</th>
@@ -317,7 +317,7 @@ export default function OpsSLA() {
                 <p className="py-6 text-center text-sm text-zinc-400">{translate("Nothing is waiting.")}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
                     <thead>
                       <tr className="border-b border-zinc-200 text-start text-xs font-medium uppercase tracking-wider text-zinc-500">
                         <th className="py-2 pe-3">{translate("Ticket")}</th>

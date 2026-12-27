@@ -19,7 +19,7 @@ services:
     <<: *common
     image: mariadb:11.8
     mem_limit: 768m
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--skip-character-set-client-handshake", "--innodb-buffer-pool-size=192M", "--max-connections=80"]
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci", "--skip-character-set-client-handshake", "--innodb-buffer-pool-size=192M", "--max-connections=80", "--innodb-snapshot-isolation=OFF"]
     environment: { MARIADB_AUTO_UPGRADE: "1", MYSQL_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD}" }
     volumes: ["db:/var/lib/mysql"]
     healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 5s, timeout: 5s, retries: 12, start_period: 10s }
@@ -64,7 +64,8 @@ services:
     environment:
       BACKEND: backend:8000
       SOCKETIO: websocket:9000
-      FRAPPE_SITE_NAME_HEADER: test.wifada.gulfotel.online
+      # one site (own database, files and settings) per client, chosen by the address asked for
+      FRAPPE_SITE_NAME_HEADER: $$host
       NGINX_LISTEN_PORT: "8080"
       CLIENT_MAX_BODY_SIZE: 50m
       PROXY_READ_TIMEOUT: "120"

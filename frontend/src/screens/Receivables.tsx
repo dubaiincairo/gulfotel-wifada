@@ -1167,7 +1167,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
   const rateOf = (l: Line) => fnbRate(l) ?? l.gst_rate
   const net = (l: Line) => toMoney((Number(l.amount) || 0) * (Number(l.qty) || 0))
   const subtotal = lines.reduce((s, l) => s + net(l), 0)
-  const tax = lines.reduce((s, l) => s + Math.round(net(l) * rateOf(l)) / 100, 0)
+  const tax = lines.reduce((s, l) => s + toMoney(net(l) * rateOf(l) / 100), 0)
 
   const set = (i: number, patch: Partial<Line>) =>
     setLines((cur) => cur.map((l, j) => (j === i ? { ...l, ...patch } : l)))
@@ -1280,7 +1280,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                       </select>
                     </td>
                     <td className="py-2 pe-2 pt-3.5 text-end tabular-nums">
-                      {fmtMoney(net(l) + Math.round(net(l) * rateOf(l)) / 100)}
+                      {fmtMoney(net(l) + toMoney(net(l) * rateOf(l) / 100))}
                     </td>
                     <td className="py-2">
                       <Button variant="ghost" aria-label={translate("Remove line")} disabled={lines.length === 1}

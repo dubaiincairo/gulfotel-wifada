@@ -38,6 +38,7 @@ import { Badge } from "./ui/badge"
 import { HkMediaView } from "./HkMedia"
 import { GuestRequests, StayBilling } from "./RoomStayPanels"
 import { PagedRows } from "./ui/paged"
+import { useAuth } from "../lib/auth"
 
 
 export type RoomTab =
@@ -116,6 +117,7 @@ export default function RoomDrawer(props: {
   initialTab?: RoomTab
 }) {
   const { t } = useT()
+  const tickets = useAuth().allowed("Service Ticket", "handle_requests")
   const [d, setD] = useState<RoomDetail | null>(null)
   const [tab, setTab] = useState<Tab | null>(props.initialTab ?? null)
   const [error, setError] = useState<string | null>(null)
@@ -154,7 +156,9 @@ export default function RoomDrawer(props: {
     { id: "now", label: t("Now"), icon: <BedDouble className="size-4" /> },
     ...(d?.stay && d.can.desk
       ? ([
-          { id: "requests", label: t("Guest requests"), icon: <ConciergeBell className="size-4" /> },
+          ...(tickets
+            ? [{ id: "requests" as const, label: t("Guest requests"), icon: <ConciergeBell className="size-4" /> }]
+            : []),
           { id: "billing", label: t("Folio and billing"), icon: <Receipt className="size-4" /> },
         ] as const)
       : []),
@@ -234,7 +238,7 @@ export default function RoomDrawer(props: {
               onTab={setTab}
             />
           )}
-          {tab === "requests" && d.stay && d.can.desk && (
+          {tab === "requests" && tickets && d.stay && d.can.desk && (
             <GuestRequests d={d} onChanged={props.onChanged} />
           )}
           {tab === "billing" && d.stay && d.can.desk && (
@@ -503,6 +507,7 @@ function NowTab({
   onTab: (tab: Tab) => void
 }) {
   const { t, tn } = useT()
+  const tickets = useAuth().allowed("Service Ticket", "handle_requests")
   const { day } = useDates()
   const s = d.stay
   const a = d.next_arrival
@@ -535,9 +540,11 @@ function NowTab({
                 <Button variant="outline" className="min-h-11 px-4" onClick={() => onTab("billing")}>
                   <Receipt className="size-4" /> {t("Folio and billing")}
                 </Button>
-                <Button variant="outline" className="min-h-11 px-4" onClick={() => onTab("requests")}>
-                  <ConciergeBell className="size-4" /> {t("Guest requests")}
-                </Button>
+                {tickets && (
+                  <Button variant="outline" className="min-h-11 px-4" onClick={() => onTab("requests")}>
+                    <ConciergeBell className="size-4" /> {t("Guest requests")}
+                  </Button>
+                )}
                 <Button variant="outline" className="min-h-11 px-4" onClick={() => onMove(s.name)}>
                   <ArrowLeftRight className="size-4" /> {t("Move room")}
                 </Button>

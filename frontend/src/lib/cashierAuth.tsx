@@ -40,7 +40,7 @@ export function CashierAuthProvider({ children }: { children: ReactNode }) {
   useUILanguage()
   // the PIN status belongs to a signed-in user: asking before login only
   // earns a 403 from the server
-  const { status: authStatus } = useAuth()
+  const { status: authStatus, ticketsOnly } = useAuth()
   const [status, setStatus] = useState<PinStatus | null>(null)
   const [padOpen, setPadOpen] = useState(false)
   const [padMode, setPadMode] = useState<"unlock" | "enroll">("unlock")
@@ -65,9 +65,9 @@ export function CashierAuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (authStatus === "authed") void refresh()
+    if (authStatus === "authed" && !ticketsOnly) void refresh()
     else setStatus(null)
-  }, [refresh, authStatus])
+  }, [refresh, authStatus, ticketsOnly])
 
   const finishOk = useCallback(() => {
     setPadOpen(false)

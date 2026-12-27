@@ -5,7 +5,7 @@ import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader } from "../components/ui/card"
-import { fmtMoney } from "../lib/money"
+import { fmtMoney, calcDigits } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { fmtDay } from "../components/financeDates"
 import { downloadCsv } from "../lib/csv"
@@ -32,7 +32,7 @@ const showDate = (r: Row) => fmtDay(r.date)
 const showItem = (r: Row) => String(r.item ?? "").split(", ").filter(Boolean).map((h) => translate(h)).join(" · ")
 const taxName = (d: ExportData) => translate(d.tax_label)
 
-const money = (v: unknown) => String(Number(v ?? 0).toFixed(2))
+const money = (v: unknown) => String(Number(v ?? 0).toFixed(calcDigits()))
 const compHeader = (c: string) => c.toUpperCase()
 
 /** Item-level formats (generic, Zoho) get one row per invoice line group -

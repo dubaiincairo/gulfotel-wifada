@@ -177,7 +177,7 @@ export default function Guests() {
           />
           <input
             type="search"
-            className="w-full rounded-lg border border-zinc-300 py-1.5 ps-8 pe-3 text-sm focus:outline-2 focus:outline-brand-600 sm:w-56"
+            className="w-full min-w-0 rounded-lg border border-zinc-300 py-1.5 ps-8 pe-3 text-sm focus:outline-2 focus:outline-brand-600 sm:w-56"
             placeholder={t("Name or phone…")}
             aria-label={t("Search guests by name or phone")}
             value={search}

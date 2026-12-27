@@ -21,10 +21,10 @@ from kamra.authz import assert_property_access, require_perm
 from kamra.kamra.doctype.service_ticket.service_ticket import linked_counts, linked_tickets
 
 OPS_ROLES = ("Front Desk", "Housekeeping", "Housekeeping Supervisor",
-             "Hotel Admin", "Kamra Agent")
+             "Hotel Admin", "Kamra Agent", "Tickets Only")
 # who can be handed a ticket
 ASSIGNABLE_ROLES = ("Front Desk", "Housekeeping", "Housekeeping Supervisor",
-                    "Hotel Admin")
+                    "Hotel Admin", "Tickets Only")
 OPEN_STATES = ("Open", "In Progress")
 DONE_STATES = ("Resolved", "Closed", "Cancelled")
 
@@ -180,6 +180,16 @@ def ticket_detail(ticket: str):
 		                    if doc.first_response_at else None,
 	})
 	return d
+
+
+@frappe.whitelist()
+@require_perm("Service Ticket", "work_requests")
+def ticket_rooms(property: str):
+	"""The hotel's rooms, to pick from on a new ticket: names only, so a person who
+	works tickets needs no access to the rooms themselves."""
+	assert_property_access(property)
+	return frappe.get_all("Room", filters={"property": property}, pluck="name",
+	                      order_by="room_number asc", limit=2000)
 
 
 @frappe.whitelist()

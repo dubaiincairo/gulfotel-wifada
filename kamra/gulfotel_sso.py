@@ -1,7 +1,7 @@
 """Gulfotel: sign-in from the client portal (my.gulfotel.online).
 
 The portal's /go/wifada sends the person to
-GET /api/method/kamra.gulfotel_sso.enter?t=<ticket>[&to=assistant]. The ticket is an HS256 JWT,
+GET /api/method/kamra.gulfotel_sso.enter?t=<ticket>[&to=assistant|tickets]. The ticket is an HS256 JWT,
 valid at most 120 seconds and only once:
   iss https://my.gulfotel.online, aud <this site's host>, sub portal user id, co/cs portal company
   id/slug, nm name, em email, rl owner|admin|member, stf true for Gulfotel staff, act "enter",
@@ -10,9 +10,21 @@ The key is HKDF-SHA256(portal SESSION_SECRET, salt "gulfotel-wifada-sso", info k
 site config `gulfotel_portal_sso_keys` ({"k1": "<base64>"}), written on the server, never printed.
 
 The ticket only says who the person is. What they may do stays in Wifada: they are signed in as the
-enabled Wifada user with the same email, with that user's own roles; nobody is created here. The
-site's Administrator only through a Gulfotel staff ticket. No match, or anything wrong: back to the
-portal with a notice. Nothing about the ticket is logged.
+enabled Wifada user with the same email, with that user's own roles. The site's Administrator only
+through a Gulfotel staff ticket. No match, or anything wrong: back to the portal with a notice.
+Nothing about the ticket is logged.
+
+Optional claim `tl`, the Gulfotel tools the person has (["jaras"], ["wifada"], or both), only ever
+narrows this sign-in (kamra.gulfotel_access): without "wifada" it opens the tickets and nothing
+else, without "jaras" no tickets. Without the claim nothing changes. Only a person with "jaras"
+alone who is unknown here is created, with the role `Tickets Only`.
+
+Site config `gulfotel_company_id` is the portal company this site belongs to. When set, a ticket for
+another company is refused, whatever its address and signature say. Every client site must have it.
+
+When the portal removes a person it calls POST /api/method/kamra.gulfotel_sso.leave (form field `t`,
+a ticket with act "leave"): every sign-in and key they have here ends, and only a newer portal
+ticket opens Wifada for them again. The user itself stays, with its history.
 
 Site config `gulfotel_portal_only` (off by default) removes Wifada's own sign-in: the /login page,
 the app's sign-in screen and the password sign-in call all send people to the portal, and signing out
@@ -37,9 +49,11 @@ import jwt
 from frappe.rate_limiter import rate_limit
 from werkzeug.utils import redirect
 
+from kamra import gulfotel_access as access
+
 MAX_LIFETIME = 120
 LEEWAY = 5
-TARGETS = {"assistant": "/kamra/assistant"}
+TARGETS = {"assistant": "/kamra/assistant", "tickets": "/kamra/tickets"}
 NEXT_COOKIE = "wifada_sso_next"
 NEXT_PATH = "/api/method/kamra.gulfotel_sso.enter"
 NEXT_TTL = 600
@@ -91,7 +105,8 @@ def verify(token: str) -> dict | None:
 
 
 def _decode(token: str, act: str) -> dict | None:
-	"""A portal ticket for `act` (enter, meter), or None: signature, key id, issuer, audience, times."""
+	"""A portal ticket for `act` (enter, leave, meter), or None: signature, key id, issuer, audience,
+	times, and this site's company."""
 	if not token or len(token) > 4096:
 		return None
 	try:
@@ -113,6 +128,9 @@ def _decode(token: str, act: str) -> dict | None:
 	if claims.get("act") != act:
 		return None
 	if claims["exp"] - claims["iat"] > MAX_LIFETIME or claims["iat"] > time.time() + LEEWAY:
+		return None
+	company = frappe.conf.get("gulfotel_company_id")
+	if company and str(claims.get("co") or "") != str(company):
 		return None
 	return claims
 
@@ -197,17 +215,44 @@ def enter(t: str | None = None, to: str | None = None):
 	claims = verify(str(t or ""))
 	if not claims or not first_use(str(claims["jti"])):
 		return _no_store(_back("sso-failed", claims))
-	user = user_for(claims)
-	if not user:
+	# a ticket made before the portal closed this person's access opens nothing
+	if claims["iat"] <= access.left_at(claims["em"]):
+		return _no_store(_back("no-access", claims))
+	tools = access.claimed_tools(claims)
+	try:
+		user = user_for(claims) or access.add_tickets_person(claims)
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title="Wifada: adding a tickets person from the portal failed")
+		return _no_store(_back("sso-failed", claims))
+	only_tickets = tools is not None and "wifada" not in tools
+	if not user or tools == [] or (
+		only_tickets and not frappe.has_permission(access.TICKET, "work_requests", user=user)
+	):
 		return _no_store(_back("no-access", claims))
 	try:
+		frappe.flags.gulfotel_portal_sign_in = True
+		access.welcome_back(claims["em"])
 		frappe.local.login_manager.login_as(user)
+		access.limit_session(tools)
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- a GET; and see the check below
 	except Exception:
 		frappe.log_error(title="Wifada: sign-in from the portal failed")
 		return _no_store(_back("sso-failed", claims))
+	finally:
+		frappe.flags.gulfotel_portal_sign_in = False
+	# closed while this sign-in was being made: the portal's call may have looked before it was there
+	if claims["iat"] <= access.left_at(claims["em"]):
+		access.end_access(claims["em"], claims["iat"])
+		return _no_store(_back("no-access", claims))
 	request = getattr(frappe.local, "request", None)
 	stored = request.cookies.get(NEXT_COOKIE) if request else None
-	target = safe_next(stored) or TARGETS.get(str(to or ""), "/kamra")
+	if access.tickets_only():
+		target = access.HOME
+	else:
+		target = safe_next(stored) or TARGETS.get(str(to or ""), "/kamra")
+		if access.tickets_closed() and target == access.HOME:
+			target = "/kamra"
 	response = _no_store(redirect(target, code=303))
 	return _clear_next(response) if stored else response
 
@@ -247,6 +292,19 @@ def block_password_sign_in():
 	cmd = frappe.form_dict.get("cmd")
 	if request.path.rstrip("/") in ("/api/method/login", "/api/v1/method/login", "/api/v2/method/login") or cmd == "login":
 		frappe.throw(frappe._("Sign in from the Gulfotel client portal."), frappe.AuthenticationError)
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=120, seconds=60)
+def leave(t: str | None = None):
+	"""The portal removed this person: end every sign-in and key they have here (see
+	kamra.gulfotel_access.end_access). The same answer whether they were known here or not."""
+	claims = _decode(str(t or ""), "leave")
+	if not claims or not claims.get("em") or not first_use(str(claims["jti"])):
+		frappe.local.response["http_status_code"] = 403
+		return {"ok": False}
+	access.end_access(claims["em"], claims["iat"])
+	return {"ok": True}
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])

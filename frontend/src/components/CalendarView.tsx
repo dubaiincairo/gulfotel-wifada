@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
 import { cn } from "../lib/utils"
 import { cur, moneyLocale, fmtAmount, isWeekend } from "../lib/money"
 import { t as translate, useUILanguage, uiDateLocale, localName } from "../lib/i18n"
-import { isoDate } from "../lib/stay"
+import { addDays, todayPlus } from "../lib/stay"
 
 const inr = (n: number) =>
   fmtAmount(n)
@@ -20,20 +20,13 @@ function cellTone(available: number, total: number) {
 
 const DAYS = 14
 
-// the device's calendar day: toISOString() is UTC, a day behind in Jeddah
-// between midnight and 3 a.m.
-const iso = isoDate
-
-function shift(startIso: string, byDays: number) {
-  const d = new Date(startIso + "T00:00:00")
-  d.setDate(d.getDate() + byDays)
-  return iso(d)
-}
+/** Midnight here, not in UTC: new Date("2026-07-20") is still the 19th west of it. */
+const localDay = (iso: string) => new Date(iso + "T00:00:00")
 
 function rangeLabel(dates: string[]) {
   if (!dates.length) return ""
-  const f = new Date(dates[0]),
-    l = new Date(dates[dates.length - 1])
+  const f = localDay(dates[0]),
+    l = localDay(dates[dates.length - 1])
   const fmt = (d: Date, withYear: boolean) =>
     d.toLocaleDateString(uiDateLocale(moneyLocale()), {
       day: "numeric",
@@ -49,7 +42,7 @@ export function CalendarView(props: {
 }) {
   useUILanguage()
   const [data, setData] = useState<CalendarData | null>(null)
-  const [start, setStart] = useState(() => iso(new Date()))
+  const [start, setStart] = useState(() => todayPlus(0))
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
@@ -64,7 +57,7 @@ export function CalendarView(props: {
   }
 
   const dayLabel = (iso: string) => {
-    const d = new Date(iso)
+    const d = localDay(iso)
     return {
       dow: d.toLocaleDateString(uiDateLocale(moneyLocale()), { weekday: "short" }),
       day: d.getDate(),
@@ -85,14 +78,14 @@ export function CalendarView(props: {
           <Button
             variant="outline"
             aria-label={translate("Previous 14 days")}
-            onClick={() => setStart((s) => shift(s, -DAYS))}
+            onClick={() => setStart((s) => addDays(s, -DAYS))}
           >
             <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden />
           </Button>
           <Button
             variant="outline"
-            disabled={start === iso(new Date())}
-            onClick={() => setStart(iso(new Date()))}
+            disabled={start === todayPlus(0)}
+            onClick={() => setStart(todayPlus(0))}
           >
             <CalendarDays className="size-4" aria-hidden />{translate(" Today")}</Button>
           <input
@@ -105,7 +98,7 @@ export function CalendarView(props: {
           <Button
             variant="outline"
             aria-label={translate("Next 14 days")}
-            onClick={() => setStart((s) => shift(s, DAYS))}
+            onClick={() => setStart((s) => addDays(s, DAYS))}
           >
             <ChevronRight className="size-4 rtl:rotate-180" aria-hidden />
           </Button>
@@ -119,7 +112,7 @@ export function CalendarView(props: {
                 <th className="sticky start-0 z-10 bg-white pe-3 text-start text-xs font-medium text-zinc-500">{translate("Room type")}</th>
                 {data.dates.map((d) => {
                   const l = dayLabel(d)
-                  const isToday = d === iso(new Date())
+                  const isToday = d === todayPlus(0)
                   return (
                     <th
                       key={d}
