@@ -162,6 +162,14 @@ def add_first_owner(claims: dict) -> str | None:
 		return None
 	if (tools is not None and "wifada" not in tools) or _has_admin():
 		return None
+	email = str(claims.get("em") or "").strip().lower()
+	known = frappe.db.get_value("User", {"email": email, "enabled": 1, "user_type": "System User"})
+	if known and has_only_tickets_role(known):
+		# the client had Jaras first and has Wifada now
+		doc = frappe.get_doc("User", known)
+		doc.append_roles(OWNER_ROLE)
+		doc.save(ignore_permissions=True)  # nobody is signed in yet; the ticket is the authority
+		return known
 	return _add_person(claims, OWNER_ROLE)
 
 

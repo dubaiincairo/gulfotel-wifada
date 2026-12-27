@@ -241,6 +241,26 @@ class GulfotelAccessTestCase(IntegrationTestCase):
 		self.assertIn(access.OWNER_ROLE, frappe.get_roles(NEW))
 		self.assertNotIn("System Manager", frappe.get_roles(NEW))
 
+	def test_the_owner_who_had_jaras_first_becomes_the_admin_with_wifada(self):
+		with patch.object(access, "_has_admin", return_value=False):
+			self.assertHome(self.enter(NEW, rl="owner", tl=["jaras"])[1], access.HOME)
+			self.assertNotIn(access.OWNER_ROLE, frappe.get_roles(NEW))
+			# someone else of the client with both tools stays with the tickets
+			self.enter(NEW, rl="member", tl=["jaras", "wifada"])
+			frappe.clear_cache(user=NEW)
+			self.assertNotIn(access.OWNER_ROLE, frappe.get_roles(NEW))
+			self.assertHome(self.enter(NEW, rl="owner", tl=["jaras", "wifada"])[1], "/kamra")
+		frappe.clear_cache(user=NEW)
+		self.assertIn(access.OWNER_ROLE, frappe.get_roles(NEW))
+
+	def test_a_known_person_never_gains_a_role_by_being_the_owner(self):
+		with patch.object(access, "_has_admin", return_value=False):
+			self.enter(DESK, rl="owner")
+			self.assertBack(self.enter(OFF, rl="owner")[1])
+		for email in (DESK, OFF):
+			frappe.clear_cache(user=email)
+			self.assertNotIn(access.OWNER_ROLE, frappe.get_roles(email))
+
 	def test_a_site_with_an_admin_adds_no_second_one(self):
 		frappe.get_doc({"doctype": "User", "email": ADMIN, "first_name": "Jaras", "enabled": 0,
 		                "user_type": "System User", "send_welcome_email": 0,

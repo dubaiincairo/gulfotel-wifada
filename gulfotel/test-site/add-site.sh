@@ -23,6 +23,8 @@ if ! docker exec "$B" test -f "sites/$SITE/site_config.json"; then
   R=$root A=$(python3 -c 'import secrets;print(secrets.token_urlsafe(24))') docker exec -e R -e A "$B" bash -c 'bench new-site "$0" --mariadb-user-host-login-scope="%" \
     --db-root-password "$R" --admin-password "$A" --install-app payments --install-app kamra --no-mariadb-socket' "$SITE" 2>&1 | tail -1
   docker exec -e KAMRA_SITE_URL="https://$SITE" "$B" bench --site "$SITE" execute kamra.scripts.first_boot.execute >/dev/null
+  # Arabic first: what the app opens in until a person picks a language on their device
+  bench_ execute frappe.db.set_single_value --args '["System Settings", "language", "ar"]' >/dev/null
 fi
 bench_ set-config host_name "https://$SITE" >/dev/null
 bench_ set-config gulfotel_company_id "$CO" >/dev/null
