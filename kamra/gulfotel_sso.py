@@ -17,7 +17,8 @@ Nothing about the ticket is logged.
 Optional claim `tl`, the Gulfotel tools the person has (["jaras"], ["wifada"], or both), only ever
 narrows this sign-in (kamra.gulfotel_access): without "wifada" it opens the tickets and nothing
 else, without "jaras" no tickets. Without the claim nothing changes. Only a person with "jaras"
-alone who is unknown here is created, with the role `Tickets Only`.
+alone who is unknown here is created, with the role `Tickets Only`; and on a new client site, one
+without any admin yet, the company's owner (`rl` owner), as `Hotel Admin`.
 
 Site config `gulfotel_company_id` is the portal company this site belongs to. When set, a ticket for
 another company is refused, whatever its address and signature say. Every client site must have it.
@@ -220,10 +221,10 @@ def enter(t: str | None = None, to: str | None = None):
 		return _no_store(_back("no-access", claims))
 	tools = access.claimed_tools(claims)
 	try:
-		user = user_for(claims) or access.add_tickets_person(claims)
+		user = user_for(claims) or access.add_tickets_person(claims) or access.add_first_owner(claims)
 	except Exception:
 		frappe.db.rollback()
-		frappe.log_error(title="Wifada: adding a tickets person from the portal failed")
+		frappe.log_error(title="Wifada: adding a person from the portal failed")
 		return _no_store(_back("sso-failed", claims))
 	only_tickets = tools is not None and "wifada" not in tools
 	if not user or tools == [] or (

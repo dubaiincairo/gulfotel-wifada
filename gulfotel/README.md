@@ -66,5 +66,6 @@ chosen by the address in the browser. `gulfotel/test-site/README.md` has the scr
 
 **Jaras (جَرَس)** is the tickets screen on its own (`kamra/gulfotel_access.py`, `frontend/src/JarasShell.tsx`). A person
 with Jaras and not Wifada in the portal is added with the role `Tickets Only`; the server answers only the calls on its
-allow list for them. **Leaving:** the portal's `kamra.gulfotel_sso.leave` ends every sign-in, key and phone alert of a
+allow list for them. **A new client site** has no users: the company's owner in the portal becomes its first `Hotel Admin`,
+only while there is no admin, and adds the others in Wifada. **Leaving:** the portal's `kamra.gulfotel_sso.leave` ends every sign-in, key and phone alert of a
 person at once. Tests: `kamra/tests/test_gulfotel_access.py`.

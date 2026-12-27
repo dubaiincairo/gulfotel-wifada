@@ -9,6 +9,7 @@ import json
 import threading
 import time
 import uuid
+from unittest.mock import patch
 
 import frappe
 import jwt
@@ -24,6 +25,7 @@ DESK = "jaras.desk@test.local"
 FINANCE = "jaras.finance@test.local"
 NEW = "jaras.new@test.local"
 OFF = "jaras.off@test.local"
+ADMIN = "jaras.admin@test.local"
 CONF = {
 	"gulfotel_portal_sso_keys": {"k1": base64.b64encode(SECRET).decode()},
 	"gulfotel_sso_audience": "wifada.test",
@@ -77,8 +79,9 @@ class GulfotelAccessTestCase(IntegrationTestCase):
 		for t in frappe.get_all("Service Ticket", filters={"property": HOTEL}, pluck="name"):
 			frappe.db.delete("Ticket Event", {"ticket": t})
 			frappe.db.delete("Service Ticket", {"name": t})
-		if frappe.db.exists("User", NEW):
-			frappe.delete_doc("User", NEW, force=True, ignore_permissions=True)
+		for email in (NEW, ADMIN):
+			if frappe.db.exists("User", email):
+				frappe.delete_doc("User", email, force=True, ignore_permissions=True)
 		for email in (DESK, FINANCE, NEW, OFF):
 			frappe.cache.delete_value(access._cache_key(email))
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- see setUpClass
@@ -226,6 +229,25 @@ class GulfotelAccessTestCase(IntegrationTestCase):
 			update_site_config("gulfotel_company_id", COMPANY, validate=False)
 
 	# -- Wifada without Jaras
+
+	def test_the_owner_of_a_new_client_becomes_its_first_admin(self):
+		with patch.object(access, "_has_admin", return_value=False):
+			for claims in ({"rl": "member"}, {"rl": "admin"}, {"rl": "owner", "stf": True},
+			               {"rl": "owner", "tl": []}, {"rl": "owner", "co": "co-other"}):
+				self.assertEqual(self.enter(NEW, **claims)[1].headers["Location"][:27],
+				                 "https://my.gulfotel.online/", claims)
+				self.assertFalse(frappe.db.exists("User", NEW), claims)
+			self.assertHome(self.enter(NEW, rl="owner", tl=["wifada"])[1], "/kamra")
+		self.assertIn(access.OWNER_ROLE, frappe.get_roles(NEW))
+		self.assertNotIn("System Manager", frappe.get_roles(NEW))
+
+	def test_a_site_with_an_admin_adds_no_second_one(self):
+		frappe.get_doc({"doctype": "User", "email": ADMIN, "first_name": "Jaras", "enabled": 0,
+		                "user_type": "System User", "send_welcome_email": 0,
+		                "roles": [{"role": access.OWNER_ROLE}]}).insert(ignore_permissions=True)
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- see setUpClass
+		self.assertBack(self.enter(NEW, rl="owner")[1])
+		self.assertFalse(frappe.db.exists("User", NEW))
 
 	def test_wifada_without_jaras_has_no_tickets(self):
 		c, res = self.enter(DESK, to="tickets", tl=["wifada"])

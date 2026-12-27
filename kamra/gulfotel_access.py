@@ -145,15 +145,41 @@ def add_tickets_person(claims: dict) -> str | None:
 	"""A person the portal gave Jaras and not Wifada, unknown here: a user with the tickets role
 	only. Never for an e-mail that is already here in any form (switched off stays switched off),
 	and only on a site that knows which company it belongs to."""
-	email = str(claims.get("em") or "").strip().lower()
 	if claimed_tools(claims) != ["jaras"] or not frappe.conf.get("gulfotel_company_id"):
 		return None
+	return _add_person(claims, TICKETS_ROLE)
+
+
+OWNER_ROLE = "Hotel Admin"
+
+
+def add_first_owner(claims: dict) -> str | None:
+	"""The client's owner on a new site, where nobody could get in otherwise: the portal's owner of the
+	site's own company becomes the hotel's admin. Only while the site has no admin of its own; after
+	that people are added inside Wifada, by the hotel. Never Gulfotel staff, never without Wifada."""
+	tools = claimed_tools(claims)
+	if claims.get("rl") != "owner" or claims.get("stf") or not frappe.conf.get("gulfotel_company_id"):
+		return None
+	if (tools is not None and "wifada" not in tools) or _has_admin():
+		return None
+	return _add_person(claims, OWNER_ROLE)
+
+
+def _has_admin() -> bool:
+	"""Any admin but the site's Administrator, also one who is switched off: such a site is not new."""
+	return bool(frappe.get_all("Has Role", filters={
+		"parenttype": "User", "role": ["in", [OWNER_ROLE, "System Manager"]],
+		"parent": ["not in", ["Administrator", "Guest"]]}, limit=1))
+
+
+def _add_person(claims: dict, role: str) -> str | None:
+	email = str(claims.get("em") or "").strip().lower()
 	if not email or frappe.db.exists("User", {"email": email}) or frappe.db.exists("User", email):
 		return None
 	name = str(claims.get("nm") or "").strip()[:140] or email.split("@")[0]
 	doc = frappe.get_doc({
 		"doctype": "User", "email": email, "first_name": name, "enabled": 1,
-		"send_welcome_email": 0, "user_type": "System User", "roles": [{"role": TICKETS_ROLE}],
+		"send_welcome_email": 0, "user_type": "System User", "roles": [{"role": role}],
 	})
 	doc.flags.no_welcome_mail = True
 	doc.insert(ignore_permissions=True)
