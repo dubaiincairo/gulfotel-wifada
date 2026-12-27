@@ -1,6 +1,6 @@
 #!/bin/bash
 # Add a client's own Wifada to the test copy: a new site with its own database, files and settings.
-#   ./add-site.sh <address> <portal company id>      e.g. ./add-site.sh palm.wifada-test.gulfotel.online co_123
+#   ./add-site.sh <address> <portal company id>      e.g. ./add-site.sh palm-test.wifada.gulfotel.online co_123
 # Root, from /opt/wifada-test. Safe to re-run: an existing site is never created again or emptied.
 # The address itself (DNS and Caddy) is added separately; caddy.conf shows the block.
 set -euo pipefail
